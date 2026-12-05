@@ -1,10 +1,10 @@
 {
   "name": "instant-drama-magician",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "InstantDrama Magician — AI short-drama desktop studio + idm CLI (OpenClaw/Hermes ready)",
   "main": "./out/main/index.js",
   "bin": {
-    "instant-drama": "./bin/instant-drama.js"
+    "instant-drama": "bin/instant-drama.js"
   },
   "author": {
     "name": "YSK Limited",
@@ -17,7 +17,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yanshekki/instant-drama-magician.git"
+    "url": "git+https://github.com/yanshekki/instant-drama-magician.git"
   },
   "keywords": [
     "instant-drama-magician",
@@ -60,7 +60,7 @@
     "locales:generate": "node scripts/generate-locales.mjs",
     "locales:align": "node scripts/align-locales.mjs",
     "locales:zh-cn": "node scripts/generate-locales.mjs --zh-cn-only",
-    "postinstall": "prisma generate && node scripts/setup-mac-dev-app.mjs",
+    "postinstall": "prisma generate && node -e \"if(require('fs').existsSync('scripts/setup-mac-dev-app.mjs'))import('./scripts/setup-mac-dev-app.mjs')\"",
     "pack": "npm run build && node scripts/check-prisma-engine-for-platform.mjs && electron-builder --dir",
     "dist": "npm run build && node scripts/check-prisma-engine-for-platform.mjs && electron-builder --publish never",
     "dist:linux": "npm run build && node scripts/check-prisma-engine-for-platform.mjs linux && electron-builder --linux AppImage deb --publish never",
@@ -217,9 +217,11 @@
     "skills",
     "docs",
     "resources",
+    "scripts/setup-mac-dev-app.mjs",
     "package.json",
     "README.md",
     "README-ZH.md",
+    "!src/types/prisma/**",
     "!**/*.test.ts",
     "!**/*.test.tsx",
     "!**/__tests__/**"
