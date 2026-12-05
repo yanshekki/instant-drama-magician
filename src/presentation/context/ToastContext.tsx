@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -38,6 +39,14 @@ const DEFAULT_MS: Record<ToastKind, number> = {
 export function ToastProvider({ children }: { children: ReactNode }): JSX.Element {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+
+  useEffect(() => {
+    const activeTimers = timers.current
+    return () => {
+      activeTimers.forEach((t) => clearTimeout(t))
+      activeTimers.clear()
+    }
+  }, [])
 
   const dismiss = useCallback((id: string) => {
     const t = timers.current.get(id)
