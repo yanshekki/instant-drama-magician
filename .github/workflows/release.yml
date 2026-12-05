@@ -222,7 +222,13 @@ jobs:
             echo "::error::Set repository secret NPM_TOKEN or NPM (npm Automation token with publish rights)."
             exit 1
           fi
-          npm publish --access public
+          PKG=$(node -p "require('./package.json').version")
+          echo "Authenticated npm user: $(npm whoami)"
+          if npm view "instant-drama-magician@$PKG" version >/dev/null 2>&1; then
+            echo "instant-drama-magician@$PKG is already published on npm; skipping duplicate publish."
+          else
+            npm publish --access public
+          fi
       - name: Verify published version
         run: |
           PKG=$(node -p "require('./package.json').version")
