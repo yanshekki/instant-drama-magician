@@ -3,7 +3,7 @@
 <p align="center">
   <strong>由一個構想，到完整短劇——在你的工作檯上完成。</strong><br>
   <a href="./README.md">English</a> · <a href="./README-ZH.md">中文</a>
-  · <strong>v1.11.5</strong> · MIT
+  · <strong>v2.1.0</strong> · MIT
   · <a href="https://ysk.hk/products/instant-drama">產品頁</a>
   · <a href="https://ysk.hk">YSK Limited</a>
   · <a href="mailto:email@ysk.hk">email@ysk.hk</a>
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#安裝與啟動"><img src="https://img.shields.io/badge/桌面-Linux%20%7C%20Windows%20%7C%20macOS-1f6feb?style=flat-square" alt="桌面"></a>
-  <a href="#命令列-cliidm"><img src="https://img.shields.io/badge/命令列-190%20channels-238636?style=flat-square" alt="命令列"></a>
+  <a href="#命令列-cliidm"><img src="https://img.shields.io/badge/命令列-195%20channels-238636?style=flat-square" alt="命令列"></a>
   <a href="#多語系"><img src="https://img.shields.io/badge/介面-10%20種語言-6e40c9?style=flat-square" alt="語言"></a>
   <img src="https://img.shields.io/badge/授權-MIT-8b949e?style=flat-square" alt="MIT">
 </p>
@@ -38,8 +38,11 @@
 
 | 桌面 | 遠控 | 命令列 |
 |---|---|---|
-| Linux · Windows · macOS（Electron） | 瀏覽器操作同一專案 | `instant-drama`——**190** 個 channel，與應用相同 |
+| Linux · Windows · macOS（Electron） | 瀏覽器操作同一專案 | `instant-drama`——**195** 個 channel，與應用相同 |
 
+- **三合一導演工作檯（`v2.1.0`）** — 自由切換 **分鏡網格（`/storyboard` 預設）**、**節點流程（`/timeline-v2`）** 與 **專業軌道（`/timeline`）**，內建 **`⌘K` 全局指令面板**、**`⌘J` AI 導演助手 Copilot**（一鍵拆解劇本與對話式批次改鏡）及 **Bento 故事就緒度總覽**  
+- **Studio Pro 影視級暗房套件（`v2.1.0`）** — **光學攝影機與鏡頭參數艙**（`ARRI Alexa 35`／`35mm Kodak`／`Cooke 變形寬銀幕`、`16–85mm` 定焦、`f/1.4–f/11` 光圈 + SMPTE `24fps` 時碼）、**全螢幕動態分鏡試映室**（連 9:16 TikTok／Reels／Shorts 安全框模擬）、**8 款電影級 LUT 調色台與 35mm 菲林顆粒**（即時預覽 + FFmpeg 燒錄）、**黃金 3 秒張力曲線與純 PCM WAV 程序化音效合成**、**非破壞性多版本片庫（A/B 雙鏡同步對比）**，以及 **導演提案書與拍攝通告單 HTML/PDF 匯出器**  
+- **全方位多模型供應商生態** — 支援 **24** 款對話模型預設、**15** 款影像供應商、**14** 款影片供應商（Grok、Seedance、Sora 2、Veo 3.1、Kling、Runway Gen-4、Luma Ray 2、MiniMax 海螺、萬相 Wan 2.6、CogVideoX、SiliconFlow、fal.ai、ComfyUI 等），以及 **5** 大角色專屬聲線庫 TTS 引擎（系統語音、OpenAI、ElevenLabs、Fish Audio、MiniMax Speech-02）＋ **9:16 爆款動態字幕**  
 - **身份鎖定** — 多角度角色聖經、戲服、場景、道具與動作板  
 - **攝影集** — 場景／道具／動作靜圖相冊，再幻燈或 AI 短片（`characters:renderPhotoBook`）  
 - **先寫章節** — 先寫正文，之後填角色／場景／道具時可勾選章節與劇情段落  
@@ -214,14 +217,15 @@
 | **動作 Actions** | 全域**動作指導**庫：多格指示圖（2–6 格）、**進階動勢／攝影／鐵則碼板**、藝術風格、外部參考、選角參考、**憑靜圖人工智能填充**、多圖累積 |
 | **MediaGen 生成殼** | 統一材料 → 多圖視覺潤飾 → 出圖／出片（`mediaGen:extract` · `polish` · `generateImage`）；庫頁與時間軸精修共用 |
 | **圖庫 UI** | 共用 **EntityGalleryPanel**：大圖預覽、放大／另存／封面／移除／介紹片、縮圖列（預覽 vs 身份鎖定多選） |
-| **時間軸 Timeline** | 條件軌（鏡頭 + 參考）、snap／pack、生成工作區、即時編譯提示、綁定角色／場景／道具／**動作**、6s／10s 時長；**流程圖**顯示載入 → 提示 → 靜幀 → 影片 |
+| **分鏡與時間軸（三合一）** | **分鏡網格（`/storyboard` 預設）**、**節點流程（`/timeline-v2`）** 與 **專業軌道（`/timeline`）**；條件軌（鏡頭 + 參考）、snap／pack、生成工作區、即時編譯提示、綁定角色／場景／道具／**動作**、6s／10s 時長；**多版本片庫（`timeline:listTakes` · `selectTake` · `deleteTake`）** 支援 **A/B 雙鏡同步對比** |
+| **Studio Pro 影視工具（`v2.1.0`）** | **光學攝影機參數艙**（機身、16–85mm 焦段、光圈、運鏡、SMPTE 24fps 時碼）、**動態分鏡試映室**（Ken Burns 推鏡 + 9:16 社交安全框）、**電影級 LUT 調色與 35mm 菲林顆粒**（5 色基因卡 + FFmpeg 燒錄）、**黃金 3 秒張力曲線與程序化 WAV 音效**、**導演提案書 HTML/PDF 匯出**、**`⌘J` AI 導演助手**（`stories:directorCopilot`）、**`⌘K` 指令面板**及 **故事就緒度 Bento 面板** |
 | **漫畫 Comics** | 將分鏡排成完整頁（規則格＋漫畫格）、9:16／1:1／16:9、本頁動畫或短劇分鏡方案、多版本本頁影片、只串已有片的頁匯出成片 |
 | **劇照 Key art** | 故事宣傳靜圖：封面／海報／劇照／宣傳／社交／大頭／半身／群像；四種出圖方式；多版本 PNG；可選 **設為故事封面** |
 | **進階預備** | 選角鎖定 → 分鏡靜圖（**片尾連續**、強制上一段關鍵幀、多參考潤飾）→ 出片；單格**精修靜圖／精修出片**（MediaGen） |
-| **音訊／字幕** | 可選 TTS 混音、燒錄對白字幕、xfade／ducking、比例感知匯出 |
+| **音訊／字幕** | **角色專屬聲線庫** + 5 大 TTS 引擎（系統語音／OpenAI／ElevenLabs／Fish Audio／MiniMax Speech-02 + `media:previewTts`）、**4 款字幕風格**（`classic`／`viral-9-16`／`comic`／`minimal`）、分鏡程序化音效混音、xfade／ducking、**9:16 短劇與 16:9 影院一鍵匯出預設** |
 | **活動日誌** | 生成／匯出／更新等事件（JSONL），便於除錯 |
-| **設定** | 語言模型／影像／影片供應商、**完成後作業系統通知**、診斷、FFmpeg、網頁伺服器、自動更新、支援報告、法律條款 |
-| **CLI `instant-drama`** | 本地 headless 或遠端 invoke；建置／開啟桌面 App；OpenClaw／Hermes agent（**190** 個 IPC channel） |
+| **設定** | **24** 款語言模型／**15** 款影像／**14** 款影片／**5** 款 TTS 供應商、**完成後作業系統通知**、診斷、FFmpeg、網頁伺服器、自動更新、支援報告、法律條款 |
+| **CLI `instant-drama`** | 本地 headless 或遠端 invoke；建置／開啟桌面 App；OpenClaw／Hermes agent（**195** 個 IPC channel） |
 | **網頁遠控** | 桌面內建 Web Server 或獨立 `instant-drama server`，瀏覽器操作同一份資料 |
 | **多語系** | 10 種介面語言（香港書面語、中國大陸書面語、阿語 RTL 等）；語言模型改善／生成前的**配方選擇器**；MediaGen 介面已本地化；**PromptCatalog 與 packs 十語正文**（不得整句複製英文） |
 | **自動更新** | 打包版經 GitHub Releases（electron-updater） |
@@ -230,7 +234,7 @@
 
 ## 桌面應用詳解
 
-側欄導航：**故事 · 角色 · 戲服 · 場景 · 道具 · 動作 · 漫畫 · 劇照 · 時間軸 · 活動紀錄 · 設定**。
+側欄導航：**故事 · 角色 · 戲服 · 場景 · 道具 · 動作 · 導演工作檯（分鏡 `/storyboard` · 流程 `/timeline-v2` · 軌道 `/timeline`） · 漫畫 · 劇照 · 活動紀錄 · 設定**（並支援 **`⌘K` 全局指令面板** 及 **`⌘J` AI 導演助手**）。
 
 ### Stories（故事）
 
@@ -316,17 +320,25 @@
 - 靜圖版本一格格排；指定主圖；只有你選擇才刪  
 - **設為故事封面** 才寫入 `Story.coverPath`，絕不會自動覆寫  
 
-### Timeline（時間軸 · 主製作台）
+### 導演工作檯：分鏡 · 流程 · 軌道（`v2.1.0`）
 
-- 選擇當前故事；**Play**／**Undo**／**Redo**  
-- **Generate** 批次生成；**Export** 成片；**Export history**  
-- 總時長、ready 數、Video 模式、AI clip 僅 6s 或 10s  
+- **三合一視圖切換**：**分鏡網格（`/storyboard` 預設）**、**節點流程（`/timeline-v2`）** 與 **專業軌道（`/timeline`）** 共用同一套分鏡資料  
+- **AI 導演助手 Copilot（`⌘J`）**：貼上小說或劇本即可 **一鍵自動拆解全集分鏡**（同步建立角色、場景、道具與分鏡卡），或用自然語言進行 **批次改鏡差異預覽**  
+- **Studio Pro 影視級導演工具列**：
+  - **光學攝影機與鏡頭參數艙** — 自由配搭機身（`ARRI Alexa 35`、`35mm Kodak`、`Cooke 變形寬銀幕`、`Vintage VHS`）、定焦鏡頭（`16 / 24 / 35 / 50 / 85mm`）、光圈景深（`f/1.4–f/11`）、運鏡軌跡與 SMPTE `HH:MM:SS:FF` 24fps 時碼  
+  - **全螢幕動態分鏡試映室** — 出片前以 Ken Burns 動態推鏡、對白字幕、即時 LUT 調色與 **9:16 TikTok／Reels／Shorts 安全框疊層** 預演整部短劇節奏  
+  - **電影級 LUT 調色台** — 8 款大師級色彩預設（`Kodak 2383`、`Teal & Orange`、`Cyberpunk 霓虹`、`王家衛流光`、`A24 冷調`、`銀鹽黑白`、`黃金時刻`、原色）＋ 5 色基因卡 ＋ 35mm 菲林顆粒  
+  - **黃金 3 秒張力曲線與程序化音效** — 短劇前 3 秒留存評分、情緒張力曲線圖，以及零外部依賴的純 16-bit PCM WAV 音效合成器（暴雨夜、懸疑重低音、怒跳心跳、轉場呼嘯、懸疑爬升、霓虹電流）  
+  - **導演提案書與通告單匯出器** — 一鍵匯出可列印 PDF 的獨立暗黑風提案書 HTML  
+- **非破壞性多版本片庫與 A/B 雙鏡對比**：每次出片自動歸檔至 `<entryId>_takes.json`，支援雙播放器同步重播、一鍵切換採用版本或清理舊片  
+- 選擇當前故事；**Play**／**Undo**／**Redo**；**Generate** 批次生成；**Export** 成片；**Export history**  
+- 總時長、ready 數、Video 模式、AI clip 6s 或 10s  
 - 時間軸縮放、**Timeline snap**、snap grid、**Pack clips**、條件軌與生成工作區
 - 流程顯示：**已編譯提示**、分階段流程圖（載入參考 → 提示 → 靜幀 → 影片）  
 - **Clip editor**：綁定角色／場景／道具／**動作**、時長、beat screenplay（`[MOOD]`／`[ATMO]`／`[DIALOGUE]` 等標記）  
-- 單 clip：**Generate this clip**／**Regenerate**／**Continue video**  
+- 單 clip：**Generate this clip**／**Regenerate**／**Continue video**／**A/B 版本對比**／**光學鏡頭艙**  
 - 失敗可重試；支援取消生成、只重試失敗片段  
-- 匯出可選：TTS、燒錄字幕、轉場 xfade、音量 ducking、畫面比例  
+- **匯出成片對話框**：9:16 短劇／16:9 影院快速預設包、電影級 LUT 與 35mm 顆粒燒錄、4 款字幕樣式（`classic`／`viral-9-16`／`comic`／`minimal`）、角色聲線庫 TTS、分鏡音效混音、轉場 xfade、音量 ducking  
 
 ### Advanced prep（進階預備）
 
@@ -354,9 +366,10 @@
 
 | 區塊 | 內容 |
 |------|------|
-| **LLM** | OpenAI-compatible；預設 **Grok Gateway**（如 `http://127.0.0.1:3847`）；亦可 OpenAI／Custom／**Kimi（Moonshot）** 等 |
-| **影像** | 可跟 LLM 或獨立 base URL／key／model（含 Seedream 等方舟影像） |
-| **影片** | `auto`／`http`／`stub`；**Seedance（火山方舟）**、Grok `/v1/videos` 等；6／10 秒；輪詢與逾時 |
+| **LLM** | **24** 款 OpenAI-compatible 預設；首選 **Grok Gateway**（`http://127.0.0.1:3847`）；支援 OpenAI、Anthropic Claude、Google Gemini、OpenRouter、xAI、DeepSeek、Kimi、通義千問 Qwen、智譜 GLM、豆包、MiniMax、Groq、SiliconFlow、Ollama、LM Studio、vLLM、自訂端點 |
+| **影像** | **15** 款供應商：Grok Gateway、OpenAI GPT Image、Google Imagen、方舟 **Seedream**、fal.ai FLUX、Black Forest Labs、Recraft V3、Ideogram V3、Stability AI、SiliconFlow、智譜 CogView-4、萬相、xAI Aurora、ComfyUI、SD WebUI |
+| **影片** | **14** 款供應商（`auto`／`http`／`stub`）：Grok `/v1/videos`、**Seedance**、OpenAI **Sora 2**、Google **Veo 3.1**、**Kling 可靈**、**Runway Gen-4**、**Luma Ray 2**、**MiniMax 海螺**、**阿里萬相 Wan**、**智譜 CogVideoX**、SiliconFlow、fal.ai、ComfyUI、自訂異步端點 |
+| **配音／TTS** | **5** 大角色專屬聲線庫引擎：系統內建語音、OpenAI TTS、ElevenLabs Multilingual v2、Fish Audio、MiniMax Speech-02 |
 | **診斷** | 測試 Chat、列模型、連線狀態 |
 | **FFmpeg** | 硬依賴；可指定 `FFMPEG_PATH` |
 | **網頁伺服器** | 啟用瀏覽器遠控、埠、權杖、僅本機／區網 |
@@ -413,9 +426,9 @@ instant-drama doctor --json
 
 ```bash
 # Linux 範例
-sudo dpkg -i release/instant-drama-magician_1.11.4_amd64.deb
+sudo dpkg -i release/instant-drama-magician_2.1.0_amd64.deb
 # 或
-./release/InstantDrama\ Magician-1.0.0.AppImage
+./release/InstantDrama\ Magician-2.1.0.AppImage
 ```
 
 亦可用 CLI：
@@ -479,7 +492,7 @@ instant-drama version
 ```bash
 instant-drama update              # 檢查 npm registry 是否有新版
 instant-drama update install --yes   # 全域安裝 latest（會驗證版本）
-instant-drama update install 1.11.4 --yes   # 釘選版本
+instant-drama update install 2.1.0 --yes   # 釘選版本
 ```
 
 `instant-drama doctor` 亦會報告 npm 更新狀態（可用 `IDM_SKIP_UPDATE=1` 略過）。
@@ -500,7 +513,7 @@ instant-drama update install 1.11.4 --yes   # 釘選版本
 ```bash
 instant-drama --local stories list --json
 instant-drama server start --port 8787
-instant-drama channels list --json          # 約 190 個 channel
+instant-drama channels list --json          # 195 個 channel
 ```
 
 > **說明：** 全域安裝提供 **CLI／headless／網頁伺服器** 控制面（故事、角色、生成、匯出輔助、agent 工具）。若要 **建置或開啟 Electron 桌面 GUI**（`instant-drama build`／`instant-drama open`），仍需完整 git clone、`npm install`（含 Electron 等 devDependencies）以及本機 `release/` 產物。
@@ -526,7 +539,7 @@ npm run instant-drama -- doctor --json
 ### 常用指令
 
 ```bash
-# 診斷（channel 數應約 189）
+# 診斷（channel 數為 195）
 instant-drama doctor --json
 instant-drama channels list --json
 
@@ -716,7 +729,7 @@ rm -rf ~/.config/instant-drama-magician
 |------|------|------|
 | [docs/README.md](./docs/README.md) | [docs/README-ZH.md](./docs/README-ZH.md) | 文件總覽 + 準則 |
 | [docs/project-brief.md](./docs/project-brief.md) | [docs/project-brief-ZH.md](./docs/project-brief-ZH.md) | 產品規格 |
-| [docs/cli.md](./docs/cli.md) | [docs/cli-ZH.md](./docs/cli-ZH.md) | CLI（190 channels） |
+| [docs/cli.md](./docs/cli.md) | [docs/cli-ZH.md](./docs/cli-ZH.md) | CLI（195 channels） |
 | [docs/blender.md](./docs/blender.md) | [docs/blender-ZH.md](./docs/blender-ZH.md) | Blender 空間外掛 |
 | [docs/agent-cli.md](./docs/agent-cli.md) | [docs/agent-cli-ZH.md](./docs/agent-cli-ZH.md) | Agent／OpenClaw |
 | [docs/self-host.md](./docs/self-host.md) | [docs/self-host-ZH.md](./docs/self-host-ZH.md) | 網頁遠控 |

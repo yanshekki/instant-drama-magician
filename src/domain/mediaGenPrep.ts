@@ -33,6 +33,7 @@ import {
   type ContinuityMode,
   type MotionPriority
 } from './generationModes'
+import { formatSectionRefRoleLine } from './composerHelpers'
 
 export type MediaGenKind =
   // images
@@ -622,6 +623,7 @@ export function buildMediaGenPolishUserText(opts: {
           n: refI,
           title: `${s.title}${tagged}`
         })}`,
+        formatSectionRefRoleLine(refI, s, locale),
         s.text
       )
     } else {

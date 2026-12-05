@@ -9,6 +9,15 @@ import {
   scalePadFilter,
   type TransitionMode
 } from '../../domain/exportLayout'
+import {
+  buildSubtitleFilterArg,
+  type SubtitleStylePreset
+} from '../../domain/exportOptions'
+import {
+  buildColorGradingFfmpegFilters,
+  type ColorLutId,
+  type FilmGrainLevel
+} from '../../domain/colorGrading'
 import { AppError } from '../../types/errors'
 import {
   resolveFfmpegPath,
@@ -307,6 +316,9 @@ export class FfmpegService {
     clips: StoryboardClip[]
     srtContent?: string | null
     burnSubtitles?: boolean
+    subtitleStyle?: SubtitleStylePreset
+    colorLut?: ColorLutId
+    filmGrain?: FilmGrainLevel
     includeSilentAudio?: boolean
     profile?: 'fast' | 'balanced'
     bgmPath?: string | null
@@ -381,13 +393,16 @@ export class FfmpegService {
 
     const crf = options.profile === 'fast' ? '28' : '23'
     const outputPath = join(options.outDir, options.fileName)
-    const vfParts = [scalePadFilter(size)]
+    const vfParts = [
+      scalePadFilter(size),
+      ...buildColorGradingFfmpegFilters(options.colorLut, options.filmGrain)
+    ]
 
     if (options.burnSubtitles && options.srtContent && options.srtContent.trim()) {
       const srtPath = join(options.outDir, `_subs_${Date.now()}.srt`)
       writeFileSync(srtPath, options.srtContent, 'utf-8')
       const escaped = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'")
-      vfParts.push(`subtitles='${escaped}'`)
+      vfParts.push(buildSubtitleFilterArg(escaped, options.subtitleStyle))
     }
 
     const dialogue = (options.dialogueAudioPaths ?? []).filter(

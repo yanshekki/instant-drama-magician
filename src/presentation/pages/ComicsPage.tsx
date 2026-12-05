@@ -812,13 +812,27 @@ export function ComicsPage(): JSX.Element {
           subtitle={t('comics.subtitle')}
           actions={storyPicker}
         />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-6">
-          <EmptyState message={t('comics.pickStoryHint')} />
-          {stories.length === 0 && (
-            <Button variant="secondary" onClick={() => navigate('/')}>
-              {t('comics.goStories')}
-            </Button>
-          )}
+        <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
+          <EmptyState
+            icon={
+              <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                <path
+                  d="M3.5 4.5h13v11h-13v-11Zm6.5 0v11M3.5 10h13"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            }
+            message={t('comics.pickStoryHint')}
+            action={
+              stories.length === 0 ? (
+                <Button onClick={() => navigate('/')}>
+                  {t('comics.goStories')}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       </div>
     )
@@ -852,10 +866,10 @@ export function ComicsPage(): JSX.Element {
         }
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="min-h-0 shrink-0 overflow-y-auto overscroll-y-contain border-b border-ink-800 px-3 py-3 sm:px-4 lg:w-64 lg:border-b-0 lg:border-r [-webkit-overflow-scrolling:touch]">
+        <aside className="min-h-0 shrink-0 overflow-y-auto overscroll-y-contain border-b border-ink-800/85 bg-ink-950/55 px-3 py-3 backdrop-blur-md sm:px-4 lg:w-64 lg:border-b-0 lg:border-r [-webkit-overflow-scrolling:touch]">
           <button
             type="button"
-            className="mb-3 flex w-full items-center justify-between rounded-lg border border-ink-800 bg-ink-900/70 px-3 py-2 text-left text-xs font-medium text-ink-200"
+            className="mb-3 flex w-full items-center justify-between rounded-xl border border-ink-800/90 bg-ink-900/75 px-3 py-2 text-left text-xs font-medium text-ink-200 transition hover:border-mint-400/40"
             aria-expanded={bookOpen}
             onClick={() => setBookOpen((v) => !v)}
           >
@@ -914,10 +928,10 @@ export function ComicsPage(): JSX.Element {
                 type="button"
                 onClick={() => setSelectedId(p.id)}
                 className={[
-                  'flex w-full items-center gap-2 rounded-xl border p-2 text-left transition',
+                  'flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition',
                   p.id === selectedId
-                    ? 'border-brand-500 bg-brand-950/50'
-                    : 'border-ink-800 bg-ink-900/60 hover:border-ink-600'
+                    ? 'border-mint-400/55 bg-gradient-to-r from-brand-950/85 to-mint-950/35 shadow-glow-fusion'
+                    : 'border-ink-800/85 bg-ink-900/60 hover:border-mint-400/35'
                 ].join(' ')}
               >
                 <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded bg-ink-950">
@@ -973,7 +987,7 @@ export function ComicsPage(): JSX.Element {
             </div>
           ) : (
             <>
-              <div className="shrink-0 border-b border-ink-800 px-3 pt-3 sm:px-6">
+              <div className="shrink-0 border-b border-ink-800/85 bg-ink-950/45 px-3 pt-3 backdrop-blur-md sm:px-6">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-ink-100">
@@ -1018,14 +1032,14 @@ export function ComicsPage(): JSX.Element {
                         className={[
                           'relative min-h-11 shrink-0 px-3 py-2.5 text-sm font-medium transition',
                           active
-                            ? 'text-brand-200'
+                            ? 'text-mint-200'
                             : 'text-ink-400 hover:text-ink-200'
                         ].join(' ')}
                         onClick={() => chooseTab(id)}
                       >
                         {t(key)}
                         {active ? (
-                          <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-500" />
+                          <span className="ysk-gradient-bar absolute inset-x-2 bottom-0 h-0.5 rounded-full shadow-[0_0_8px_rgba(0,254,217,0.45)]" />
                         ) : null}
                       </button>
                     )

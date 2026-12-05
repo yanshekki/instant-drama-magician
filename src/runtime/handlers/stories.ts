@@ -574,4 +574,97 @@ reg(
   )
 )
 
+reg(
+  'stories:directorCopilot',
+  (
+    async (payload: {
+      mode: 'breakdown' | 'revise'
+      storyId?: string
+      scriptText?: string
+      instruction?: string
+      locale?: string
+      targetBeats?: number
+      aspectRatio?: string
+    }) => {
+      const {
+        buildBreakdownCopilotMessages,
+        buildFallbackBreakdownPlan,
+        buildReviseCopilotMessages,
+        parseBreakdownCopilotResponse,
+        parseReviseCopilotResponse
+      } = await import('../../domain/directorCopilot')
+      const locale = String(payload?.locale || ctx.settings.uiLanguage || 'zh-HK')
+      const aspect = String(payload?.aspectRatio || ctx.settings.aspectRatio || '16:9')
+
+      if (payload?.mode === 'revise') {
+        if (!payload.storyId) {
+          throw new AppError('VALIDATION', 'errors.storyNotFound')
+        }
+        const entriesRaw = await host.getPrisma().timelineEntry.findMany({
+          where: { storyId: payload.storyId },
+          orderBy: { order: 'asc' }
+        })
+        const entries = entriesRaw.map((e, idx) => ({
+          id: e.id,
+          index: idx + 1,
+          dialogue: e.dialogue ?? '',
+          durationSec: Math.max(2, Math.round(e.endTime - e.startTime))
+        }))
+        const instruction = (payload.instruction ?? '').trim()
+        if (!instruction || entries.length === 0) {
+          return { mode: 'revise' as const, summary: '', patches: [] }
+        }
+        try {
+          const resp = await ctx.aiClient.chat({
+            messages: buildReviseCopilotMessages({
+              instruction,
+              locale,
+              entries
+            })
+          })
+          const raw = chatContentText(resp.choices[0]?.message.content)
+          const parsed = parseReviseCopilotResponse(
+            raw,
+            new Set(entries.map((e) => e.id))
+          )
+          return { mode: 'revise' as const, ...parsed }
+        } catch {
+          return { mode: 'revise' as const, summary: '', patches: [] }
+        }
+      }
+
+      const scriptText = (payload?.scriptText ?? '').trim()
+      if (!scriptText) {
+        return {
+          mode: 'breakdown' as const,
+          plan: buildFallbackBreakdownPlan('', payload?.targetBeats ?? 4),
+          degraded: true
+        }
+      }
+      try {
+        const resp = await ctx.aiClient.chat({
+          messages: buildBreakdownCopilotMessages({
+            scriptText,
+            locale,
+            targetBeats: payload?.targetBeats,
+            aspectRatio: aspect
+          })
+        })
+        const raw = chatContentText(resp.choices[0]?.message.content)
+        return {
+          mode: 'breakdown' as const,
+          plan: parseBreakdownCopilotResponse(raw, scriptText),
+          degraded: false
+        }
+      } catch {
+        return {
+          mode: 'breakdown' as const,
+          plan: buildFallbackBreakdownPlan(scriptText, payload?.targetBeats ?? 4),
+          degraded: true
+        }
+      }
+    }
+  )
+)
+
 }

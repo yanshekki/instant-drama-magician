@@ -2,20 +2,20 @@
 
 > **Language:** [English](./release.md) · [中文](./release-ZH.md)
 
-1. `npm run typecheck && npm test && npm run build`  
-2. `npm run pack` → inspect `release/linux-unpacked`  
-3. Optional: `npm run dist` / `idm build --target installer` (linux AppImage+deb, win NSIS, mac dmg)  
+1. `npx prisma generate && npm run ci` (on Node 25/26+: `NODE_OPTIONS="--no-experimental-webstorage" npm run ci`)  
+2. `npm run pack` → inspect `release/linux-unpacked` (or `release/mac-arm64/instant-drama-magician.app` on macOS)  
+3. Optional: `npm run dist` / `instant-drama build --target installer` (linux AppImage+deb, win NSIS, mac dmg)  
 4. Configure Settings → LLM / video provider if using a real API  
 5. FFmpeg: bundled via **`ffmpeg-static`**; optional `FFMPEG_PATH`  
 6. Never commit `userData` secrets  
-7. Version **`1.0.0`**. Contact **email@ysk.hk**. Store signing optional.  
-8. Linux icons: pure YSK mark; `StartupWMClass=instant-drama-magician`  
+7. Version **`2.1.0`**. Contact **email@ysk.hk**. Store signing optional.  
+8. Icons: pure YSK mark (`.png`, `.ico`, `.icns`); `StartupWMClass=instant-drama-magician`  
 
 ## Ship from a git tag
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.1.0
+git push origin v2.1.0
 # → release.yml: Linux AppImage/deb + Windows NSIS + macOS dmg (mac ad-hoc signed before upload)
 ```
 

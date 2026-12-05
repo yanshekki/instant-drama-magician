@@ -1,4 +1,4 @@
-# 商業發行路徑 · v1.0.0
+# 商業發行路徑 · v2.1.0
 
 > **語言：** [English](./commercial.md) · [中文](./commercial-ZH.md)
 
@@ -25,10 +25,10 @@
 ### 發版
 
 ```bash
-# 1. bump package.json version（現 1.0.0）
+# 1. bump package.json version（現 2.1.0）
 # 2. commit + tag
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.1.0
+git push origin v2.1.0
 # 3. Release workflow 上傳 linux/win/mac 產物
 ```
 

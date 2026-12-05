@@ -1,11 +1,11 @@
 ---
 name: instant-drama
 description: >-
-  Control InstantDrama Magician via the instant-drama CLI — 189 shared channels
-  for stories, chapters, plot beats (suggestFromStory/segmentKeys), characters,
-  costumes, scenes, props, actions, comics, key art, timeline, generation,
-  settings. Use when the user wants to create or manage dramas, fill assets from
-  story chapters/beats, run generation, or change app settings from the terminal.
+  Control InstantDrama Magician via the instant-drama CLI — 195 shared channels
+  for stories, AI Director Copilot, chapters, plot beats (suggestFromStory/segmentKeys),
+  characters, Character Voice Bank TTS, costumes, scenes, props, actions, comics,
+  key art, 3-in-1 Storyboard/Timeline, Multi-Take Vault, generation, Cinema LUT
+  & procedural SFX export, and settings.
 metadata:
   {
     "openclaw":
@@ -21,7 +21,7 @@ metadata:
 
 # InstantDrama Magician (`instant-drama`)
 
-You control **InstantDrama Magician** through the **`instant-drama` CLI** (not the GUI). Desktop, web, and CLI share **190** channels.
+You control **InstantDrama Magician** (`v2.1.0`) through the **`instant-drama` CLI** (not the GUI). Desktop, web, and CLI share **195** channels.
 
 ## Setup (once)
 
@@ -51,7 +51,7 @@ instant-drama channels list --json
 instant-drama channels describe scenes:aiFill --json
 ```
 
-Only call channels that appear in `channels list` (expect **190**). If a channel is missing, the binary is likely outdated.
+Only call channels that appear in `channels list` (expect **195**). If a channel is missing, the binary is likely outdated.
 
 ## Output contract
 
@@ -71,11 +71,16 @@ instant-drama open --dev
 
 Supports **macOS, Ubuntu/Linux, Windows**. Build macOS targets on a Mac.
 
-## Full control (190 channels)
+## Full control (195 channels)
 
 ```bash
 instant-drama channels list --json
 instant-drama invoke <channel> --args '[...]' --json
+instant-drama stories director-copilot --args '[{"mode":"breakdown","scriptText":"…","locale":"zh-HK"}]' --json
+instant-drama timeline list-takes --args '["STORY_ID","ENTRY_ID"]' --json
+instant-drama timeline select-take --args '[{"storyId":"…","entryId":"…","takeId":"…"}]' --json
+instant-drama media preview-tts --args '[{"text":"Hello","provider":"openai","voice":"alloy"}]' --json
+instant-drama media export-final --args '["STORY_ID",{"colorLut":"cyberpunk","filmGrain":"classic-35mm","subtitleStyle":"viral-9-16","bakeShotSfx":true}]' --json
 instant-drama chapters list --args '["STORY_ID"]' --json
 instant-drama scenes ai-fill --args '[{"storyId":"…","suggestFromStory":true,"segmentKeys":["chapter:…","beat:…"]}]' --json
 instant-drama keyArt get --args '["STORY_ID"]' --json
@@ -147,6 +152,20 @@ Headless file dialogs: `IDM_PICK_FILE` / `IDM_SAVE_PATH`.
 5. Optional desks: `keyArt get` / `add-shot` + `mediaGen`; `comics get` / `add-page`
 6. `generation run <storyId>`
 7. Export via `media:exportFinal` or project backup
+
+## AI Drama Showrunner Rules (Plan → Approve → Continuity)
+
+For multi-scene short dramas or recurring characters, follow this disciplined loop:
+
+1. **Plan in text first (zero generation calls)**: Settle genre, medium (`photo_cinematic` live-action vs `anime_modern` comic drama), aspect ratio (`9:16` / `16:9` / `1:1`), spoken language, and compact Canon IDs (`C01` character, `L01` location, `P01` prop).
+2. **One job per `@Image` reference**: When polishing or writing `mediaGen` / `videoPrep` prompts, assign each reference still exactly one role (`@Image1` = face/hair/wardrobe identity only; `@Image2` = location geometry & lighting; `@Image3` = continuity end-frame or prop scale) so portraits never hijack scene lighting.
+3. **Validate dialogue pacing before video**: Keep spoken lines within natural delivery pace (~3.8 CJK chars/s or ~2.6 words/s, leaving ~0.8s reaction room per 6s/10s clip). When two characters share a shot, state *"listener keeps mouth still"*.
+4. **Pre-Flight Manifest & Approval**: Before batch `generation run` or multi-clip `videoPrep confirm`, present a numbered list of planned asset stills and clip durations and wait for user confirmation.
+5. **Diagnose before retrying**:
+   - *Face/outfit drift* → fewer competing refs, explicit `@Image1` identity-only directive.
+   - *Missed reaction/beat* → split dense action or shorten overpaced dialogue.
+   - *Wrong speaker* → name speaker + enforce `"mouth still"` on listeners.
+   - *Jump cut* → enable `continuityMode: "chain-end"` so previous clip's end frame anchors the next cut.
 
 ## Tool schema
 

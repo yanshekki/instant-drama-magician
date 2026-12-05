@@ -645,14 +645,22 @@ export function PropsPage(): JSX.Element {
           {loading ? (
             <p className="text-sm text-ink-400">{t('common.loading')}</p>
           ) : items.length === 0 ? (
-            <div className="mx-auto max-w-md py-16 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-800 text-2xl">
-                📦
-              </div>
-              <p className="text-ink-300">{t('props.noProps')}</p>
-              <div className="mt-6 flex justify-center">
-                <Button onClick={openCreate}>{t('props.new')}</Button>
-              </div>
+            <div className="py-10">
+              <EmptyState
+                icon={
+                  <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                    <path
+                      d="M10 3 16.5 6.5v7L10 17l-6.5-3.5v-7L10 3Zm0 7v7m0-7L3.5 6.5m6.5 3.5 6.5-3.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                }
+                message={t('props.noProps')}
+                action={<Button onClick={openCreate}>{t('props.new')}</Button>}
+              />
             </div>
           ) : (
             <>
@@ -709,15 +717,26 @@ export function PropsPage(): JSX.Element {
                           ) : (
                             <button
                               type="button"
-                              className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-600"
+                              className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-950 via-ink-900/90 to-brand-950/35 text-ink-500 transition hover:text-mint-300"
                               onClick={() => openEdit(p)}
                             >
-                              <span className="text-3xl opacity-40">📦</span>
+                              <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 opacity-60" aria-hidden>
+                                <path
+                                  d="M10 3 16.5 6.5v7L10 17l-6.5-3.5v-7L10 3Zm0 7v7m0-7L3.5 6.5m6.5 3.5 6.5-3.5"
+                                  stroke="currentColor"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
                               <span className="text-xs">
                                 {t('props.noPhotos')}
                               </span>
                             </button>
                           )}
+                          {cover ? (
+                            <div className="idm-scrim-tile pointer-events-none absolute inset-x-0 bottom-0 h-10" />
+                          ) : null}
                           {count > 0 && (
                             <span className={libraryMediaBadgeClass}>
                               {count} {t('characters.photos')}
@@ -733,7 +752,7 @@ export function PropsPage(): JSX.Element {
                           </p>
                           <div className="mt-3 flex min-h-[1.5rem] flex-wrap gap-1">
                             {p.material && (
-                              <span className="rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-ink-400">
+                              <span className="rounded-full border border-ink-700/80 bg-ink-950/70 px-2.5 py-0.5 text-[10px] text-ink-300">
                                 {p.material}
                               </span>
                             )}

@@ -2,7 +2,7 @@
 
 > **語言：** [English](./architecture.md) · [中文](./architecture-ZH.md)
 
-版本 **1.11.4**。Presentation → Application → Domain → Infrastructure，並以 **共用 handler runtime** 服務 Electron、Web 與 CLI。
+版本 **2.1.0**。Presentation → Application → Domain → Infrastructure，並以 **共用 handler runtime** 服務 Electron、Web 與 CLI。
 
 ## 分層
 
@@ -13,7 +13,7 @@ Presentation（React 頁面／CLI／瀏覽器 UI）
   IPC  |  HTTP POST /api/invoke  |  instant-drama invoke
         │
         ▼
-  registerAllHandlers + HandlerHost   ← 單一真相來源（約 190 channels）
+  registerAllHandlers + HandlerHost   ← 單一真相來源（195 channels）
         │
         ▼
   Application 服務（Generation、Timeline、Export、Backup…）
@@ -48,14 +48,18 @@ Presentation（React 頁面／CLI／瀏覽器 UI）
 | CLI local | `src/cli` + `createRuntime` | `IDM_DATA_DIR`（預設 `OS app data 根（與桌面相同）`） |
 | Web／server | `server/index.ts` + `EmbeddedWebServer` | 同一 handlers；SPA 自 `out/renderer` |
 
-Channel 目錄：`src/runtime/channelManifest.ts`（**190** 個唯一 id）。
+Channel 目錄：`src/runtime/channelManifest.ts`（**195** 個唯一 id）。
 
-主要媒體介面：
+主要媒體與導演介面：
 
 | 介面 | 角色 |
 |------|------|
 | `mediaGen:*` | 統一材料 → 多圖 vision 潤飾 → 靜圖（庫頁 + 時間軸精修）。單鏡頭 kind 可傳 `introTemplateId` 或沿用已存 `cameraTemplateId` |
 | `videoPrep:*` | 靜圖 → 確認出片（timeline-clip、character-photoshoot-clip） |
+| `stories:directorCopilot` | `⌘J` AI 導演助手：劇本一鍵拆解全集分鏡（`mode: 'breakdown'`）及對話式批次改鏡（`mode: 'revise'`） |
+| `timeline:listTakes` · `selectTake` · `deleteTake` | 非破壞性多版本片庫（`<entryId>_takes.json`）與 A/B 雙鏡同步對比 |
+| `media:previewTts` | 角色專屬聲線庫即時試聽（支援系統語音／OpenAI／ElevenLabs／Fish Audio／MiniMax Speech-02） |
+| Studio Pro 領域模組（`v2.1.0`） | 光學攝影機參數艙（`cinemaRig.ts`）、8 款電影級 LUT 與 35mm 顆粒（`colorGrading.ts`）、黃金 3 秒張力曲線與純 PCM WAV 程序化音效（`pacingAndSfx.ts`）、提案書 HTML（`pitchDeckHtml.ts`） |
 | `characters:renderPhotoBook` | 串一本攝影集相冊（`slideshow`／`ai-clips`／`concatOnly`） |
 | `costumes:appendTryOnStill` | 試穿 still 雙寫入戲服多圖庫 |
 | 時間軸進階 | 片尾 continuity 靜圖；上一段 keyframe 底圖；MediaGen 精修 |
@@ -82,8 +86,9 @@ Channel 目錄：`src/runtime/channelManifest.ts`（**190** 個唯一 id）。
 | `/actions` | Actions（動作指導圖） |
 | `/comics` | 漫畫工作室 |
 | `/key-art` | 劇照桌 |
-| `/timeline` | 時間軸軌道（條件軌 + 進階預備） |
-| `/timeline-v2` | 導演臺：媒體庫、已編譯提示、分階段流程圖、多列軌道 |
+| `/storyboard` | **分鏡網格（導演工作檯預設視圖）**：影視分鏡卡、光學攝影機參數艙、全螢幕試映室、LUT 調色台、張力曲線與音效、提案書匯出、A/B 多版本片庫 |
+| `/timeline-v2` | **節點流程**：媒體庫、已編譯提示、分階段流程圖、多列軌道 |
+| `/timeline` | **專業軌道**：條件軌 + 進階預備 |
 | `/audit` | 活動日誌 |
 | `/settings` | 設定 |
 
@@ -103,7 +108,7 @@ Channel 目錄：`src/runtime/channelManifest.ts`（**190** 個唯一 id）。
 
 ## 出圖鎖走 PromptCatalog
 
-角色表、場地板、道具板、動作板、換裝與換氣氛的鎖定／版式句由 **PromptCatalog** 按介面語言組裝，政策與漫畫頁（`comic.*`）及藝術媒介句（`art.*`）相同。**十語每一鍵都是該語正文**（非英文表不得與英文全等）。Packs（`outputLock`、性別鎖定、鐵則 fallback）跟同一語系；準則為香港書面語。格數、變體 id、`galleryLabel` 等幾何資料留在 TypeScript。`buildCharacterSheetImagePrompt(..., locale?)` 這類組裝函式預設 `zh-HK`。正式介面經 `mediaGen:extract` 傳入 `payload.locale`（不加新 IPC；頻道仍為 **190**）。英文 `ArtStyleDef.promptBlock` 與變體 `layout` 字串只供舊佇列提示詞覆寫成介面語言。`introVideoTemplates.ts` 的鏡頭靜圖／導演句暫仍只有 zh-HK／en，未搬進十語目錄。
+角色表、場地板、道具板、動作板、換裝與換氣氛的鎖定／版式句由 **PromptCatalog** 按介面語言組裝，政策與漫畫頁（`comic.*`）及藝術媒介句（`art.*`）相同。**十語每一鍵都是該語正文**（非英文表不得與英文全等）。Packs（`outputLock`、性別鎖定、鐵則 fallback）跟同一語系；準則為香港書面語。格數、變體 id、`galleryLabel` 等幾何資料留在 TypeScript。`buildCharacterSheetImagePrompt(..., locale?)` 這類組裝函式預設 `zh-HK`。正式介面經 `mediaGen:extract` 傳入 `payload.locale`（不加額外提示詞 IPC；總頻道數為 **195**）。英文 `ArtStyleDef.promptBlock` 與變體 `layout` 字串只供舊佇列提示詞覆寫成介面語言。`introVideoTemplates.ts` 的鏡頭靜圖／導演句暫仍只有 zh-HK／en，未搬進十語目錄。
 
 ## 資料路徑（Linux）
 

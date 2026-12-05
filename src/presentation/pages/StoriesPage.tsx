@@ -8,6 +8,7 @@ import {
   useState
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { PromptCatalog } from '../../prompts'
 import { getAiLocale } from '../../lib/aiLocale'
 import { getApi } from '../../lib/api'
@@ -48,6 +49,10 @@ import { useAiJobs } from '../context/AiJobsContext'
 import { useOptionalPromptTemplate } from '../context/PromptTemplateContext'
 import { PageHeader } from '../components/PageHeader'
 import { pageRootClass, pageScrollClass } from '../lib/mobileLayout'
+import {
+  readTimelinePagePref,
+  timelineRouteForPref
+} from '../lib/timelinePagePref'
 import { LocalMediaImage } from '../components/LocalMediaImage'
 import { EntityGalleryPanel } from '../components/EntityGalleryPanel'
 import {
@@ -175,12 +180,16 @@ type StoryDetail = StoryWithCounts & {
  */
 export function StoriesPage(): JSX.Element {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { stories, setActiveStoryId, refreshStories, loading } = useApp()
   const toast = useToast()
   const dialog = useDialog()
   const { startJob, isBlocked, onStoryCoverCommitted, startMediaGen } =
     useAiJobs()
   const { pick } = useOptionalPromptTemplate()
+  const [hubTrack, setHubTrack] = useState<'live' | 'comic'>('live')
+  const [hubAspect, setHubAspect] = useState<'9:16' | '16:9' | '1:1'>('9:16')
+  const [hubIdea, setHubIdea] = useState('')
   const [storyStatus, setStoryStatus] = useState('')
   const [storyCover, setStoryCover] = useState('') // '' | has | none
   const [storySort, setStorySort] = useState('updated') // updated | title
@@ -462,6 +471,30 @@ export function StoriesPage(): JSX.Element {
     setEditorTab('meta')
     setEditorOpen(true)
     void loadCatalog()
+  }
+
+  const launchStudioHub = (): void => {
+    const idea = hubIdea.trim()
+    setEditingId(null)
+    resetEditorForm()
+    setStoryArtStyle(hubTrack === 'comic' ? 'anime_modern' : 'photo_cinematic')
+    if (idea) {
+      const derivedTitle = idea
+        .split(/[，。！？,.;\n]/)[0]
+        ?.trim()
+        .slice(0, 36)
+      if (derivedTitle) setEditTitle(derivedTitle)
+      setAiIdea(idea)
+    }
+    setStyleNote(
+      `${hubTrack === 'comic' ? t('studioHub.trackComicLabel') : t('studioHub.trackLiveLabel')} · ${hubAspect}`
+    )
+    setEditorTab('meta')
+    setEditorOpen(true)
+    void loadCatalog()
+    void getApi()
+      .settings.update({ aspectRatio: hubAspect })
+      .catch(() => undefined)
   }
 
   const openEditor = (id: string): void => {
@@ -1156,6 +1189,129 @@ export function StoriesPage(): JSX.Element {
             ) : undefined
           }
         >
+          {/* AI9-inspired Studio Hub Dual-Track Hero Composer */}
+          {!loading ? (
+            <section
+              data-testid="studio-hub-hero"
+              data-tour="studio-hub"
+              className="relative mb-6 overflow-hidden rounded-3xl border border-ink-800/90 bg-gradient-to-br from-ink-900/95 via-ink-950/95 to-brand-950/40 p-5 shadow-theme-md backdrop-blur-xl sm:p-6"
+            >
+              <div
+                className="ysk-gradient-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-90"
+                aria-hidden
+              />
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="max-w-2xl">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-mint-400/30 bg-mint-950/40 px-3 py-1 text-[11px] font-semibold tracking-wide text-mint-200 backdrop-blur-md">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-mint-400 shadow-[0_0_8px_rgba(0,254,217,0.85)]" />
+                    {t('studioHub.badge')}
+                  </span>
+                  <h2 className="mt-2.5 text-xl font-extrabold tracking-tight text-ink-50 sm:text-2xl">
+                    {t('studioHub.headlineLead')}{' '}
+                    <span className="ysk-gradient-text">
+                      {t('studioHub.headlineAccent')}
+                    </span>
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-400 sm:text-sm">
+                    {t('studioHub.subtitle')}
+                  </p>
+                </div>
+
+                {/* Dual-Track Mode Cards (Live-Action Short Drama vs Animated Comic Drama) */}
+                <div
+                  role="group"
+                  aria-label={t('studioHub.trackGroupLabel')}
+                  className="grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:w-[25rem]"
+                >
+                  <button
+                    type="button"
+                    data-testid="studio-track-live"
+                    onClick={() => setHubTrack('live')}
+                    className={[
+                      'flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-all',
+                      hubTrack === 'live'
+                        ? 'border-mint-400/55 bg-gradient-to-br from-brand-950/90 to-mint-950/45 shadow-glow-fusion'
+                        : 'border-ink-800/80 bg-ink-950/60 hover:border-ink-700 hover:bg-ink-900/70'
+                    ].join(' ')}
+                  >
+                    <span className="text-xs font-bold text-ink-50">
+                      🎬 {t('studioHub.trackLiveLabel')}
+                    </span>
+                    <span className="text-[11px] leading-snug text-ink-400">
+                      {t('studioHub.trackLiveDesc')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="studio-track-comic"
+                    onClick={() => setHubTrack('comic')}
+                    className={[
+                      'flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-all',
+                      hubTrack === 'comic'
+                        ? 'border-mint-400/55 bg-gradient-to-br from-brand-950/90 to-mint-950/45 shadow-glow-fusion'
+                        : 'border-ink-800/80 bg-ink-950/60 hover:border-ink-700 hover:bg-ink-900/70'
+                    ].join(' ')}
+                  >
+                    <span className="text-xs font-bold text-ink-50">
+                      🎨 {t('studioHub.trackComicLabel')}
+                    </span>
+                    <span className="text-[11px] leading-snug text-ink-400">
+                      {t('studioHub.trackComicDesc')}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Centered AI9-style Prompt Composer Box */}
+              <div className="mt-4 rounded-2xl border border-ink-700/75 bg-ink-950/85 p-3 shadow-inner backdrop-blur-md">
+                <textarea
+                  data-testid="studio-hub-prompt"
+                  rows={2}
+                  maxLength={500}
+                  value={hubIdea}
+                  onChange={(e) => setHubIdea(e.target.value)}
+                  placeholder={t('studioHub.promptPlaceholder')}
+                  className="w-full resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed text-ink-50 placeholder:text-ink-500 focus:outline-none"
+                />
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink-800/80 pt-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(['9:16', '16:9', '1:1'] as const).map((ratio) => (
+                      <button
+                        key={ratio}
+                        type="button"
+                        data-testid={`studio-aspect-${ratio}`}
+                        onClick={() => setHubAspect(ratio)}
+                        className={[
+                          'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all',
+                          hubAspect === ratio
+                            ? 'bg-ink-50 text-ink-950 shadow-sm'
+                            : 'border border-ink-700/80 bg-ink-900/70 text-ink-300 hover:border-mint-400/40 hover:text-ink-50'
+                        ].join(' ')}
+                      >
+                        {ratio}
+                      </button>
+                    ))}
+                    <span className="ml-1 hidden text-[11px] text-ink-500 sm:inline">
+                      {t('studioHub.pipelineSteps')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[11px] text-ink-500">
+                      {hubIdea.length} / 500
+                    </span>
+                    <Button
+                      data-testid="studio-hub-launch"
+                      onClick={launchStudioHub}
+                      className="!h-9 !min-h-9 !px-4 text-xs"
+                    >
+                      ✨ {t('studioHub.launchCta')}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
           {loading ? (
             <p className="text-sm text-ink-400">{t('common.loading')}</p>
           ) : stories.length === 0 ? (
@@ -1237,6 +1393,39 @@ export function StoriesPage(): JSX.Element {
                   {storyBrowse.pageItems.map((story) => (
                     <article key={story.id} className={libraryCardClass}>
                       <div className={libraryMediaClass}>
+                        {/* Floating top-left glass status badge */}
+                        <span
+                          className={[
+                            'pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-md',
+                            story.status === 'COMPLETED'
+                              ? 'border-mint-400/45 bg-mint-950/75 text-mint-200'
+                              : story.status === 'FAILED'
+                                ? 'border-rose-400/45 bg-rose-950/75 text-rose-200'
+                                : story.status === 'GENERATING'
+                                  ? 'border-amber-400/45 bg-amber-950/75 text-amber-100'
+                                  : 'border-white/15 bg-black/55 text-white/90'
+                          ].join(' ')}
+                          title={t('stories.status')}
+                        >
+                          {storyStatusLabel(story.status)}
+                        </span>
+
+                        {/* Floating top-right circular Studio Board quick-launch button */}
+                        <button
+                          type="button"
+                          data-testid={`open-board-${story.id}`}
+                          title={t('studioHub.openBoard')}
+                          aria-label={t('studioHub.openBoard')}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setActiveStoryId(story.id)
+                            navigate(timelineRouteForPref(readTimelinePagePref()))
+                          }}
+                          className="absolute right-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/55 text-xs font-bold text-white backdrop-blur-md transition-all hover:scale-105 hover:border-mint-400 hover:bg-mint-400 hover:text-black"
+                        >
+                          ↗
+                        </button>
+
                         {story.coverPath ? (
                           <LocalMediaImage
                             filePath={story.coverPath}
@@ -1251,11 +1440,11 @@ export function StoriesPage(): JSX.Element {
                         ) : (
                           <button
                             type="button"
-                            className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-600"
+                            className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-900 via-ink-950 to-brand-950/40 text-ink-500 transition hover:text-mint-300"
                             onClick={() => openEditor(story.id)}
                           >
-                            <span className="text-3xl opacity-40">🎬</span>
-                            <span className="text-xs">
+                            <span className="text-3xl opacity-50">🎬</span>
+                            <span className="text-xs font-medium">
                               {t('stories.coverMissing')}
                             </span>
                           </button>
@@ -1263,26 +1452,11 @@ export function StoriesPage(): JSX.Element {
                       </div>
                       <div className={libraryBodyClass}>
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="min-w-0 truncate text-base font-semibold tracking-tight text-ink-50">
+                          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight text-ink-50">
                             {story.title}
                           </h2>
-                          <span
-                            className={[
-                              'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium',
-                              story.status === 'COMPLETED'
-                                ? 'bg-emerald-950/60 text-emerald-200 ring-1 ring-emerald-800/50'
-                                : story.status === 'FAILED'
-                                  ? 'bg-rose-950/60 text-rose-200 ring-1 ring-rose-800/50'
-                                  : story.status === 'GENERATING'
-                                    ? 'bg-amber-950/60 text-amber-100 ring-1 ring-amber-800/40'
-                                    : 'bg-ink-800/80 text-ink-300 ring-1 ring-ink-700/80'
-                            ].join(' ')}
-                            title={t('stories.status')}
-                          >
-                            {storyStatusLabel(story.status)}
-                          </span>
                         </div>
-                        <p className="mt-1 text-xs text-ink-400">
+                        <p className="mt-1.5 text-xs text-ink-400">
                           {t('stories.counts', {
                             characters: castCount(story._count, 'characters'),
                             scenes: castCount(story._count, 'scenes'),

@@ -449,8 +449,8 @@ export function AuditLogPage(): JSX.Element {
                     className={[
                       'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition',
                       active
-                        ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/40'
-                        : 'border border-ink-700 bg-ink-950/60 text-ink-300 hover:border-ink-500 hover:text-ink-100'
+                        ? 'idm-cta-fusion text-white shadow-theme-sm'
+                        : 'border border-ink-700/80 bg-ink-950/65 text-ink-300 hover:border-mint-400/40 hover:text-ink-100'
                     ].join(' ')}
                   >
                     {f.label}
@@ -738,19 +738,21 @@ function StatCard({
   onClick?: () => void
 }): JSX.Element {
   const tones: Record<string, string> = {
-    neutral: 'border-ink-800 bg-ink-900/50 text-ink-100',
-    danger: 'border-rose-900/40 bg-rose-950/30 text-rose-100',
-    brand: 'border-brand-800/40 bg-brand-950/30 text-brand-100',
-    ok: 'border-emerald-900/40 bg-emerald-950/25 text-emerald-100'
+    neutral: 'border-ink-800/90 bg-ink-900/70 text-ink-100 backdrop-blur-md',
+    danger: 'border-rose-900/45 bg-rose-950/35 text-rose-100 backdrop-blur-md',
+    brand: 'border-brand-800/45 bg-brand-950/35 text-brand-100 backdrop-blur-md',
+    ok: 'border-mint-800/45 bg-mint-950/30 text-mint-100 backdrop-blur-md'
   }
   return (
     <button
       type="button"
       onClick={onClick}
       className={[
-        'rounded-2xl border px-3 py-2.5 text-left transition',
+        'rounded-2xl border px-3.5 py-3 text-left transition',
         tones[tone],
-        active ? 'ring-2 ring-brand-500/50' : 'hover:brightness-110'
+        active
+          ? 'border-mint-400/60 ring-1 ring-mint-400/45 shadow-glow-fusion'
+          : 'hover:border-mint-400/35 hover:brightness-110'
       ].join(' ')}
     >
       <div className="text-[10px] font-medium uppercase tracking-wide opacity-70">

@@ -39,6 +39,7 @@ import {
   collectAllowedMediaRoots,
   installLinuxDesktopIconPure,
   applyWindowIconPure,
+  applyMacDockIconPure,
   resolveScreenshotDefaultDir,
   disconnectPrismaSafe,
   ensureGatewayIfNeeded,
@@ -187,6 +188,46 @@ describe('pureHelpers', () => {
     expect(() =>
       applyWindowIconPure(
         win,
+        '/x.png',
+        () => ({ isEmpty: () => false }),
+        'darwin'
+      )
+    ).not.toThrow()
+
+    const dock = { setIcon: vi.fn() }
+    applyMacDockIconPure(
+      dock,
+      '/x.png',
+      () => ({ isEmpty: () => false }),
+      'linux'
+    )
+    expect(dock.setIcon).not.toHaveBeenCalled()
+    applyMacDockIconPure(
+      undefined,
+      '/x.png',
+      () => ({ isEmpty: () => false }),
+      'darwin'
+    )
+    applyMacDockIconPure(
+      dock,
+      '/x.png',
+      () => ({ isEmpty: () => true }),
+      'darwin'
+    )
+    expect(dock.setIcon).not.toHaveBeenCalled()
+    applyMacDockIconPure(
+      dock,
+      '/x.png',
+      () => ({ isEmpty: () => false }),
+      'darwin'
+    )
+    expect(dock.setIcon).toHaveBeenCalledTimes(1)
+    dock.setIcon.mockImplementation(() => {
+      throw new Error('dock fail')
+    })
+    expect(() =>
+      applyMacDockIconPure(
+        dock,
         '/x.png',
         () => ({ isEmpty: () => false }),
         'darwin'

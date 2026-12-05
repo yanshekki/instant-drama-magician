@@ -2,7 +2,7 @@
 
 > **Language:** [English](./architecture.md) · [中文](./architecture-ZH.md)
 
-Version **1.11.4**. Presentation → Application → Domain → Infrastructure, with a **shared handler runtime** used by Electron, Web, and CLI.
+Version **2.1.0**. Presentation → Application → Domain → Infrastructure, with a **shared handler runtime** used by Electron, Web, and CLI.
 
 ## Layers
 
@@ -13,7 +13,7 @@ Presentation (React pages / CLI / browser UI)
   IPC  |  HTTP POST /api/invoke  |  instant-drama invoke
         │
         ▼
-  registerAllHandlers + HandlerHost   ← single source of truth (~190 channels)
+  registerAllHandlers + HandlerHost   ← single source of truth (195 channels)
         │
         ▼
   Application services (Generation, Timeline, Export, Backup, …)
@@ -48,14 +48,18 @@ Same runtime, three desks — timeline board, comic page, key-art still:
 | CLI local | `src/cli` + `createRuntime` | `IDM_DATA_DIR` (default `OS app data root (same as desktop)`) |
 | Web / server | `server/index.ts` + `EmbeddedWebServer` | Same handlers; SPA from `out/renderer` |
 
-Channel catalog: `src/runtime/channelManifest.ts` (**190** unique ids).
+Channel catalog: `src/runtime/channelManifest.ts` (**195** unique ids).
 
-Notable media surfaces:
+Notable media & director surfaces:
 
 | Surface | Role |
 |---------|------|
 | `mediaGen:*` | Unified materials → multi-vision polish → still (library + timeline refine). Payload `introTemplateId` / stored `cameraTemplateId` for single-shot kinds |
 | `videoPrep:*` | Still → confirm video (timeline-clip, character-photoshoot-clip) |
+| `stories:directorCopilot` | `⌘J` AI Director Copilot: script-to-episode breakdown (`mode: 'breakdown'`) and batch shot script doctor (`mode: 'revise'`) |
+| `timeline:listTakes` · `selectTake` · `deleteTake` | Non-destructive Multi-Take Vault (`<entryId>_takes.json`) + Side-by-Side A/B Compare |
+| `media:previewTts` | Instant Character Voice Bank sample synthesis across System OS / OpenAI / ElevenLabs / Fish Audio / MiniMax Speech-02 |
+| Studio Pro domain (`v2.1.0`) | Pure TS optical camera rig (`cinemaRig.ts`), 8 cinema LUTs + 35mm grain (`colorGrading.ts`), Golden 3s tension & 16-bit PCM WAV SFX (`pacingAndSfx.ts`), Pitch Deck HTML (`pitchDeckHtml.ts`) |
 | `characters:renderPhotoBook` | Stitch one photo-book album (`slideshow` / `ai-clips` / `concatOnly`) |
 | `costumes:appendTryOnStill` | Dual-write try-on still into costume multi-gallery |
 | Timeline advanced | End-frame continuity stills; prev keyframe edit base; refine via MediaGen |
@@ -82,8 +86,9 @@ Pass the same fields on `mediaGen:extract` / `generateImage` payloads or Setting
 | `/actions` | Actions (motion-direction boards) |
 | `/comics` | Comics studio |
 | `/key-art` | Key art desk |
-| `/timeline` | Timeline track (condition lanes + Advanced prep) |
-| `/timeline-v2` | Director desk: media pool, compiled prompt, staged board, multi-lane track |
+| `/storyboard` | **Storyboard Grid (default Director Workspace view)**: cinema shot cards, optical camera rig, animatic screening room, LUT strip, tension curve & SFX, pitch deck, A/B take vault |
+| `/timeline-v2` | **Flow Graph**: media pool, compiled prompt, staged board, multi-lane track |
+| `/timeline` | **Classic Track**: condition lanes + Advanced prep |
 | `/audit` | Activity log |
 | `/settings` | Settings |
 
@@ -103,7 +108,7 @@ Chapters → Cast (generateCast) → Beats → Characters / Scenes / Props / Act
 
 ## Image prompt locks (PromptCatalog)
 
-Character sheets, location plates, prop plates, action boards, costume swap, and atmosphere swap assemble lock and layout sentences from **PromptCatalog** in the UI language — the same policy as comic pages (`comic.*`) and art-medium lines (`art.*`). **Every catalog key is native in all ten locales** (non-English tables must not equal English). Packs (`outputLock`, sex locks, hard-rule fallbacks) follow the same locale; Hong Kong written Chinese is the source register. Geometry (panel counts, variant ids, `galleryLabel`) stays in TypeScript. Builders such as `buildCharacterSheetImagePrompt(..., locale?)` default to `zh-HK`. Production UI goes through `mediaGen:extract` and passes `payload.locale` (no extra IPC channel; catalog stays **190**). English `ArtStyleDef.promptBlock` and variant `layout` strings remain only so leftover queued prompts can be rewritten into the UI language. Camera still/director templates in `introVideoTemplates.ts` stay zh-HK / en until a later catalog move.
+Character sheets, location plates, prop plates, action boards, costume swap, and atmosphere swap assemble lock and layout sentences from **PromptCatalog** in the UI language — the same policy as comic pages (`comic.*`) and art-medium lines (`art.*`). **Every catalog key is native in all ten locales** (non-English tables must not equal English). Packs (`outputLock`, sex locks, hard-rule fallbacks) follow the same locale; Hong Kong written Chinese is the source register. Geometry (panel counts, variant ids, `galleryLabel`) stays in TypeScript. Builders such as `buildCharacterSheetImagePrompt(..., locale?)` default to `zh-HK`. Production UI goes through `mediaGen:extract` and passes `payload.locale` (no extra prompt IPC channel; total runtime catalog is **195**). English `ArtStyleDef.promptBlock` and variant `layout` strings remain only so leftover queued prompts can be rewritten into the UI language. Camera still/director templates in `introVideoTemplates.ts` stay zh-HK / en until a later catalog move.
 
 ## Data paths (Linux)
 

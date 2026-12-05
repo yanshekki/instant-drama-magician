@@ -35,13 +35,22 @@ import {
 import { healthUrlFromBase } from '../../domain/gatewayDefaults'
 import {
   coerceLlmProviderPreset,
+  providerKeyOptional,
   type LlmProviderPreset
 } from '../../domain/openaiCompatible'
 import { CompositeVideoProvider } from './video/CompositeVideoProvider'
+import { CloudAsyncVideoProvider, detectCloudVideoFlavor } from './video/CloudAsyncVideoProvider'
 import { StableDiffusionImageProvider } from './StableDiffusionImageProvider'
 import { SeedanceVideoProvider } from './video/SeedanceVideoProvider'
 import { StableDiffusionVideoProvider } from './video/StableDiffusionVideoProvider'
 import type { VideoProvider } from './video/types'
+import {
+  detectImageFlavor,
+  generateFalImage,
+  generateGeminiNativeImage,
+  resolveImagePayloadBytes,
+  shouldRetryStrictImageBody
+} from './cloudImageAdapters'
 import {
   resolveChatEndpoint,
   resolveImageEndpoint,
@@ -124,7 +133,14 @@ export class GrokCliClient implements AIProvider {
         negativePrompt: s.sdNegativePrompt
       })
     }
-    if (s.videoProvider === 'seedance') {
+    const effectiveVideoKey =
+      s.videoProvider === 'same-as-llm' ? this.llmProvider : s.videoProvider
+    const cloudVideoFlavor =
+      s.videoProvider !== 'stub'
+        ? detectCloudVideoFlavor(effectiveVideoKey, videoEp.baseUrl)
+        : null
+
+    if (s.videoProvider === 'seedance' || effectiveVideoKey === 'volcengine') {
       this.video = new SeedanceVideoProvider({
         baseUrl: videoEp.baseUrl,
         apiKey: videoEp.apiKey,
@@ -150,6 +166,17 @@ export class GrokCliClient implements AIProvider {
         motionModule: s.sdMotionModule,
         aspectRatio: s.aspectRatio,
         comfyWorkflow: s.sdComfyWorkflow
+      })
+    } else if (cloudVideoFlavor) {
+      this.video = new CloudAsyncVideoProvider({
+        flavor: cloudVideoFlavor,
+        baseUrl: videoEp.baseUrl,
+        apiKey: videoEp.apiKey,
+        model: videoEp.model,
+        pollMs: s.videoPollMs,
+        timeoutSec: s.videoTimeoutSec,
+        maxRetries: s.videoMaxRetries,
+        aspectRatio: s.aspectRatio
       })
     } else {
       this.video = new CompositeVideoProvider(
@@ -177,19 +204,28 @@ export class GrokCliClient implements AIProvider {
     if (this.sd) {
       return this.sd.probe()
     }
+    const imgFlavor = detectImageFlavor({
+      provider: this.imageProvider,
+      baseUrl: this.imageBaseUrl,
+      model: this.imageModel
+    })
+    if (
+      this.imageProvider === 'seedream' ||
+      this.imageProvider === 'fal' ||
+      imgFlavor !== 'openai-compat'
+    ) {
+      const hasKey = Boolean(this.imageApiKey.trim())
+      return {
+        available: hasKey,
+        message: hasKey
+          ? `${this.imageProvider} · ${this.imageBaseUrl} · ${this.imageModel}`
+          : `No ${this.imageProvider} API key`
+      }
+    }
     if (!this.imageApiKey.trim() && !this.imageBaseUrl.includes('127.0.0.1')) {
       return {
         available: false,
         message: 'No image API key'
-      }
-    }
-    // Seedream / Ark: key configured is enough (models list may 404)
-    if (this.imageProvider === 'seedream') {
-      return {
-        available: Boolean(this.imageApiKey.trim()),
-        message: this.imageApiKey.trim()
-          ? `Seedream · ${this.imageBaseUrl} · ${this.imageModel}`
-          : 'No Seedream / Ark API key'
       }
     }
     try {
@@ -345,7 +381,7 @@ export class GrokCliClient implements AIProvider {
       healthOk = false
     }
 
-    if (!this.apiKey.trim()) {
+    if (!this.apiKey.trim() && !providerKeyOptional(this.llmProvider)) {
       return {
         available: false,
         message: 'No API key — create gk_live_… in Gateway Admin → Keys',
@@ -385,7 +421,7 @@ export class GrokCliClient implements AIProvider {
 
   async testChat(prompt = 'Reply with exactly: OK'): Promise<ChatTestResult> {
     const started = Date.now()
-    if (!this.apiKey.trim()) {
+    if (!this.apiKey.trim() && !providerKeyOptional(this.llmProvider)) {
       throw new AppError(
         'AI_UNAUTHORIZED',
         'errors.noApiKey',
@@ -444,7 +480,7 @@ export class GrokCliClient implements AIProvider {
   }
 
   async chat(request: ChatCompletionRequest): Promise<ChatCompletionResponse> {
-    if (!this.apiKey.trim()) {
+    if (!this.apiKey.trim() && !providerKeyOptional(this.llmProvider)) {
       throw new AppError(
         'AI_UNAUTHORIZED',
         'errors.noApiKey',
@@ -543,28 +579,74 @@ export class GrokCliClient implements AIProvider {
     }
     this.assertImageKey()
     const { size, aspectRatio } = this.resolveImageSize(options)
+    const activeModel = this.imageModel || this.model
+    const flavor = detectImageFlavor({
+      provider: this.imageProvider,
+      baseUrl: this.imageBaseUrl,
+      model: activeModel
+    })
+    if (flavor === 'gemini-native') {
+      return generateGeminiNativeImage({
+        apiKey: this.imageApiKey,
+        model: activeModel,
+        prompt: options.prompt,
+        size,
+        aspectRatio,
+        timeoutMs: this.imageTimeoutMs,
+        fetchFn: (u, init) => this.imageFetch(String(u), init ?? {})
+      })
+    }
+    if (flavor === 'fal') {
+      return generateFalImage({
+        baseUrl: this.imageBaseUrl,
+        apiKey: this.imageApiKey,
+        model: activeModel,
+        prompt: options.prompt,
+        size,
+        aspectRatio,
+        timeoutMs: this.imageTimeoutMs,
+        fetchFn: (u, init) => this.imageFetch(String(u), init ?? {})
+      })
+    }
 
+    const url = `${this.imageBaseUrl}/images/generations`
+    const headers = {
+      ...this.imageHeaders(),
+      'Content-Type': 'application/json'
+    }
     const body: Record<string, unknown> = {
       prompt: options.prompt,
-      model: this.imageModel || this.model,
+      model: activeModel,
       n: options.n ?? 1,
       response_format: 'b64_json',
       size,
       aspect_ratio: aspectRatio
     }
 
-    const res = await this.imageFetch(
-      `${this.imageBaseUrl}/images/generations`,
-      {
-        method: 'POST',
-        headers: {
-          ...this.imageHeaders(),
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.imageTimeoutMs)
+    let res = await this.imageFetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(this.imageTimeoutMs)
+    })
+    if (!res.ok) {
+      const errText = await res.text()
+      if (shouldRetryStrictImageBody(res.status, errText)) {
+        res = await this.imageFetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            prompt: options.prompt,
+            model: activeModel,
+            n: options.n ?? 1,
+            size
+          }),
+          signal: AbortSignal.timeout(this.imageTimeoutMs)
+        })
+      } else {
+        throw mapChatHttpStatus(res.status, errText)
       }
-    )
+    }
     return this.parseImageResponse(res, size, aspectRatio)
   }
 
@@ -600,9 +682,46 @@ export class GrokCliClient implements AIProvider {
     // Downscale large stills (same limits as chat vision) to avoid slow uploads
     const { loadImageBytesForAi } = await import('../../domain/chatVision')
     const prepared = loadImageBytesForAi(options.imagePath)
+    const activeModel = this.imageModel || this.model
+    const effectiveMime = prepared.mime || mimeFromPath(options.imagePath)
+    const flavor = detectImageFlavor({
+      provider: this.imageProvider,
+      baseUrl: this.imageBaseUrl,
+      model: activeModel
+    })
+    const refBytes = {
+      bytes: new Uint8Array(prepared.bytes),
+      mime: effectiveMime
+    }
+    if (flavor === 'gemini-native') {
+      return generateGeminiNativeImage({
+        apiKey: this.imageApiKey,
+        model: activeModel,
+        prompt: options.prompt,
+        size,
+        aspectRatio,
+        refImageBytes: refBytes,
+        timeoutMs: this.imageTimeoutMs,
+        fetchFn: (u, init) => this.imageFetch(String(u), init ?? {})
+      })
+    }
+    if (flavor === 'fal') {
+      return generateFalImage({
+        baseUrl: this.imageBaseUrl,
+        apiKey: this.imageApiKey,
+        model: activeModel,
+        prompt: options.prompt,
+        size,
+        aspectRatio,
+        refImageBytes: refBytes,
+        timeoutMs: this.imageTimeoutMs,
+        fetchFn: (u, init) => this.imageFetch(String(u), init ?? {})
+      })
+    }
+
     const form = new FormData()
     form.append('prompt', options.prompt)
-    form.append('model', this.imageModel || this.model)
+    form.append('model', activeModel)
     form.append('n', String(options.n ?? 1))
     form.append('response_format', 'b64_json')
     form.append('size', size)
@@ -614,7 +733,7 @@ export class GrokCliClient implements AIProvider {
     form.append(
       'image',
       new Blob([new Uint8Array(prepared.bytes)], {
-        type: prepared.mime || mimeFromPath(options.imagePath)
+        type: effectiveMime
       }),
       uploadName
     )
@@ -625,6 +744,9 @@ export class GrokCliClient implements AIProvider {
       body: form,
       signal: AbortSignal.timeout(this.imageTimeoutMs)
     })
+    if (res.status === 404 || res.status === 405 || res.status === 501) {
+      return this.generateImage(options)
+    }
     return this.parseImageResponse(res, size, aspectRatio)
   }
 
@@ -691,21 +813,32 @@ export class GrokCliClient implements AIProvider {
     const json = (await res.json()) as {
       data?: Array<{ b64_json?: string; url?: string }>
     }
-    const b64 = json.data?.[0]?.b64_json
-    if (!b64) {
+    const resolved = await resolveImagePayloadBytes(
+      json.data?.[0],
+      (u, init) => this.imageFetch(String(u), init ?? {}),
+      this.imageTimeoutMs
+    )
+    if (!resolved) {
       throw new AppError(
         'AI_FAILED',
         'errors.imageApiNoB64',
         'IMAGE_NO_SANDBOX: Enable imagesApi on Gateway; if using body/nude plates, content filters may block — try base-layer or costume packages first.'
       )
     }
-    return { b64, mime: 'image/png', sizeUsed: size, aspectUsed: aspectRatio }
+    return {
+      b64: resolved.b64,
+      mime: resolved.mime,
+      sizeUsed: size,
+      aspectUsed: aspectRatio
+    }
   }
 
   private headers(): Record<string, string> {
-    return {
-      Authorization: `Bearer ${this.apiKey}`
-    }
+    return this.apiKey.trim()
+      ? {
+          Authorization: `Bearer ${this.apiKey}`
+        }
+      : {}
   }
 }
 

@@ -747,4 +747,27 @@ describe('StoriesPage', () => {
     }
     expect(payload.styleNote).toMatch(/teal-orange|palette/i)
   })
+
+  it('launches Studio Hub dual-track composer and opens board from story card', async () => {
+    api.settings.update = vi.fn().mockResolvedValue({})
+    await renderWithProviders(<StoriesPage />)
+    await waitFor(() => expect(screen.getByTestId('studio-hub-hero')).toBeTruthy())
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('open-board-story-2'))
+      fireEvent.click(screen.getByTestId('studio-track-comic'))
+      fireEvent.click(screen.getByTestId('studio-aspect-16:9'))
+      fireEvent.change(screen.getByTestId('studio-hub-prompt'), {
+        target: { value: 'Neon Subway Key, a courier unlocks parallel time.' }
+      })
+      fireEvent.click(screen.getByTestId('studio-hub-launch'))
+    })
+
+    await waitFor(() => expect(api.settings.update).toHaveBeenCalledWith({ aspectRatio: '16:9' }))
+    const save = screen
+      .getAllByRole('button')
+      .find((b) => /^Save$/i.test((b.textContent || '').trim()))
+    expect(save).toBeTruthy()
+    expect((save as HTMLButtonElement).disabled).toBe(false)
+  })
 })

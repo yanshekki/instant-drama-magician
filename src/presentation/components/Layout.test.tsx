@@ -45,6 +45,15 @@ const toast = {
   dismiss: vi.fn(),
   toasts: []
 }
+const mockSetActiveStoryId = vi.fn()
+const mockStoriesState: {
+  stories: Array<{ id: string; title: string }>
+  activeStoryId: string | null
+} = {
+  stories: [],
+  activeStoryId: null
+}
+
 vi.mock('../context/ToastContext', () => ({ useToast: () => toast }))
 vi.mock('../context/AppContext', () => ({
   useApp: () => ({
@@ -60,9 +69,9 @@ vi.mock('../context/AppContext', () => ({
       baseUrl: 'http://127.0.0.1:3847/v1',
       model: 'grok'
     },
-    stories: [],
-    activeStoryId: null,
-    setActiveStoryId: vi.fn(),
+    stories: mockStoriesState.stories,
+    activeStoryId: mockStoriesState.activeStoryId,
+    setActiveStoryId: mockSetActiveStoryId,
     refreshStories: vi.fn(),
     refreshAiStatus: vi.fn(),
     loading: false
@@ -74,6 +83,8 @@ import { Layout } from './Layout'
 describe('Layout', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockStoriesState.stories = []
+    mockStoriesState.activeStoryId = null
     isWebRuntime.mockReturnValue(true)
     api.settings.get = vi.fn().mockResolvedValue({
       lastGenerationDegraded: true,
@@ -737,6 +748,41 @@ describe('Layout', () => {
       expect(toast.success).toHaveBeenCalledWith(
         'settings.updateDownloadedToast'
       )
+    )
+  })
+
+  it('toggles desktop sidebar rail and switches active story from sidebar', async () => {
+    mockStoriesState.stories = [
+      { id: 's1', title: 'Cyber Courier' },
+      { id: 's2', title: 'Neon Rain' }
+    ]
+    mockStoriesState.activeStoryId = 's1'
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<div>home-rail</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+    await waitFor(() => expect(screen.getByText('home-rail')).toBeTruthy())
+
+    const switcher = screen.getByLabelText('nav.activeStory') as HTMLSelectElement
+    expect(switcher.value).toBe('s1')
+    fireEvent.change(switcher, { target: { value: 's2' } })
+    expect(mockSetActiveStoryId).toHaveBeenCalledWith('s2')
+    fireEvent.change(switcher, { target: { value: '' } })
+    expect(mockSetActiveStoryId).toHaveBeenCalledWith(null)
+
+    const toggle = screen.getByTestId('sidebar-rail-toggle')
+    fireEvent.click(toggle)
+    expect(document.getElementById('app-sidebar')?.className).toContain(
+      'md:w-[4.5rem]'
+    )
+    fireEvent.click(toggle)
+    expect(document.getElementById('app-sidebar')?.className).toContain(
+      'md:w-64'
     )
   })
 

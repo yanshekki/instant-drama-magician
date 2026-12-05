@@ -504,4 +504,106 @@ describe('registerStoriesHandlers', () => {
     expect(aggregate).toHaveBeenCalled()
     expect(appended.beats.length).toBeGreaterThan(0)
   })
+
+  it('directorCopilot covers breakdown, revise, empty guards, and chat error fallbacks', async () => {
+    const chat = vi.fn().mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              title: 'Neon Episode',
+              styleNote: 'Noir',
+              characters: [{ name: 'Lin', description: 'Detective' }],
+              scenes: [{ title: 'Shop', description: 'Clocks' }],
+              props: [],
+              beats: [{ shotTitle: 'S1', durationSec: 5, dialogue: 'Hello' }]
+            })
+          }
+        }
+      ]
+    })
+    const baseCtx = makeHandlerContext()
+    const ctx = makeHandlerContext({
+      aiClient: { chat } as never,
+      host: {
+        ...(baseCtx.host as object),
+        getPrisma: () =>
+          ({
+            timelineEntry: {
+              findMany: vi.fn(async () => [
+                { id: 'e1', startTime: 0, endTime: 5, dialogue: 'Old' }
+              ])
+            }
+          }) as never
+      } as never
+    })
+    registerStoriesHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+
+    // Empty breakdown -> fallback
+    const emptyBd = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'breakdown',
+      scriptText: ''
+    })) as { degraded: boolean }
+    expect(emptyBd.degraded).toBe(true)
+
+    // Success breakdown
+    const okBd = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'breakdown',
+      scriptText: 'Lin enters shop'
+    })) as { degraded: boolean; plan: { title: string } }
+    expect(okBd.degraded).toBe(false)
+    expect(okBd.plan.title).toBe('Neon Episode')
+
+    // Error breakdown -> fallback
+    chat.mockRejectedValueOnce(new Error('offline'))
+    const errBd = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'breakdown',
+      scriptText: 'Fallback line'
+    })) as { degraded: boolean }
+    expect(errBd.degraded).toBe(true)
+
+    // Revise: missing storyId
+    await expect(
+      invokeRegistered(h as never, 'stories:directorCopilot', {
+        mode: 'revise'
+      })
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    // Revise: empty instruction
+    const emptyRev = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'revise',
+      storyId: 's1',
+      instruction: '   '
+    })) as { patches: unknown[] }
+    expect(emptyRev.patches).toEqual([])
+
+    // Revise: success + error fallback
+    chat.mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              summary: 'Updated shot 1',
+              patches: [{ entryId: 'e1', dialogue: 'New line' }]
+            })
+          }
+        }
+      ]
+    })
+    const okRev = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'revise',
+      storyId: 's1',
+      instruction: 'Make dramatic'
+    })) as { patches: Array<{ dialogue: string }> }
+    expect(okRev.patches[0]?.dialogue).toBe('New line')
+
+    chat.mockRejectedValueOnce(new Error('offline'))
+    const errRev = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'revise',
+      storyId: 's1',
+      instruction: 'Make dramatic'
+    })) as { patches: unknown[] }
+    expect(errRev.patches).toEqual([])
+  })
 })

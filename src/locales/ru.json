@@ -143,9 +143,18 @@
     "main": "Основная навигация",
     "timelineTrack": "Дорожка",
     "timelineBoard": "Схема",
-    "timelineViewHint": "Та же шкала, два вида",
+    "timelineViewHint": "Одна шкала — три режима (Раскадровка · Узлы · Дорожки)",
     "comics": "Комикс",
-    "keyArt": "Ключевые кадры"
+    "keyArt": "Ключевые кадры",
+    "toggleSidebar": "Свернуть или развернуть панель",
+    "activeStory": "Активный проект",
+    "group": {
+      "studio": "Студия",
+      "bible": "Визуальная библия",
+      "production": "Цехи продакшена",
+      "system": "Система"
+    },
+    "timelineStoryboard": "Сетка раскадровки"
   },
   "editor": {
     "galleryToggle": "Галерея / референсы",
@@ -1245,7 +1254,9 @@
         "still": "Сэмплирование кадра",
         "video": "Сэмплирование видео"
       }
-    }
+    },
+    "preFlightPending": "План: ожидает {{clips}} клипов ({{seconds}} с)",
+    "pacingWarning": "Длинная реплика в клипе {{clips}}"
   },
   "pipeline": {
     "script": "Написание сценария",
@@ -1297,7 +1308,9 @@
       "stub": "Заглушки-заполнители (офлайн)",
       "seedance": "Сиданс (Ковчег Волсенджина)",
       "seedream": "Сидрим (Волсенджинский ковчег)",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "Kling AI (Kuaishou)",
+      "fal": "fal.ai Мультимодальный хаб"
     },
     "imageProvider": "Поставщик изображений",
     "videoProvider": "Поставщик видео",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "Повторно используйте конечную точку и ключ на вкладке «Модель чата».",
       "stub": "Пропускать API реального видео и создавать клипы-заполнители (офлайн/отладка)",
-      "seedance": "Видео ByteDance Seedance · Ключ Ark API · не OpenAI /videos",
-      "seedream": "Изображения ByteDance Seedream · можно поделиться ключом Ark с Seedance",
+      "seedance": "Видео ByteDance Seedance 2.5 / 2.0 · ключ Volcengine Ark",
+      "seedream": "Изображения ByteDance Seedream 5.0 · общий ключ Ark",
       "stableDiffusion": "Local A1111 / Forge / SD.Next (/sdapi/v1) or Stability Platform (api.stability.ai)",
-      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video"
+      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video",
+      "kling": "Официальный API Kling 4.0 / 3.0 текст и фото в видео",
+      "fal": "Хаб fal.ai · FLUX 1.1 Ultra, Nano Banana, Kling, Veo 3, Wan и Seedance"
     },
     "imageModel": "Идентификатор модели изображения",
-    "imageModelHint": "Идентификатор модели конечной точки Seedream из консоли Ark (например, doubao-seedream-4-0)",
+    "imageModelHint": "Оставьте пустым для модели по умолчанию или выберите выше (напр. gemini-2.5-flash-image, gpt-image-1.5, doubao-seedream-5-0).",
     "sdHint": "Start WebUI with --api (default http://127.0.0.1:7860). Forge and SD.Next use the same /sdapi/v1. For Stability Platform paste https://api.stability.ai and an sk- key. Leave the key empty for a local WebUI.",
     "sdModelHint": "WebUI checkpoint title (empty = currently loaded). Stability: sd3.5-large, sd3.5-medium, sd3.5-large-turbo.",
     "sdCheckpointPlaceholder": "checkpoint or sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI video workflow (API JSON)",
     "sdComfyWorkflowHint": "Paste API-format graph. Placeholders use double braces: PROMPT, NEGATIVE, WIDTH, HEIGHT, STEPS, CFG, CKPT, FRAMES, FPS, IMAGE.",
     "videoModel": "Идентификатор модели видео",
-    "videoModelHint": "Идентификатор модели конечной точки Seedance из консоли Ark (например, doubao-seedance-1-0-pro)",
+    "videoModelHint": "Оставьте пустым для модели по умолчанию или выберите выше (напр. veo-3.1-generate-preview, doubao-seedance-2-0-260128, kling-v4).",
     "seedanceBaseHint": "Китай по умолчанию ark.cn-beijing.volces.com; за границей можно использовать базу BytePlus ModelArk.",
     "channelPartialCaps": "У этого поставщика могут отсутствовать собственные API изображений/видео. Используйте только в том случае, если конечная точка реализует OpenAI-совместимые /images или /videos.",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "Гугл Близнецы",
       "ollama": "Оллама",
       "lmstudio": "ЛМ Студия",
-      "custom": "Пользовательская конечная точка"
+      "custom": "Пользовательская конечная точка",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "Volcengine Ark (Doubao)",
+      "dashscope": "Alibaba Bailian (Qwen / Wan)",
+      "zhipu": "Zhipu AI (GLM / CogVideoX)",
+      "minimax": "MiniMax (M4 / Hailuo)",
+      "siliconflow": "SiliconFlow",
+      "cerebras": "Cerebras",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM / SGLang"
     },
     "llmPresetHint": {
       "grokGateway": "Локальный: 3847 · чат / изображение / видео · ключ gk_live_",
-      "openai": "Официальный API · sk-ключ · сначала текст",
-      "openrouter": "Мультимодельный хаб · Клод по этому маршруту",
-      "xai": "Облако xAI · api.x.ai",
+      "openai": "Официальный API · чат GPT-6 / GPT-4.1 · фото GPT Image 1.5 · видео Sora 2",
+      "openrouter": "Мультимодельный хаб · Claude, Gemini, GPT, DeepSeek + /images",
+      "xai": "Облако xAI · чат Grok 4.7 · фото и видео Grok Imagine",
       "kimi": "Moonshot Kimi · чат/скрипты · нет встроенной генерации изображений/видео · Platform.kimi.ai",
       "groq": "Быстрый вывод открытой модели",
       "deepseek": "Надежные экономичные модели",
       "mistral": "Популярные открытые/коммерческие модели ЕС",
-      "together": "Размещенные модели с открытым весом",
-      "googleOpenai": "Конечная точка Gemini, совместимая с OpenAI",
+      "together": "Открытые модели · Llama / Qwen / DeepSeek + фото FLUX",
+      "googleOpenai": "API Gemini · чат Gemini 3.8 / 4 · Nano Banana и Imagen 4 · видео Veo 3.1",
       "ollama": "Бесплатное местное размещение · ключ необязателен",
       "lmstudio": "Локальный графический интерфейс · по умолчанию: 1234",
-      "custom": "Любой базовый URL-адрес, совместимый с OpenAI (включая Azure)."
+      "custom": "Любой базовый URL-адрес, совместимый с OpenAI (включая Azure).",
+      "anthropic": "Claude 5.5 Sonnet / Opus · идеально для сценариев и диалогов",
+      "volcengine": "ByteDance Ark · Doubao Seed 2.1 · Seedream 5.0 · видео Seedance 2.5 / 2.0",
+      "dashscope": "Alibaba Studio · Qwen 4 Max · Qwen-Image · видео Wan 3.0 / 2.7",
+      "zhipu": "BigModel · чат GLM-5.4 · CogView-4 · видео CogVideoX-3",
+      "minimax": "Чат MiniMax M4 · image-01 · видео Hailuo H3 / 2.3",
+      "siliconflow": "Быстрое облако · DeepSeek / Qwen4 · фото FLUX · видео Wan",
+      "cerebras": "Сверхбыстрый инференс Llama и Qwen",
+      "fireworks": "Быстрый инференс + генерация изображений FLUX",
+      "perplexity": "Чат Sonar Pro с веб-поиском",
+      "sambanova": "Скоростной RDU-инференс (Llama, DeepSeek, Qwen)",
+      "vllm": "Локальный сервер vLLM / SGLang (:8000 · без ключа)"
     },
     "capabilities": "Возможности",
     "capChat": "Чат",
@@ -1442,7 +1479,7 @@
     "videoMode": "Видеорежим (авто/http/заглушка)",
     "videoDefaultsHint": "Каждое поле имеет значение по умолчанию; пустые или поврежденные значения заполняются автоматически. Используйте «Применить настройки видео по умолчанию» для сброса.",
     "applyVideoDefaults": "Применить настройки видео по умолчанию",
-    "defaultMaxClipSeconds": "Длина клипа по умолчанию в секундах (Grok поддерживает только 6 или 10)",
+    "defaultMaxClipSeconds": "Длительность клипа по умолчанию (5 / 6 / 8 / 10 / 15 с)",
     "defaultMaxClipSecondsHint": "Клипы на временной шкале привязаны к 6 или 10 секундам.",
     "videoPollMs": "Интервал опроса видео (мс)",
     "videoTimeoutSec": "Тайм-аут видео (секунды)",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "Рецепт закреплён для текста и/или медиа.",
     "promptRecipeAsk": "Окно выбора появится при следующем улучшении.",
     "promptRecipeReset": "Забыть закреплённые рецепты",
-    "promptRecipeResetOk": "Память очищена. Спросим снова."
+    "promptRecipeResetOk": "Память очищена. Спросим снова.",
+    "suggestedModelsLabel": "Рекомендуемые модели:"
   },
   "ai": {
     "status": "Статус ИИ",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "Сначала сгенерируйте кадр.",
     "photoBookNeedStill": "Сначала создайте хотя бы один кадр фотоальбома.",
     "photoBookNeedClip": "Сначала создайте клип для каждого кадра, затем склейте.",
-    "photoBookShotIdRequired": "Нужен кадр фотоальбома."
+    "photoBookShotIdRequired": "Нужен кадр фотоальбома.",
+    "imageDownloadFailed": "Не удалось скачать сгенерированное изображение."
   },
   "onboarding": {
     "welcome": "Добро пожаловать в InstantDrama Magician",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "Экспорт финального фильма",
     "dialogHint": "Параметры для этого экспорта. Последний выбор запоминается — не в Настройках.",
-    "confirmExport": "Экспортировать"
+    "confirmExport": "Экспортировать",
+    "quickPack916": "📱 Пакет 9:16 Вертикальная драма (яркие субтитры)",
+    "quickPack169": "🎬 Пакет 16:9 Широкоэкранное кино",
+    "aspectOverrideLabel": "Сетка раскадровки — 9:16 / 16:9",
+    "aspectKeep": "Одна шкала — три режима (Раскадровка · Узлы · Дорожки)",
+    "subtitleStyleLabel": "📱 Пакет 9:16 Вертикальная драма (яркие субтитры)",
+    "subtitleStyle": {
+      "classic": "🎬 Пакет 16:9 Широкоэкранное кино",
+      "viral916": "📱 Пакет 9:16 Вертикальная драма (яркие субтитры)",
+      "comic": "Сетка раскадровки · Manga",
+      "minimal": "Сетка раскадровки · Minimal"
+    }
   },
   "videoPrep": {
     "title": "Подготовка видео: кадр + профессиональная подсказка",
@@ -2674,5 +2724,261 @@
     "noCharacters": "Персонажей пока нет.",
     "shotStyle": "Стиль этого кадра",
     "shotStyleBook": "Как у книги"
+  },
+  "studioHub": {
+    "badge": "ИИ-студия коротких драм и анимированных комиксов",
+    "headlineLead": "От одной идеи до готовой",
+    "headlineAccent": "ИИ-короткометражки",
+    "subtitle": "Фиксируйте внешность героев, собирайте локации и реквизит, создавайте связные эпизоды, комиксы и постеры.",
+    "trackGroupLabel": "Направление",
+    "trackLiveLabel": "Кинематографичная живая драма",
+    "trackLiveDesc": "Фотореализм, кино-свет и непрерывные планы по 6/10 сек",
+    "trackComicLabel": "Анимированный комикс / аниме",
+    "trackComicDesc": "Листы персонажей, панели манги и оживление страниц",
+    "promptPlaceholder": "Введите завязку сюжета — например: Ночью в метро курьер находит старинный латунный ключ…",
+    "pipelineSteps": "1. Герои → 2. Главы и сцены → 3. Раскадровка → 4. Финальный монтаж",
+    "launchCta": "Начать создание",
+    "openBoard": "Открыть холст"
+  },
+  "composer": {
+    "catAll": "Все",
+    "catCamera": "Камера",
+    "catPalette": "Палитра",
+    "catVoice": "Речь и губы",
+    "role": {
+      "identity": "Внешность",
+      "spatial": "Композиция",
+      "motion": "Движение",
+      "continuity": "Стык кадров",
+      "style": "Стиль"
+    },
+    "insertAllRefs": "Вставить все роли @Image",
+    "noRefChips": "Нет выбранных @Image референсов",
+    "slashTrigger": "Камера · Свет · Речь",
+    "slashMenuAria": "Быстрые команды режиссёра",
+    "slashSearchPlaceholder": "Поиск /push, свет…",
+    "slash": {
+      "pushIn": "Плавный наезд камеры",
+      "orbit": "Орбитальный облёт",
+      "dollyZoom": "Трансфокация (Долли-зум)",
+      "tracking": "Нижний трекинг за героем",
+      "handheld": "Напряжённая ручная камера",
+      "locked": "Статичный кадр со штатива",
+      "cyberMint": "Обсидиан и неоновая мята",
+      "noirAmber": "Нео-нуар дождь и тёплый свет",
+      "goldenDusk": "Золотой контровой закат",
+      "celAnime": "Чёткий аниме сел-шейдинг",
+      "whisper": "[шёпот] Тихая близкая подача",
+      "urgent": "[срочно] Быстрая напряжённая речь",
+      "pause": "[пауза] Пауза 1.5 сек на реакцию",
+      "listenerStill": "Слушающий держит рот закрытым"
+    }
+  },
+  "voice": {
+    "cardTitle": "Банк голосов персонажа (TTS)",
+    "cardHint": "Банк голосов персонажа (TTS) — TTS",
+    "enableCharacterVoice": "Банк голосов персонажа (TTS)",
+    "providerLabel": "Банк голосов персонажа (TTS) (API)",
+    "presetVoiceLabel": "Банк голосов персонажа (TTS) #1",
+    "customVoiceIdOption": "Банк голосов персонажа (TTS) ID…",
+    "voiceIdLabel": "Банк голосов персонажа (TTS) ID",
+    "speedLabel": "0.5x–2.0x",
+    "emotionLabel": "Банк голосов персонажа (TTS) · Tone",
+    "samplePlaceholder": "🔊 Прослушать голос…",
+    "previewBtn": "🔊 Прослушать голос",
+    "defaultSampleLine": "{{name}}",
+    "provider": {
+      "systemLocal": "Банк голосов персонажа (TTS) (OS)",
+      "openai": "OpenAI TTS (gpt-4o-mini-tts)",
+      "minimax": "MiniMax Speech-02 HD",
+      "siliconflow": "SiliconFlow CosyVoice2",
+      "elevenlabs": "ElevenLabs v2",
+      "customHttp": "HTTP TTS"
+    },
+    "emotion": {
+      "neutral": "🔊 Прослушать голос · 1",
+      "happy": "🔊 Прослушать голос · 2",
+      "sad": "🔊 Прослушать голос · 3",
+      "angry": "🔊 Прослушать голос · 4",
+      "fearful": "🔊 Прослушать голос · 5",
+      "calm": "🔊 Прослушать голос · 6"
+    }
+  },
+  "takes": {
+    "modalTitle": "Хранилище дублей и сравнение A/B",
+    "modalHint": "Хранилище дублей и сравнение A/B — A/B",
+    "syncPlay": "▶ A / B",
+    "emptyState": "Хранилище дублей и сравнение A/B (0)",
+    "activeBadge": "✓ A/B",
+    "loadingPreview": "…",
+    "pinBtn": "✓ Хранилище дублей и сравнение A/B",
+    "pinnedToast": "✓ Хранилище дублей и сравнение A/B",
+    "compareChip": "🎞️ A/B"
+  },
+  "storyboard": {
+    "pageTitle": "Сетка раскадровки",
+    "pageSubtitle": "Сетка раскадровки · Киноцветокоррекция LUT и палитра кадра",
+    "pageSubtitleShort": "Сетка раскадровки · A/B",
+    "emptyNoStoryHint": "ИИ-режиссёр помощник",
+    "addShot": "+ Сетка раскадровки",
+    "batchGenerate": "⚡ Сетка раскадровки",
+    "emptyShotsTitle": "Сетка раскадровки (0)",
+    "emptyShotsHint": "ИИ-режиссёр помощник",
+    "seamTooltip": "Сетка раскадровки 🔗",
+    "seamLocked": "🔗 ✓",
+    "seamText": "⛓️",
+    "statusReady": "✓",
+    "statusGenerating": "…",
+    "statusStill": "🖼️ ✓",
+    "statusDraft": "○",
+    "noFrameYet": "🖼️ / 🎬",
+    "hideVideo": "⏹",
+    "playVideo": "▶",
+    "openInNodeBoard": "↗",
+    "dialoguePlaceholder": "…",
+    "genStillBtn": "🖼️",
+    "genVideoBtn": "🎬",
+    "speakTooltip": "🔊 Прослушать голос",
+    "noDialogueToSpeak": "🔊 Прослушать голос"
+  },
+  "copilot": {
+    "drawerTitle": "ИИ-режиссёр помощник",
+    "drawerSubtitle": "ИИ-режиссёр помощник · Сетка раскадровки",
+    "openBtn": "✨ ИИ-режиссёр помощник",
+    "triggerShort": "✨ ИИ-режиссёр помощник",
+    "analyzeCta": "✨ ИИ-режиссёр помощник",
+    "tabBreakdown": "✨ ИИ-режиссёр помощник 1",
+    "tabRevise": "🎬 ИИ-режиссёр помощник 2",
+    "scriptInputLabel": "ИИ-режиссёр помощник",
+    "scriptPlaceholder": "…",
+    "targetShotsLabel": "# Shots",
+    "aspectLabel": "9:16 / 16:9",
+    "analyzeBtn": "✨ ИИ-режиссёр помощник",
+    "approveBtn": "🚀 ИИ-режиссёр помощник",
+    "needScript": "ИИ-режиссёр помощник",
+    "populatedSuccess": "✓ Сетка раскадровки",
+    "needStoryForRevise": "Сетка раскадровки",
+    "reviseInputLabel": "ИИ-режиссёр помощник",
+    "revisePlaceholder": "…",
+    "proposeReviseBtn": "🎬 ИИ-режиссёр помощник",
+    "applyReviseBtn": "✓ ({{count}})",
+    "revisedSuccess": "✓ ({{count}})"
+  },
+  "bento": {
+    "overallTitle": "Сетка раскадровки %",
+    "shotsUnit": "#",
+    "quickExport": "MP4",
+    "castLock": "Банк голосов персонажа (TTS)",
+    "voiceBoundSub": "🔊 {{count}}",
+    "storyboardStills": "🖼️",
+    "readyLabel": "✓",
+    "videoClips": "🎬",
+    "renderedLabel": "✓",
+    "runtime": "⏱",
+    "linesLabel": "💬"
+  },
+  "cmdk": {
+    "dialogTitle": "⌘K · ИИ-режиссёр помощник",
+    "triggerTooltip": "⌘K",
+    "sidebarTrigger": "⌘K…",
+    "searchPlaceholder": "⌘K · Сетка раскадровки…",
+    "noResults": "—",
+    "openCopilot": "✨ ИИ-режиссёр помощник",
+    "openCopilotSub": "Сетка раскадровки",
+    "goStoryboard": "🎞️ Сетка раскадровки",
+    "goNodeBoard": "🕸️ Nodes",
+    "goTrack": "✂️ NLE",
+    "setAspect916": "📱 Пакет 9:16 Вертикальная драма (яркие субтитры)",
+    "setAspect169": "🎬 Пакет 16:9 Широкоэкранное кино",
+    "themeDark": "🌙 Dark",
+    "themeLight": "☀️ Light",
+    "switchStoryPrefix": "🎞️ ",
+    "switchProviderPrefix": "🤖 "
+  },
+  "rig": {
+    "modalTitle": "Пульт кинокамеры и оптики",
+    "modalSubtitle": "Пульт кинокамеры и оптики · ARRI / Cooke",
+    "motionSectionLabel": "Пульт кинокамеры и оптики · Motion",
+    "bodySectionLabel": "Пульт кинокамеры и оптики · Sensor",
+    "focalSectionLabel": "16mm–135mm",
+    "apertureSectionLabel": "f/1.4–f/11",
+    "compiledPreviewLabel": "Пульт кинокамеры и оптики · Prompt",
+    "clearBtn": "×",
+    "applyBtn": "✓ Пульт кинокамеры и оптики",
+    "chipDefault": "🎥",
+    "savedToast": "✓ Пульт кинокамеры и оптики",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35",
+      "kodak35mm": "Kodak Vision3 35mm",
+      "anamorphicScope": "Cooke 2.39:1",
+      "vintageVhs": "90s MiniDV"
+    },
+    "motion": {
+      "static": "Static",
+      "dollyIn": "Dolly In",
+      "crashZoom": "Crash Zoom",
+      "orbit360": "360° Orbit",
+      "craneUp": "Crane Up",
+      "handheld": "Handheld",
+      "snorricam": "SnorriCam",
+      "whipPan": "Whip Pan"
+    }
+  },
+  "lut": {
+    "stripTitle": "Киноцветокоррекция LUT и палитра кадра",
+    "exportLabel": "Киноцветокоррекция LUT и палитра кадра (MP4)",
+    "grainLabel": "35mm",
+    "none": "Rec.709",
+    "kodak2383": "Kodak 2383",
+    "tealOrange": "Teal & Orange",
+    "wongNeon": "Neon 2046",
+    "cyberpunk": "Cyberpunk",
+    "makotoAnime": "Anime Sky",
+    "silverNoir": "Noir B&W",
+    "xianxiaMist": "Celadon Mist",
+    "grain": {
+      "none": "0",
+      "subtle": "1",
+      "classic-35mm": "35mm"
+    }
+  },
+  "pacing": {
+    "panelTitle": "🔥 3s · Сетка раскадровки",
+    "hookBadge": "🔥 3s",
+    "cliffhangerBadge": "⚡",
+    "verdictNeedsHook": "🔥 #1",
+    "verdictNeedsClimax": "⚡",
+    "verdictStrong": "✓ 100%",
+    "hideToggle": "▾",
+    "showToggle": "▸"
+  },
+  "sfx": {
+    "auditionBarLabel": "🔊 SFX:",
+    "noneOption": "+ SFX",
+    "bakeExportToggle": "🔊 SFX (MP4)",
+    "rainNight": "🌧️ Rain",
+    "subBoom": "⚡ Boom",
+    "heartbeat": "💓 Pulse",
+    "whoosh": "🌬️ Whoosh",
+    "suspenseRiser": "🔔 Riser",
+    "cyberHum": "🌃 Hum"
+  },
+  "screening": {
+    "modalTitle": "Кинозал превизуализации (Аниматик)",
+    "openBtn": "🎬 Кинозал превизуализации (Аниматик)",
+    "safeZone916": "📱 9:16",
+    "thirdsGrid": "📐 3×3",
+    "scopeBars": "🎬 2.39:1",
+    "pauseBtn": "⏸",
+    "playBtn": "▶",
+    "restartBtn": "↺"
+  },
+  "pitch": {
+    "modalTitle": "Питч-дек проекта и съёмочный лист",
+    "modalHint": "Питч-дек проекта и съёмочный лист · HTML",
+    "openBtn": "📋 Питч-дек проекта и съёмочный лист",
+    "downloadHtmlBtn": "⬇ HTML · Питч-дек проекта и съёмочный лист",
+    "castHeading": "Банк голосов персонажа (TTS)",
+    "shotsHeading": "Сетка раскадровки"
   }
 }

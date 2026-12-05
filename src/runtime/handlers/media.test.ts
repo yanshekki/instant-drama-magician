@@ -429,4 +429,48 @@ describe('registerMediaHandlers', () => {
     vi.doUnmock('../../infrastructure/ffmpeg/FfmpegService')
   })
 
+  it('previewTts validates text and synthesizes cloud/local preview audio', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'idm-tts-prev-'))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer
+      }))
+    )
+    const ctx = makeHandlerContext({
+      mediaRoot: () => dir,
+      settingsStore: {
+        load: vi.fn(() => ({
+          apiKey: 'sk-test',
+          ttsHttpUrl: 'http://tts.local/speak',
+          ttsVoice: 'alloy'
+        })),
+        save: vi.fn()
+      } as never
+    })
+    registerMediaHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+
+    await expect(
+      invokeRegistered(h as never, 'media:previewTts', { text: '   ' })
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    const resCloud = (await invokeRegistered(h as never, 'media:previewTts', {
+      text: '你好',
+      provider: 'openai',
+      voiceId: 'nova'
+    })) as { filePath: string; provider: string }
+    expect(resCloud.provider).toBe('openai')
+    expect(resCloud.filePath).toContain('.mp3')
+
+    const resHttp = (await invokeRegistered(h as never, 'media:previewTts', {
+      text: 'Hello',
+      provider: 'custom-http'
+    })) as { filePath: string; provider: string }
+    expect(resHttp.provider).toBe('custom-http')
+    expect(resHttp.filePath).toContain('.wav')
+    vi.unstubAllGlobals()
+  })
+
 })

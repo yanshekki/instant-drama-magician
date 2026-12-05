@@ -143,9 +143,18 @@
     "main": "Navegação principal",
     "timelineTrack": "Trilha",
     "timelineBoard": "Fluxo",
-    "timelineViewHint": "A mesma timeline, duas visualizações",
+    "timelineViewHint": "Uma linha do tempo, três visões (Grade · Nós · Faixa)",
     "comics": "Quadrinhos",
-    "keyArt": "Arte-chave"
+    "keyArt": "Arte-chave",
+    "toggleSidebar": "Recolher ou expandir barra",
+    "activeStory": "Série ativa",
+    "group": {
+      "studio": "Central do Estúdio",
+      "bible": "Bíblia Visual",
+      "production": "Ilhas de Produção",
+      "system": "Sistema"
+    },
+    "timelineStoryboard": "Storyboard em Grade"
   },
   "editor": {
     "galleryToggle": "Galeria / referências",
@@ -1245,7 +1254,9 @@
         "still": "Amostragem de still",
         "video": "Amostragem de vídeo"
       }
-    }
+    },
+    "preFlightPending": "Pré-checagem: {{clips}} pendentes ({{seconds}}s)",
+    "pacingWarning": "Diálogo longo no clipe {{clips}}"
   },
   "pipeline": {
     "script": "Escrevendo roteiro",
@@ -1297,7 +1308,9 @@
       "stub": "Espaços reservados de stub (off-line)",
       "seedance": "Seedance (Arca Volcengine)",
       "seedream": "Seedream (Arca Volcengine)",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "Kling AI (Kuaishou)",
+      "fal": "fal.ai Hub Multimodal"
     },
     "imageProvider": "Provedor de imagem",
     "videoProvider": "Provedor de vídeo",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "Reutilize o endpoint e a chave da guia Modelo de chat",
       "stub": "Ignore APIs de vídeo reais e emita clipes de espaço reservado (offline/depuração)",
-      "seedance": "Vídeo ByteDance Seedance · Chave API Ark · não OpenAI /videos",
-      "seedream": "Imagens ByteDance Seedream · pode compartilhar a chave Ark com Seedance",
+      "seedance": "Vídeo ByteDance Seedance 2.5 / 2.0 · chave Volcengine Ark",
+      "seedream": "Imagens ByteDance Seedream 5.0 · compartilha chave Ark",
       "stableDiffusion": "Local A1111 / Forge / SD.Next (/sdapi/v1) or Stability Platform (api.stability.ai)",
-      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video"
+      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video",
+      "kling": "API oficial Kling 4.0 / 3.0 texto e imagem para vídeo",
+      "fal": "Hub fal.ai · FLUX 1.1 Ultra, Nano Banana, Kling, Veo 3, Wan e Seedance"
     },
     "imageModel": "ID do modelo de imagem",
-    "imageModelHint": "ID do modelo de endpoint Seedream do console Ark (por exemplo, doubao-seedream-4-0)",
+    "imageModelHint": "Deixe em branco para usar o padrão do provedor ou clique em um modelo acima (ex.: gemini-2.5-flash-image, gpt-image-1.5, doubao-seedream-5-0).",
     "sdHint": "Start WebUI with --api (default http://127.0.0.1:7860). Forge and SD.Next use the same /sdapi/v1. For Stability Platform paste https://api.stability.ai and an sk- key. Leave the key empty for a local WebUI.",
     "sdModelHint": "WebUI checkpoint title (empty = currently loaded). Stability: sd3.5-large, sd3.5-medium, sd3.5-large-turbo.",
     "sdCheckpointPlaceholder": "checkpoint or sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI video workflow (API JSON)",
     "sdComfyWorkflowHint": "Paste API-format graph. Placeholders use double braces: PROMPT, NEGATIVE, WIDTH, HEIGHT, STEPS, CFG, CKPT, FRAMES, FPS, IMAGE.",
     "videoModel": "ID do modelo de vídeo",
-    "videoModelHint": "ID do modelo de endpoint Seedance do console Ark (por exemplo, doubao-seedance-1-0-pro)",
+    "videoModelHint": "Deixe em branco para usar o padrão do provedor ou clique em um modelo acima (ex.: veo-3.1-generate-preview, doubao-seedance-2-0-260128, kling-v4).",
     "seedanceBaseHint": "Padrão da China ark.cn-beijing.volces.com; no exterior pode usar a base BytePlus ModelArk.",
     "channelPartialCaps": "Este provedor pode não ter APIs nativas de imagem/vídeo. Use apenas se o endpoint implementar /images ou /videos compatíveis com OpenAI.",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "Google Gêmeos",
       "ollama": "Ollama",
       "lmstudio": "Estúdio LM",
-      "custom": "Ponto de extremidade personalizado"
+      "custom": "Ponto de extremidade personalizado",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "Volcengine Ark (Doubao)",
+      "dashscope": "Alibaba Bailian (Qwen / Wan)",
+      "zhipu": "Zhipu AI (GLM / CogVideoX)",
+      "minimax": "MiniMax (M4 / Hailuo)",
+      "siliconflow": "SiliconFlow",
+      "cerebras": "Cerebras",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM / SGLang"
     },
     "llmPresetHint": {
       "grokGateway": "Local:3847 · chat/imagem/vídeo · chave gk_live_",
-      "openai": "API oficial · sk-key · texto primeiro",
-      "openrouter": "Hub multimodelo · Claude por esta rota",
-      "xai": "nuvem xAI · api.x.ai",
+      "openai": "API oficial · chat GPT-6 / GPT-4.1 · imagem GPT Image 1.5 · vídeo Sora 2",
+      "openrouter": "Hub multimodelo · Claude, Gemini, GPT, DeepSeek + /images",
+      "xai": "Nuvem oficial xAI · chat Grok 4.7 · imagem e vídeo Grok Imagine",
       "kimi": "Moonshot Kimi · chat / scripts · sem geração nativa de imagem/vídeo · platform.kimi.ai",
       "groq": "Inferência rápida de modelo aberto",
       "deepseek": "Modelos fortes e econômicos",
       "mistral": "Modelos abertos/comerciais populares da UE",
-      "together": "Modelos de peso aberto hospedados",
-      "googleOpenai": "Endpoint compatível com Gemini OpenAI",
+      "together": "Modelos abertos hospedados · Llama / Qwen / DeepSeek + FLUX",
+      "googleOpenai": "API Gemini · chat Gemini 3.8 / 4 · Nano Banana & Imagen 4 · vídeo Veo 3.1",
       "ollama": "Local gratuito · chave opcional",
       "lmstudio": "GUI local · padrão: 1234",
-      "custom": "Qualquer URL base compatível com OpenAI (incluindo Azure)"
+      "custom": "Qualquer URL base compatível com OpenAI (incluindo Azure)",
+      "anthropic": "Claude 5.5 Sonnet / Opus oficial · excelente para roteiros e diálogos",
+      "volcengine": "ByteDance Ark · Doubao Seed 2.1 · Seedream 5.0 · vídeo Seedance 2.5 / 2.0",
+      "dashscope": "Alibaba Studio · Qwen 4 Max · Qwen-Image · vídeo Wan 3.0 / 2.7",
+      "zhipu": "BigModel · chat GLM-5.4 · CogView-4 · vídeo CogVideoX-3",
+      "minimax": "Chat MiniMax M4 · image-01 · vídeo Hailuo H3 / 2.3",
+      "siliconflow": "Nuvem rápida · DeepSeek / Qwen4 · imagem FLUX · vídeo Wan",
+      "cerebras": "Inferência ultrarrápida para Llama e Qwen",
+      "fireworks": "Inferência rápida + geração de imagem FLUX",
+      "perplexity": "Chat Sonar Pro com pesquisa na web",
+      "sambanova": "Inferência RDU de alta velocidade (Llama, DeepSeek, Qwen)",
+      "vllm": "Servidor local vLLM / SGLang (:8000 · chave opcional)"
     },
     "capabilities": "Capacidades",
     "capChat": "Bater papo",
@@ -1442,7 +1479,7 @@
     "videoMode": "Modo de vídeo (auto/http/stub)",
     "videoDefaultsHint": "Cada campo possui um padrão; valores vazios ou corrompidos são preenchidos automaticamente. Use “Aplicar padrões de vídeo” para redefinir.",
     "applyVideoDefaults": "Aplicar padrões de vídeo",
-    "defaultMaxClipSeconds": "Duração padrão do clipe em segundos (Grok suporta apenas 6 ou 10)",
+    "defaultMaxClipSeconds": "Duração padrão do clipe (5 / 6 / 8 / 10 / 15 s)",
     "defaultMaxClipSecondsHint": "Os clipes da linha do tempo duram 6 ou 10 segundos",
     "videoPollMs": "Intervalo de pesquisa de vídeo (ms)",
     "videoTimeoutSec": "Tempo limite do vídeo (segundos)",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "Há uma receita fixa para texto e/ou mídia.",
     "promptRecipeAsk": "O seletor aparece na próxima melhoria/geração.",
     "promptRecipeReset": "Esquecer receitas fixas",
-    "promptRecipeResetOk": "Memória apagada. Perguntaremos de novo."
+    "promptRecipeResetOk": "Memória apagada. Perguntaremos de novo.",
+    "suggestedModelsLabel": "Modelos recomendados:"
   },
   "ai": {
     "status": "Status da IA",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "Gere a imagem primeiro.",
     "photoBookNeedStill": "Gere pelo menos um still do fotolivro primeiro.",
     "photoBookNeedClip": "Gere cada clipe do fotolivro primeiro e depois una.",
-    "photoBookShotIdRequired": "É necessário um plano do fotolivro."
+    "photoBookShotIdRequired": "É necessário um plano do fotolivro.",
+    "imageDownloadFailed": "Falha ao baixar a imagem gerada."
   },
   "onboarding": {
     "welcome": "Bem-vindo ao InstantDrama Magician",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "Exportar filme final",
     "dialogHint": "Escolha as opções desta exportação. As últimas escolhas são lembradas — não ficam em Configurações.",
-    "confirmExport": "Exportar agora"
+    "confirmExport": "Exportar agora",
+    "quickPack916": "📱 Pacote 9:16 Drama Vertical (Legendas vivas)",
+    "quickPack169": "🎬 Pacote 16:9 Cinema Horizontal",
+    "aspectOverrideLabel": "Storyboard em Grade — 9:16 / 16:9",
+    "aspectKeep": "Uma linha do tempo, três visões (Grade · Nós · Faixa)",
+    "subtitleStyleLabel": "📱 Pacote 9:16 Drama Vertical (Legendas vivas)",
+    "subtitleStyle": {
+      "classic": "🎬 Pacote 16:9 Cinema Horizontal",
+      "viral916": "📱 Pacote 9:16 Drama Vertical (Legendas vivas)",
+      "comic": "Storyboard em Grade · Manga",
+      "minimal": "Storyboard em Grade · Minimal"
+    }
   },
   "videoPrep": {
     "title": "Preparação de vídeo: imagem estática + prompt profissional",
@@ -2674,5 +2724,261 @@
     "noCharacters": "Ainda não há personagens.",
     "shotStyle": "Estilo desta imagem",
     "shotStyleBook": "Igual ao álbum"
+  },
+  "studioHub": {
+    "badge": "Estúdio IA de Curtas e Quadrinhos Animados",
+    "headlineLead": "De uma ideia a um completo",
+    "headlineAccent": "Curta Dramático IA",
+    "subtitle": "Trave a identidade do elenco, crie cenários e produza episódios contínuos, páginas de mangá animadas ou pôsteres.",
+    "trackGroupLabel": "Trilha criativa",
+    "trackLiveLabel": "Drama Live-Action Cinematográfico",
+    "trackLiveDesc": "Elenco fotorrealista, luz de cinema e cenas contínuas de 6s/10s",
+    "trackComicLabel": "Quadrinho Dinâmico Anime",
+    "trackComicDesc": "Folhas de personagem anime, quadros e animação de página",
+    "promptPlaceholder": "Descreva uma premissa — ex. Na chuva noturna, um entregador encontra uma chave antiga no metrô…",
+    "pipelineSteps": "1. Elenco → 2. Capítulos → 3. Storyboard → 4. Exportar filme",
+    "launchCta": "Começar a criar",
+    "openBoard": "Abrir quadro"
+  },
+  "composer": {
+    "catAll": "Todos",
+    "catCamera": "Câmera",
+    "catPalette": "Paleta",
+    "catVoice": "Voz e lábios",
+    "role": {
+      "identity": "Identidade",
+      "spatial": "Cenário",
+      "motion": "Movimento",
+      "continuity": "Continuidade",
+      "style": "Estilo"
+    },
+    "insertAllRefs": "Inserir funções @Image",
+    "noRefChips": "Nenhuma referência @Image ativa",
+    "slashTrigger": "Câmera · Paleta · Voz",
+    "slashMenuAria": "Atalhos de barra para direção",
+    "slashSearchPlaceholder": "Filtrar /push, /noir…",
+    "slash": {
+      "pushIn": "Aproximação lenta",
+      "orbit": "Órbita paralaxe",
+      "dollyZoom": "Dolly zoom dramático",
+      "tracking": "Acompanhamento baixo",
+      "handheld": "Câmera na mão tensa",
+      "locked": "Quadro fixo no tripé",
+      "cyberMint": "Obsidiana e menta neon",
+      "noirAmber": "Neo-noir chuva e âmbar",
+      "goldenDusk": "Contraluz dourado",
+      "celAnime": "Cel anime contrastado",
+      "whisper": "[sussurro] Voz intimista",
+      "urgent": "[urgente] Fala intensa",
+      "pause": "[pausa] Pausa de reação",
+      "listenerStill": "Ouvinte de boca fechada"
+    }
+  },
+  "voice": {
+    "cardTitle": "Banco de Vozes da Personagem",
+    "cardHint": "Banco de Vozes da Personagem — TTS",
+    "enableCharacterVoice": "Banco de Vozes da Personagem",
+    "providerLabel": "Banco de Vozes da Personagem (API)",
+    "presetVoiceLabel": "Banco de Vozes da Personagem #1",
+    "customVoiceIdOption": "Banco de Vozes da Personagem ID…",
+    "voiceIdLabel": "Banco de Vozes da Personagem ID",
+    "speedLabel": "0.5x–2.0x",
+    "emotionLabel": "Banco de Vozes da Personagem · Tone",
+    "samplePlaceholder": "🔊 Ouvir voz…",
+    "previewBtn": "🔊 Ouvir voz",
+    "defaultSampleLine": "{{name}}",
+    "provider": {
+      "systemLocal": "Banco de Vozes da Personagem (OS)",
+      "openai": "OpenAI TTS (gpt-4o-mini-tts)",
+      "minimax": "MiniMax Speech-02 HD",
+      "siliconflow": "SiliconFlow CosyVoice2",
+      "elevenlabs": "ElevenLabs v2",
+      "customHttp": "HTTP TTS"
+    },
+    "emotion": {
+      "neutral": "🔊 Ouvir voz · 1",
+      "happy": "🔊 Ouvir voz · 2",
+      "sad": "🔊 Ouvir voz · 3",
+      "angry": "🔊 Ouvir voz · 4",
+      "fearful": "🔊 Ouvir voz · 5",
+      "calm": "🔊 Ouvir voz · 6"
+    }
+  },
+  "takes": {
+    "modalTitle": "Cofre Multi-Tomadas e Comparação A/B",
+    "modalHint": "Cofre Multi-Tomadas e Comparação A/B — A/B",
+    "syncPlay": "▶ A / B",
+    "emptyState": "Cofre Multi-Tomadas e Comparação A/B (0)",
+    "activeBadge": "✓ A/B",
+    "loadingPreview": "…",
+    "pinBtn": "✓ Cofre Multi-Tomadas e Comparação A/B",
+    "pinnedToast": "✓ Cofre Multi-Tomadas e Comparação A/B",
+    "compareChip": "🎞️ A/B"
+  },
+  "storyboard": {
+    "pageTitle": "Storyboard em Grade",
+    "pageSubtitle": "Storyboard em Grade · Colorização LUT de Cinema e Paleta de Cores",
+    "pageSubtitleShort": "Storyboard em Grade · A/B",
+    "emptyNoStoryHint": "Copiloto Diretor IA",
+    "addShot": "+ Storyboard em Grade",
+    "batchGenerate": "⚡ Storyboard em Grade",
+    "emptyShotsTitle": "Storyboard em Grade (0)",
+    "emptyShotsHint": "Copiloto Diretor IA",
+    "seamTooltip": "Storyboard em Grade 🔗",
+    "seamLocked": "🔗 ✓",
+    "seamText": "⛓️",
+    "statusReady": "✓",
+    "statusGenerating": "…",
+    "statusStill": "🖼️ ✓",
+    "statusDraft": "○",
+    "noFrameYet": "🖼️ / 🎬",
+    "hideVideo": "⏹",
+    "playVideo": "▶",
+    "openInNodeBoard": "↗",
+    "dialoguePlaceholder": "…",
+    "genStillBtn": "🖼️",
+    "genVideoBtn": "🎬",
+    "speakTooltip": "🔊 Ouvir voz",
+    "noDialogueToSpeak": "🔊 Ouvir voz"
+  },
+  "copilot": {
+    "drawerTitle": "Copiloto Diretor IA",
+    "drawerSubtitle": "Copiloto Diretor IA · Storyboard em Grade",
+    "openBtn": "✨ Copiloto Diretor IA",
+    "triggerShort": "✨ Copiloto Diretor IA",
+    "analyzeCta": "✨ Copiloto Diretor IA",
+    "tabBreakdown": "✨ Copiloto Diretor IA 1",
+    "tabRevise": "🎬 Copiloto Diretor IA 2",
+    "scriptInputLabel": "Copiloto Diretor IA",
+    "scriptPlaceholder": "…",
+    "targetShotsLabel": "# Shots",
+    "aspectLabel": "9:16 / 16:9",
+    "analyzeBtn": "✨ Copiloto Diretor IA",
+    "approveBtn": "🚀 Copiloto Diretor IA",
+    "needScript": "Copiloto Diretor IA",
+    "populatedSuccess": "✓ Storyboard em Grade",
+    "needStoryForRevise": "Storyboard em Grade",
+    "reviseInputLabel": "Copiloto Diretor IA",
+    "revisePlaceholder": "…",
+    "proposeReviseBtn": "🎬 Copiloto Diretor IA",
+    "applyReviseBtn": "✓ ({{count}})",
+    "revisedSuccess": "✓ ({{count}})"
+  },
+  "bento": {
+    "overallTitle": "Storyboard em Grade %",
+    "shotsUnit": "#",
+    "quickExport": "MP4",
+    "castLock": "Banco de Vozes da Personagem",
+    "voiceBoundSub": "🔊 {{count}}",
+    "storyboardStills": "🖼️",
+    "readyLabel": "✓",
+    "videoClips": "🎬",
+    "renderedLabel": "✓",
+    "runtime": "⏱",
+    "linesLabel": "💬"
+  },
+  "cmdk": {
+    "dialogTitle": "⌘K · Copiloto Diretor IA",
+    "triggerTooltip": "⌘K",
+    "sidebarTrigger": "⌘K…",
+    "searchPlaceholder": "⌘K · Storyboard em Grade…",
+    "noResults": "—",
+    "openCopilot": "✨ Copiloto Diretor IA",
+    "openCopilotSub": "Storyboard em Grade",
+    "goStoryboard": "🎞️ Storyboard em Grade",
+    "goNodeBoard": "🕸️ Nodes",
+    "goTrack": "✂️ NLE",
+    "setAspect916": "📱 Pacote 9:16 Drama Vertical (Legendas vivas)",
+    "setAspect169": "🎬 Pacote 16:9 Cinema Horizontal",
+    "themeDark": "🌙 Dark",
+    "themeLight": "☀️ Light",
+    "switchStoryPrefix": "🎞️ ",
+    "switchProviderPrefix": "🤖 "
+  },
+  "rig": {
+    "modalTitle": "Console de Câmera e Lentes de Cinema",
+    "modalSubtitle": "Console de Câmera e Lentes de Cinema · ARRI / Cooke",
+    "motionSectionLabel": "Console de Câmera e Lentes de Cinema · Motion",
+    "bodySectionLabel": "Console de Câmera e Lentes de Cinema · Sensor",
+    "focalSectionLabel": "16mm–135mm",
+    "apertureSectionLabel": "f/1.4–f/11",
+    "compiledPreviewLabel": "Console de Câmera e Lentes de Cinema · Prompt",
+    "clearBtn": "×",
+    "applyBtn": "✓ Console de Câmera e Lentes de Cinema",
+    "chipDefault": "🎥",
+    "savedToast": "✓ Console de Câmera e Lentes de Cinema",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35",
+      "kodak35mm": "Kodak Vision3 35mm",
+      "anamorphicScope": "Cooke 2.39:1",
+      "vintageVhs": "90s MiniDV"
+    },
+    "motion": {
+      "static": "Static",
+      "dollyIn": "Dolly In",
+      "crashZoom": "Crash Zoom",
+      "orbit360": "360° Orbit",
+      "craneUp": "Crane Up",
+      "handheld": "Handheld",
+      "snorricam": "SnorriCam",
+      "whipPan": "Whip Pan"
+    }
+  },
+  "lut": {
+    "stripTitle": "Colorização LUT de Cinema e Paleta de Cores",
+    "exportLabel": "Colorização LUT de Cinema e Paleta de Cores (MP4)",
+    "grainLabel": "35mm",
+    "none": "Rec.709",
+    "kodak2383": "Kodak 2383",
+    "tealOrange": "Teal & Orange",
+    "wongNeon": "Neon 2046",
+    "cyberpunk": "Cyberpunk",
+    "makotoAnime": "Anime Sky",
+    "silverNoir": "Noir B&W",
+    "xianxiaMist": "Celadon Mist",
+    "grain": {
+      "none": "0",
+      "subtle": "1",
+      "classic-35mm": "35mm"
+    }
+  },
+  "pacing": {
+    "panelTitle": "🔥 3s · Storyboard em Grade",
+    "hookBadge": "🔥 3s",
+    "cliffhangerBadge": "⚡",
+    "verdictNeedsHook": "🔥 #1",
+    "verdictNeedsClimax": "⚡",
+    "verdictStrong": "✓ 100%",
+    "hideToggle": "▾",
+    "showToggle": "▸"
+  },
+  "sfx": {
+    "auditionBarLabel": "🔊 SFX:",
+    "noneOption": "+ SFX",
+    "bakeExportToggle": "🔊 SFX (MP4)",
+    "rainNight": "🌧️ Rain",
+    "subBoom": "⚡ Boom",
+    "heartbeat": "💓 Pulse",
+    "whoosh": "🌬️ Whoosh",
+    "suspenseRiser": "🔔 Riser",
+    "cyberHum": "🌃 Hum"
+  },
+  "screening": {
+    "modalTitle": "Sala de Exibição Animatic em Tela Cheia",
+    "openBtn": "🎬 Sala de Exibição Animatic em Tela Cheia",
+    "safeZone916": "📱 9:16",
+    "thirdsGrid": "📐 3×3",
+    "scopeBars": "🎬 2.39:1",
+    "pauseBtn": "⏸",
+    "playBtn": "▶",
+    "restartBtn": "↺"
+  },
+  "pitch": {
+    "modalTitle": "Apresentação Pitch Deck e Mapa de Planos",
+    "modalHint": "Apresentação Pitch Deck e Mapa de Planos · HTML",
+    "openBtn": "📋 Apresentação Pitch Deck e Mapa de Planos",
+    "downloadHtmlBtn": "⬇ HTML · Apresentação Pitch Deck e Mapa de Planos",
+    "castHeading": "Banco de Vozes da Personagem",
+    "shotsHeading": "Storyboard em Grade"
   }
 }

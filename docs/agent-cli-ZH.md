@@ -42,7 +42,7 @@ export IDM_JSON=1
 
 ## 探索迴圈
 
-1. `instant-drama doctor --json` — 連線 + **190 channels**
+1. `instant-drama doctor --json` — 連線 + **195 channels**
 2. `instant-drama channels list --json` — 即時能力（`chapters`、`keyArt`、`actions`…）
 3. `instant-drama channels describe scenes:aiFill --json` — payload 提示（`suggestFromStory`、`segmentKeys`）
 4. `instant-drama tools schema --openai` — OpenAI 風格 tool 定義
@@ -56,6 +56,8 @@ instant-drama characters list --json
 instant-drama characters ai-fill --args '[{"idea":"…","referenceImagePaths":["/a.png"]}]' --json
 instant-drama settings set --args '[{"generateAudio":true,"grokVideoVoice":"ara"}]' --json
 instant-drama characters render-photo-book --args '[{"characterId":"C","mode":"ai-clips","albumId":"album_default"}]' --json
+instant-drama stories director-copilot --args '[{"mode":"breakdown","scriptText":"…","locale":"zh-HK"}]' --json
+instant-drama timeline list-takes --args '["STORY_ID","ENTRY_ID"]' --json
 instant-drama generation run <storyId> --json
 instant-drama media check-ffmpeg --json
 ```

@@ -28,12 +28,13 @@ export interface TimelineGraphNodeHandlers {
 }
 
 const CARD =
-  'flex flex-col overflow-hidden rounded-2xl border border-ink-800/80 bg-ink-900/40 shadow-lg shadow-black/10'
-const CARD_ACTIVE = 'border-brand-500 bg-brand-950/30 shadow-md shadow-brand-950/20'
-const CARD_GHOST = 'border-dashed border-ink-700/80 bg-ink-900/20'
-const EYEBROW = 'text-[10px] font-medium uppercase tracking-wide text-ink-500'
+  'flex flex-col overflow-hidden rounded-2xl border border-ink-700/80 bg-ink-900/85 shadow-theme-md backdrop-blur-xl transition-all duration-200 hover:border-mint-400/45'
+const CARD_ACTIVE =
+  'border-mint-400/75 bg-gradient-to-br from-brand-950/85 via-ink-900/95 to-mint-950/40 shadow-glow-fusion ring-1 ring-mint-400/40'
+const CARD_GHOST = 'border-dashed border-ink-700/80 bg-ink-900/30'
+const EYEBROW = 'text-[10px] font-bold uppercase tracking-[0.12em] text-mint-300/90'
 const MEDIA_BOX =
-  'relative overflow-hidden rounded-xl bg-ink-950/50 [&_img]:!h-full [&_img]:!w-full [&_img]:!object-contain'
+  'relative overflow-hidden rounded-xl border border-ink-800/80 bg-ink-950/75 [&_img]:!h-full [&_img]:!w-full [&_img]:!object-contain'
 
 interface TimelineGraphNodeProps {
   node: TimelineGraphLaidOutNode

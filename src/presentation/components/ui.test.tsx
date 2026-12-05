@@ -47,6 +47,11 @@ describe('ui components', () => {
         <Textarea size={'bogus' as 'md'} data-testid="ta-bad" />
         <Card className="extra">card body</Card>
         <EmptyState message="nothing here" />
+        <EmptyState
+          message="with action"
+          icon={<span>★</span>}
+          action={<button type="button">act</button>}
+        />
         <Select data-testid="sel">
           <option value="a">A</option>
         </Select>

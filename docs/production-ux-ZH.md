@@ -35,6 +35,6 @@
 - 後期合成式多軌（時間軸條件軌不是疊圖層）  
 - 商用級 TTS／自動配樂  
 
-> **v1.0.0 之後已補：** 多平台 GitHub Release、electron-updater、活動日誌與支援報告、完整 CLI／Web runtime（現為 **190** channels）。見 [commercial-ZH.md](./commercial-ZH.md)。
+> **v1.0.0 至 v2.1.0 已補齊：** 多平台 GitHub Release、electron-updater、活動日誌與支援報告、三合一導演工作檯（`/storyboard` · `/timeline-v2` · `/timeline`）、Studio Pro 影視級套件（光學攝影機參數艙、全螢幕試映室、8 款電影級 LUT ＋ 35mm 顆粒、黃金 3 秒張力曲線 ＋ 程序化 WAV 音效、A/B 多版本片庫、角色聲線庫多雲端 TTS），以及完整 CLI／Web runtime（現為 **195** channels）。見 [commercial-ZH.md](./commercial-ZH.md)。
 
 RC 轉場／比例：[rc-ZH.md](./rc-ZH.md)。發版：[release-ZH.md](./release-ZH.md)。

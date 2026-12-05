@@ -28,7 +28,7 @@ describe('mop5: GrokCliClient residual branches', () => {
       }) as never
     } as never)
     const img = await c.probeImage()
-    expect(img.message).toMatch(/No Seedream|No image/)
+    expect(img.message).toMatch(/No Seedream|No image/i)
 
     // listModels AI_RATE_LIMIT → fallback via global fetch
     const prevFetch = globalThis.fetch

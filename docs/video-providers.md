@@ -1,8 +1,8 @@
-# Video & image providers
+# Video, image, chat & TTS providers (`v2.1.0`)
 
 > **Language:** [English](./video-providers.md) · [中文](./video-providers-ZH.md)
 
-Settings live in `settings.json` under userData / `IDM_DATA_DIR`. Types: `src/types/settings.ts`, presets: `src/domain/openaiCompatible.ts`.
+Settings live in `settings.json` under userData / `IDM_DATA_DIR`. Types: `src/types/settings.ts`, presets: `src/domain/openaiCompatible.ts`, cloud image adapters: `src/infrastructure/ai/cloudImageAdapters.ts`, cloud async video adapters: `src/infrastructure/ai/video/CloudAsyncVideoProvider.ts`, TTS engines: `src/infrastructure/audio/TtsProvider.ts`.
 
 ## Video mode (`videoMode`)
 
@@ -12,14 +12,26 @@ Settings live in `settings.json` under userData / `IDM_DATA_DIR`. Types: `src/ty
 | `http` | Always use configured video HTTP provider |
 | `stub` | Color / placeholder clips only (no model) |
 
-## Video provider (`videoProvider`)
+## Video provider (`videoProvider` — 14 presets + `same-as-llm` / `stub`)
 
 | Value | Behavior |
 |-------|----------|
 | `same-as-llm` | Inherit chat base URL / key when capable |
 | `stub` | Placeholders |
-| `grok-gateway` / `custom` / LLM presets with `caps.video` | OpenAI-style `/v1/videos` where supported |
-| **`seedance`** | ByteDance / Volcengine **Ark Seedance** |
+| `grok-gateway` | Grok local gateway `/v1/videos` |
+| `seedance` | ByteDance / Volcengine / BytePlus **Ark Seedance** (`seedance-2-0`, `doubao-seedance-1-0-pro`, etc.) |
+| `openai-sora` | OpenAI **Sora 2** (`sora-2`, `sora-2-pro`) |
+| `google-veo` | Google Gemini **Veo 3.1** (`veo-3.1-generate-preview`) |
+| `kling` | **Kling Official** (`kling-v2-master`) |
+| `runway` | **Runway Gen-4** (`gen4_turbo`) |
+| `luma` | **Luma Dream Machine Ray 2** (`ray-2`) |
+| `minimax-video` | **MiniMax Hailuo** (`MiniMax-Hailuo-02`) |
+| `wan-video` | Alibaba DashScope **Wan 2.6** (`wan2.6-i2v`) |
+| `zhipu-video` | Zhipu **CogVideoX** (`cogvideox-2`) |
+| `siliconflow-video` | **SiliconFlow** (`Wan-AI/Wan2.2-I2V-A14B`) |
+| `fal-video` | **fal.ai Multi-Video Hub** (Veo / Kling / Wan / Hunyuan / PixVerse / Pika) |
+| `comfyui-video` | Local **ComfyUI** video workflow |
+| `custom` | Any OpenAI-style `/v1/videos` async HTTP endpoint |
 
 ### Grok CLI OpenAI Videos
 
@@ -43,26 +55,47 @@ Optional: `aspect_ratio` (default `16:9`), `source_document_id` after uploading 
 
 Grok and Seedance 1.0 still take **one** first-frame image (`refImagePath`), plus Seedance `lastFramePath`. They do **not** ingest a clay playblast movie plus many identity stills in one job. `spatial:*` attaches a **PNG** so MediaGen can lock blocking on the **storyboard still**; video then uses that still (or the dressed identity still) as first frame. Opting into clay-as-first-frame **weakens face lock**. See [blender.md](./blender.md).
 
-## Image provider (`imageProvider`)
+## Image provider (`imageProvider` — 15 presets + `same-as-llm`)
 
 | Value | Behavior |
 |-------|----------|
 | `same-as-llm` | Use chat endpoint when capable |
-| LLM presets with `caps.image` | e.g. Grok gateway images |
-| **`seedream`** | Ark Seedream (can share Ark key with Seedance) |
+| `grok-gateway` | Grok gateway `/v1/images/generations` & `/edits` |
+| `openai-image` | OpenAI **GPT Image** (`gpt-image-1.5`, `gpt-image-1`) |
+| `google-imagen` | Google **Imagen / Nano Banana** |
+| `seedream` | BytePlus / Volcengine **Ark Seedream** (`seedream-5-0`, `doubao-seedream-4-0`) |
+| `fal-flux` | **fal.ai FLUX** (`fal-ai/flux-pro/v1.1-ultra`) |
+| `bfl-flux` | **Black Forest Labs Official** (`flux-pro-1.1-ultra`, `flux-kontext-max`) |
+| `recraft` | **Recraft V3** (`recraftv3`) |
+| `ideogram` | **Ideogram V3** (`V_3`) |
+| `stability` | **Stability AI Ultra** (SD 3.5 / Ultra) |
+| `siliconflow-image` | **SiliconFlow** (`Kwai-Kolors/Kolors`, `Qwen/Qwen-Image`) |
+| `zhipu-image` | Zhipu **CogView-4** |
+| `wanx-image` | Alibaba DashScope **Wanx / Qwen-Image** |
+| `xai-image` | **xAI Grok Aurora** (`grok-2-image-1212`) |
+| `comfyui` | Local **ComfyUI** workflow |
+| `sd-webui` | Local **Stable Diffusion WebUI** (AUTOMATIC1111 / Forge `/sdapi/v1/txt2img`) |
 
-Default Seedream model example: `doubao-seedream-4-0`.
+## LLM chat presets (`llmProvider` — 24 presets)
 
-## LLM chat presets (`llmProvider`)
+| Category | Presets |
+|----------|---------|
+| **Recommended** | `grok-gateway` (**Default** · `http://127.0.0.1:3847/v1`), `openai`, `openrouter`, `anthropic`, `google-openai` |
+| **Global & Fast Cloud** | `xai`, `groq`, `together`, `fireworks`, `cerebras`, `sambanova`, `mistral`, `perplexity`, `nvidia-nim`, `github-models` |
+| **Asia / CJK Flagships** | `deepseek`, `kimi` (Moonshot), `qwen` (DashScope), `zhipu` (GLM), `doubao` (Volcengine Ark), `stepfun`, `minimax`, `siliconflow` |
+| **Local & Custom** | `ollama`, `lmstudio`, `vllm` (vLLM / SGLang), `custom` (any OpenAI-compatible URL) |
 
-| Preset | Notes |
-|--------|--------|
-| `grok-gateway` | **Default** · `http://127.0.0.1:3847/v1` |
-| `openai` | api.openai.com |
-| `kimi` | Moonshot · chat/script |
-| `xai` · `openrouter` · `groq` · `deepseek` · `mistral` · `together` · `google-openai` | Cloud OpenAI-compatible |
-| `ollama` · `lmstudio` | Local (key optional) |
-| `custom` | Any base URL |
+## Character Voice Bank & TTS providers (`v2.1.0`)
+
+Configured per-character (`profileJson.voiceConfig`) or globally in Settings, previewed via `media:previewTts` and mixed on final export:
+
+| Engine | Notes |
+|--------|-------|
+| `system` | Zero-key offline OS speech (`say` on macOS, SAPI on Windows, `espeak-ng` on Linux) |
+| `openai` | OpenAI `/v1/audio/speech` (`gpt-4o-mini-tts`, `tts-1-hd`) |
+| `elevenlabs` | ElevenLabs `eleven_multilingual_v2` expressive character voices |
+| `fish-audio` | Fish Audio `/v1/tts` (`speech-1.6`) |
+| `minimax` | MiniMax T2A v2 (`speech-02-hd`) |
 
 ## Settings knobs
 

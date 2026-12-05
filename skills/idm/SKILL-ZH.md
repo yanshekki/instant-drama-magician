@@ -1,9 +1,9 @@
 ---
 name: instant-drama
 description: >-
-  用 instant-drama CLI 控制 InstantDrama Magician——190 個共用 channel：故事、章節、劇情焦點
- （suggestFromStory/segmentKeys）、角色、戲服、場景、道具、動作、漫畫、劇照、時間軸、生成、設定。
-  當用戶要在終端機建立短劇、由章節／段落填資產、出片或改設定時使用。
+  用 instant-drama CLI 控制 InstantDrama Magician——195 個共用 channel：故事、AI 導演助手、
+  章節、劇情焦點（suggestFromStory/segmentKeys）、角色、角色聲線庫 TTS、戲服、場景、道具、
+  動作、漫畫、劇照、三合一分鏡與時間軸、多版本片庫、生成、電影級 LUT 與程序化音效匯出、設定。
 metadata:
   {
     "openclaw":
@@ -19,7 +19,7 @@ metadata:
 
 # InstantDrama Magician（`instant-drama`）
 
-透過 **`instant-drama` CLI**（非 GUI）控制 **InstantDrama Magician**。桌面／web／CLI 共用 **190** 個 channel。
+透過 **`instant-drama` CLI**（非 GUI）控制 **InstantDrama Magician**（`v2.1.0`）。桌面／web／CLI 共用 **195** 個 channel。
 
 ## 一次性設定
 
@@ -49,7 +49,7 @@ instant-drama channels list --json
 instant-drama channels describe scenes:aiFill --json
 ```
 
-只呼叫 `channels list` 出現的 channel（應 **190**）。若缺少 channel，多半是二進位過舊。
+只呼叫 `channels list` 出現的 channel（應 **195**）。若缺少 channel，多半是二進位過舊。
 
 ## 輸出契約
 
@@ -69,11 +69,16 @@ instant-drama open --dev
 
 支援 **macOS、Ubuntu/Linux、Windows**。macOS 目標在 Mac 上建。
 
-## 全控制（190 channels）
+## 全控制（195 channels）
 
 ```bash
 instant-drama channels list --json
 instant-drama invoke <channel> --args '[...]' --json
+instant-drama stories director-copilot --args '[{"mode":"breakdown","scriptText":"…","locale":"zh-HK"}]' --json
+instant-drama timeline list-takes --args '["STORY_ID","ENTRY_ID"]' --json
+instant-drama timeline select-take --args '[{"storyId":"…","entryId":"…","takeId":"…"}]' --json
+instant-drama media preview-tts --args '[{"text":"你好","provider":"openai","voice":"alloy"}]' --json
+instant-drama media export-final --args '["STORY_ID",{"colorLut":"cyberpunk","filmGrain":"classic-35mm","subtitleStyle":"viral-9-16","bakeShotSfx":true}]' --json
 instant-drama chapters list --args '["STORY_ID"]' --json
 instant-drama scenes ai-fill --args '[{"storyId":"…","suggestFromStory":true,"segmentKeys":["chapter:…","beat:…"]}]' --json
 instant-drama keyArt get --args '["STORY_ID"]' --json
@@ -145,6 +150,20 @@ Headless 檔案對話框：`IDM_PICK_FILE`／`IDM_SAVE_PATH`。
 5. 可選：`keyArt get`／`add-shot` + `mediaGen`；`comics get`／`add-page`
 6. `generation run <storyId>`
 7. `media:exportFinal` 或 project backup 匯出
+
+## AI 短劇導演守則（先規劃 → 預檢確認 → 連貫診斷）
+
+處理多場次短劇或固定主角系列時，請遵守以下導演工作流：
+
+1. **先純文字規劃（零 API 消耗）**：先與用戶敲定題材、視覺媒介（`photo_cinematic` 真人電影感 vs `anime_modern` 動態漫劇）、畫面比例（`9:16`／`16:9`／`1:1`）、對白語言，以及固定 Canon 編號（`C01` 角色、`L01` 場景、`P01` 道具）。
+2. **`@Image` 一圖一職原則**：撰寫或潤飾 `mediaGen`／`videoPrep` 提示詞時，明確指派每張參考圖單一職責（例如 `@Image1` 僅鎖定人物五官髮型與服裝，切勿照搬其背景光影；`@Image2` 鎖定場景空間與光源方向；`@Image3` 延續上段片尾站位或道具比例）。
+3. **出片前檢查對白語速**：確保每段台詞符合自然語速（中文約每秒 3.8 字、英文約每秒 2.6 詞，6s／10s 片段預留約 0.8 秒微表情反應拍）。多人同場時寫明「傾聽角色保持閉嘴（mouth still）」。
+4. **Pre-Flight 製作清單確認**：執行批次 `generation run` 或多段 `videoPrep confirm` 前，先向用戶列出待生成靜圖與片段秒數清單，確認後再執行。
+5. **重抽前先對症診斷**：
+   - *五官／戲服漂移* → 減少競爭參考圖，強化 `@Image1` 僅鎖身份指令。
+   - *漏拍反應或動作太趕* → 拆細同時發生嘅動作，或精簡超速台詞。
+   - *講錯人／雙人同時開口* → 指名說話者，並為同場聽眾加上 `"mouth still"`。
+   - *鏡頭跳接* → 啟用 `continuityMode: "chain-end"` 以片尾幀鎖定下一段連續性。
 
 ## Tool schema
 

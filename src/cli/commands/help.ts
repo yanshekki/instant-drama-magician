@@ -42,7 +42,7 @@ COMMANDS
   app info            Runtime info via API
   app open|build      Same as open / build
 
-  DOMAIN SUGAR (all ~190 channels)
+  DOMAIN SUGAR (all 195 channels)
   instant-drama <namespace> <action> [jsonArgs…]
   Namespaces: actions activity ai app chapters characters comics costumes desktopNotify
     diagnostics gateway generation keyArt media mediaGen project props scenes settings
@@ -84,7 +84,7 @@ EXAMPLES
   instant-drama doctor --json
   instant-drama update
   instant-drama update install --yes
-  instant-drama update install 1.11.4 --yes
+  instant-drama update install 2.1.0 --yes
   instant-drama --local stories list --json
   instant-drama invoke stories:create '{"title":"Demo"}' --json
   instant-drama --url http://127.0.0.1:8787 --token $IDM_TOKEN channels list

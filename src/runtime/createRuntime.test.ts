@@ -23,7 +23,18 @@ describe('createRuntime', () => {
       await runtime.dispose()
       runtime = null
     }
-    if (dir) rmSync(dir, { recursive: true, force: true })
+    if (dir) {
+      try {
+        rmSync(dir, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 100
+        })
+      } catch {
+        /* ignore SQLite WAL cleanup race on macOS */
+      }
+    }
     delete process.env.DATABASE_URL
   })
 
@@ -43,7 +54,7 @@ describe('createRuntime', () => {
       appVersion: 'test',
       isPackaged: false
     })
-    expect(runtime.channels().length).toBe(190)
+    expect(runtime.channels().length).toBe(195)
     expect(runtime.hasChannel('stories:list')).toBe(true)
     const list = await runtime.invoke('stories:list', [])
     expect(Array.isArray(list)).toBe(true)

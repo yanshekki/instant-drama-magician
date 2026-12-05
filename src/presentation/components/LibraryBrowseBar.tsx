@@ -100,7 +100,7 @@ export function LibraryBrowseBar({
               key={c.id}
               type="button"
               onClick={c.onRemove}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-950 px-2.5 text-[11px] font-medium text-brand-100 transition hover:border-brand-400"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-mint-500/40 bg-mint-950/60 px-2.5 text-[11px] font-medium text-mint-200 transition hover:border-mint-400"
               title={t('library.removeFilter')}
             >
               <span className="max-w-[11rem] truncate">{c.label}</span>

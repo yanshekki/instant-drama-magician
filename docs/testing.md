@@ -11,10 +11,14 @@
 | **CLI** | Commands | Mock `runProcess` / fs |
 | **UI pages** | Large React pages | Smoke only; logic in hooks/domain |
 
-## Recent focus areas (1.11.4)
+## Recent focus areas (2.1.0)
 
 | Area | Tests (examples) |
 |------|------------------|
+| Studio Pro Cinema Suite (`v2.1.0`) | `cinemaRig.test.ts`, `colorGrading.test.ts`, `pacingAndSfx.test.ts`, `pitchDeckHtml.test.ts`, `CinemaRigModal.test.tsx`, `CinemaLutStrip.test.tsx`, `PacingCurvePanel.test.tsx`, `AnimaticScreeningModal.test.tsx`, `PitchDeckModal.test.tsx` |
+| 3-in-1 Director Workspace & Copilot | `StoryboardPage.test.tsx`, `TimelineViewNav.test.tsx`, `timelinePagePref.test.ts`, `directorCopilot.test.ts`, `DirectorCopilotDrawer.test.tsx`, `commandPalette.test.ts`, `CommandPalette.test.tsx`, `storyReadiness.test.ts`, `StoryBentoHud.test.tsx` |
+| Multi-Take Vault & Voice Bank TTS | `clipTakes.test.ts`, `TakeCompareModal.test.tsx`, `characterVoice.test.ts`, `TtsProvider.test.ts`, `CharacterVoiceCard.test.tsx`, `ExportFinalDialog.test.tsx` |
+| Multi-Provider Cloud AI Adapters | `cloudImageAdapters.test.ts`, `CloudAsyncVideoProvider.test.ts`, `openaiCompatible.test.ts`, `providerEndpoints.test.ts` |
 | Director desk (condition tracks) | `timelineLanes.test.ts`, `compiledTimelinePrompt.test.ts`, `timelineWorkflowExport.test.ts`, `timelineGraph.test.ts`, `useTimelineV2Studio.test.tsx`, `TimelineV2Page.test.tsx`, `KonvaTimeline.test.tsx` |
 | Spatial shot-stage | `spatialRef.test.ts`, `spatialPackage.test.ts`, `spatialPlayblast.test.ts`, `spatialMesh.test.ts`, `spatial.test.ts`, `TimelineShotStage.test.tsx`, `TimelineSpatialPanel.test.tsx` |
 | Story chapters + plot focus | `ChapterService.test.ts`, `ChapterCastService.test.ts`, `chapters.test.ts`, `plotFocus.test.ts`, `storyChapterPrompt.test.ts`, `StoryChaptersTab.test.tsx`, `PlotContextPicker.test.tsx`, `StoriesPage.test.tsx` |
@@ -76,26 +80,16 @@ describe('characters crud handlers', () => {
 })
 ```
 
-## Coverage (Full lines → 100% campaign)
+## Coverage & CI gates (`v2.1.0`)
 
-**Product goal:** overall **lines ≈ 100%** (hard KPI). Pure type modules
-(`electron-api.ts`, `*.d.ts`, prisma client, locales) are excluded from the
-denominator because they contain no runtime statements.
+**Hard CI gate (`vitest.config.ts`):** **lines ≥ 99.0%**, **statements ≥ 99.0%** (currently **99.01%** across **458** test suites; functions **95.75%**, branches **90.61%**). Pure type modules (`electron-api.ts`, `*.d.ts`, prisma client, locales) and designated large page shells covered by component tests are listed in `vitest.config.ts` `coverage.exclude`.
 
 | Command | Scope |
 |---------|--------|
-| `npm run test:coverage` | Full (src + electron + server, minus type-only) |
+| `npm run test:coverage` | Full (src + electron + server, minus excluded shells/types) |
 | `npm run test:coverage:core` | domain / application / infrastructure / runtime / cli / lib |
-
-**Strategy:**
-
-1. Domain + services + handlers: real unit tests → **≥95–100%** of those trees  
-2. Giant pages: extract pure helpers; RTL tests for every user-visible branch  
-3. Electron: mock `electron` APIs; cover pure helpers 100%  
-4. Raise `vitest.config.ts` thresholds every PR until **100 / 100 / 100**
-
-Progress is tracked in CI coverage artifacts (`coverage/index.html`).
 
 ## CI
 
-`npm run ci` runs: `test:align` → `locales:verify` → `typecheck` → `test:ci`.
+`npm run ci` runs: `test:align` → `check-prisma-file-url.mjs` → `check-sqlite-schema-drift.mjs` → `locales:verify` (`2,792` keys × 10 locales) → `locales:frontend` → `typecheck` → `test:ci`.
+(On Node 25/26+, prefix with `NODE_OPTIONS="--no-experimental-webstorage" npm run ci`.)

@@ -20,6 +20,15 @@ import {
   type ExportHistoryItem,
   type ExportKind
 } from '../../domain/exportHistory'
+import {
+  newClipTakeId,
+  parseClipTakes,
+  pickActiveClipTakePath,
+  prependClipTake,
+  removeClipTakeById,
+  serializeClipTakes,
+  type ClipTake
+} from '../../domain/clipTakes'
 import { AppError } from '../../types/errors'
 
 /**
@@ -759,6 +768,133 @@ export class MediaStore {
       deleted: true,
       remaining: this.listExportHistory(storyId),
       deletedPaths
+    }
+  }
+
+  clipTakesManifestPath(storyId: string, entryId: string): string {
+    return join(this.clipsDir(storyId), `${entryId}_takes.json`)
+  }
+
+  clipTakeVideoPath(
+    storyId: string,
+    entryId: string,
+    takeId: string,
+    ext = '.mp4'
+  ): string {
+    const clean = takeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'v'
+    return join(this.clipsDir(storyId), `${entryId}_${clean}${ext}`)
+  }
+
+  listClipTakes(
+    storyId: string,
+    entryId: string,
+    legacyMediaPath?: string | null
+  ): ClipTake[] {
+    const p = this.clipTakesManifestPath(storyId, entryId)
+    let raw: string | null = null
+    if (existsSync(p)) {
+      try {
+        raw = readFileSync(p, 'utf-8')
+      } catch {
+        raw = null
+      }
+    }
+    const existingLegacy =
+      legacyMediaPath?.trim() && existsSync(legacyMediaPath.trim())
+        ? legacyMediaPath.trim()
+        : null
+    return parseClipTakes(raw, { mediaPath: existingLegacy }).filter((t) =>
+      existsSync(t.path)
+    )
+  }
+
+  recordClipTake(
+    storyId: string,
+    entryId: string,
+    input: {
+      sourcePath: string
+      provider?: string
+      model?: string
+      durationSec?: number
+      label?: string
+    }
+  ): { take: ClipTake; takes: ClipTake[] } {
+    this.ensureStoryDirs(storyId)
+    mkdirSync(this.clipsDir(storyId), { recursive: true })
+    const takeId = newClipTakeId()
+    const ext = extname(input.sourcePath) || '.mp4'
+    const versionedPath = this.clipTakeVideoPath(storyId, entryId, takeId, ext)
+    if (
+      existsSync(input.sourcePath) &&
+      resolve(input.sourcePath) !== resolve(versionedPath)
+    ) {
+      copyFileSync(input.sourcePath, versionedPath)
+    }
+    const take: ClipTake = {
+      id: takeId,
+      path: existsSync(versionedPath) ? versionedPath : input.sourcePath,
+      ...(input.provider?.trim() ? { provider: input.provider.trim() } : {}),
+      ...(input.model?.trim() ? { model: input.model.trim() } : {}),
+      ...(input.durationSec !== undefined
+        ? { durationSec: input.durationSec }
+        : {}),
+      createdAt: new Date().toISOString(),
+      ...(input.label?.trim() ? { label: input.label.trim() } : {})
+    }
+    const prev = this.listClipTakes(storyId, entryId)
+    const takes = prependClipTake(prev, take)
+    writeFileSync(
+      this.clipTakesManifestPath(storyId, entryId),
+      serializeClipTakes(takes),
+      'utf-8'
+    )
+    return { take, takes }
+  }
+
+  deleteClipTake(
+    storyId: string,
+    entryId: string,
+    takeId: string,
+    preferredPath?: string | null
+  ): {
+    deleted: boolean
+    removedPath: string | null
+    takes: ClipTake[]
+    activePath: string | null
+  } {
+    const prev = this.listClipTakes(storyId, entryId, preferredPath)
+    const { next, removed } = removeClipTakeById(prev, takeId)
+    if (!removed) {
+      return {
+        deleted: false,
+        removedPath: null,
+        takes: prev,
+        activePath: pickActiveClipTakePath(prev, preferredPath)
+      }
+    }
+    const primaryClip = resolve(this.clipPath(storyId, entryId))
+    if (
+      existsSync(removed.path) &&
+      resolve(removed.path) !== primaryClip
+    ) {
+      try {
+        unlinkSync(removed.path)
+      } catch {
+        /* ignore */
+      }
+    }
+    mkdirSync(this.clipsDir(storyId), { recursive: true })
+    writeFileSync(
+      this.clipTakesManifestPath(storyId, entryId),
+      serializeClipTakes(next),
+      'utf-8'
+    )
+    const activePath = pickActiveClipTakePath(next, preferredPath)
+    return {
+      deleted: true,
+      removedPath: removed.path,
+      takes: next,
+      activePath
     }
   }
 }

@@ -19,35 +19,48 @@
   --shadow-rgb: 0 0 0;
 }
 
-/* ─── Dark (YSK on deep slate) ───────────────────────────── */
+/* ─── Dark (AI9 Obsidian #050810 + YSK Blue→Mint Fusion) ─── */
 .theme-dark {
   color-scheme: dark;
 
-  /* Ink — slate like ysk text scale inverted for dark UI */
+  /* Ink — deep obsidian cinema canvas (#050810) + elevated glass (#0B111E) */
   --ink-50: 248 250 252;
   --ink-100: 241 245 249;
   --ink-200: 226 232 240;
   --ink-300: 203 213 225;
   --ink-400: 148 163 184;
   --ink-500: 100 116 139;
-  --ink-600: 71 85 105;
-  --ink-700: 51 65 85;
-  --ink-800: 30 41 59;
-  --ink-900: 15 23 42;
-  --ink-950: 8 12 22;
+  --ink-600: 64 80 108;
+  --ink-700: 38 52 79;
+  --ink-800: 22 32 52;
+  --ink-900: 11 17 30;
+  --ink-950: 5 8 16;
 
-  /* Brand = YSK blue scale (dark: low = light accent text) */
-  --brand-50: 239 246 255;
-  --brand-100: 219 234 254;
-  --brand-200: 191 219 254;
-  --brand-300: 147 197 253;
-  --brand-400: 96 165 250;
+  /* Brand = YSK electric cyan-blue scale */
+  --brand-50: 239 250 255;
+  --brand-100: 214 241 255;
+  --brand-200: 176 226 255;
+  --brand-300: 118 205 255;
+  --brand-400: 56 189 248;
   --brand-500: 59 130 246;
   --brand-600: 37 99 235;
   --brand-700: 29 78 216;
-  --brand-800: 30 64 175;
-  --brand-900: 30 58 138;
-  --brand-950: 23 37 84;
+  --brand-800: 24 58 148;
+  --brand-900: 17 38 96;
+  --brand-950: 10 22 54;
+
+  /* Mint = AI9 neon mint (#00fed9) accent scale */
+  --mint-50: 235 255 251;
+  --mint-100: 204 255 246;
+  --mint-200: 153 255 238;
+  --mint-300: 82 255 228;
+  --mint-400: 0 254 217;
+  --mint-500: 0 218 188;
+  --mint-600: 0 180 158;
+  --mint-700: 0 140 124;
+  --mint-800: 6 98 89;
+  --mint-900: 8 68 63;
+  --mint-950: 4 38 36;
 
   /* Emerald = YSK brand-green */
   --emerald-50: 236 253 245;
@@ -158,6 +171,19 @@
   --brand-900: 219 234 254;
   --brand-950: 239 246 255;
 
+  /* Mint scale for light mode */
+  --mint-50: 6 78 68;
+  --mint-100: 6 95 83;
+  --mint-200: 5 122 107;
+  --mint-300: 0 148 130;
+  --mint-400: 0 168 148;
+  --mint-500: 0 186 164;
+  --mint-600: 0 156 138;
+  --mint-700: 0 186 164;
+  --mint-800: 153 246 228;
+  --mint-900: 204 251 241;
+  --mint-950: 240 253 250;
+
   /* Green status — soft wash + deep text */
   --emerald-50: 6 78 59;
   --emerald-100: 6 95 70;
@@ -240,22 +266,33 @@
     --ink-300: 203 213 225;
     --ink-400: 148 163 184;
     --ink-500: 100 116 139;
-    --ink-600: 71 85 105;
-    --ink-700: 51 65 85;
-    --ink-800: 30 41 59;
-    --ink-900: 15 23 42;
-    --ink-950: 8 12 22;
-    --brand-50: 239 246 255;
-    --brand-100: 219 234 254;
-    --brand-200: 191 219 254;
-    --brand-300: 147 197 253;
-    --brand-400: 96 165 250;
+    --ink-600: 64 80 108;
+    --ink-700: 38 52 79;
+    --ink-800: 22 32 52;
+    --ink-900: 11 17 30;
+    --ink-950: 5 8 16;
+    --brand-50: 239 250 255;
+    --brand-100: 214 241 255;
+    --brand-200: 176 226 255;
+    --brand-300: 118 205 255;
+    --brand-400: 56 189 248;
     --brand-500: 59 130 246;
     --brand-600: 37 99 235;
     --brand-700: 29 78 216;
-    --brand-800: 30 64 175;
-    --brand-900: 30 58 138;
-    --brand-950: 23 37 84;
+    --brand-800: 24 58 148;
+    --brand-900: 17 38 96;
+    --brand-950: 10 22 54;
+    --mint-50: 235 255 251;
+    --mint-100: 204 255 246;
+    --mint-200: 153 255 238;
+    --mint-300: 82 255 228;
+    --mint-400: 0 254 217;
+    --mint-500: 0 218 188;
+    --mint-600: 0 180 158;
+    --mint-700: 0 140 124;
+    --mint-800: 6 98 89;
+    --mint-900: 8 68 63;
+    --mint-950: 4 38 36;
     --emerald-50: 236 253 245;
     --emerald-100: 209 250 229;
     --emerald-200: 167 243 208;
@@ -343,6 +380,17 @@
     --brand-800: 147 197 253;
     --brand-900: 219 234 254;
     --brand-950: 239 246 255;
+    --mint-50: 6 78 68;
+    --mint-100: 6 95 83;
+    --mint-200: 5 122 107;
+    --mint-300: 0 148 130;
+    --mint-400: 0 168 148;
+    --mint-500: 0 186 164;
+    --mint-600: 0 156 138;
+    --mint-700: 0 186 164;
+    --mint-800: 153 246 228;
+    --mint-900: 204 251 241;
+    --mint-950: 240 253 250;
     --emerald-50: 6 78 59;
     --emerald-100: 6 95 70;
     --emerald-200: 4 120 87;
@@ -430,8 +478,8 @@ button {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -439,12 +487,12 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(var(--scrollbar-thumb));
+  background: rgb(var(--scrollbar-thumb) / 0.45);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--scrollbar-thumb-hover));
+  background: rgb(var(--scrollbar-thumb-hover) / 0.85);
 }
 
 .bg-overlay {
@@ -461,14 +509,172 @@ button {
     0 2px 8px rgb(var(--shadow-rgb) / 0.06);
 }
 
-/* YSK blue→green accent gradient (ysk.hk brand-gradient) */
+/* YSK blue → AI9 neon mint (#3b82f6 → #00fed9) fusion brand gradient */
 .ysk-gradient-text {
-  background-image: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+  background-image: linear-gradient(135deg, #3b82f6 0%, #06b6d4 48%, #00fed9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .ysk-gradient-bar {
-  background-image: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+  background-image: linear-gradient(90deg, #3b82f6 0%, #06b6d4 50%, #00fed9 100%);
+}
+
+/* Primary fusion CTA button with subtle cyber-mint aura */
+.idm-cta-fusion {
+  background-image: linear-gradient(135deg, #2563eb 0%, #0891b2 55%, #00d4b6 100%);
+  box-shadow:
+    0 0 20px rgba(0, 254, 217, 0.2),
+    0 4px 14px rgba(37, 99, 235, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.idm-cta-fusion:hover:not(:disabled) {
+  background-image: linear-gradient(135deg, #3b82f6 0%, #06b6d4 50%, #00fed9 100%);
+  box-shadow:
+    0 0 26px rgba(0, 254, 217, 0.34),
+    0 6px 18px rgba(59, 130, 246, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Ambient radial emerald/blue studio glow at top of main viewport */
+.idm-studio-aurora {
+  background-image: radial-gradient(
+    ellipse 72% 38% at 50% -6%,
+    rgb(var(--brand-500) / 0.13) 0%,
+    rgb(var(--mint-400) / 0.08) 44%,
+    transparent 78%
+  );
+}
+
+/* AI Space Note dotted infinite canvas texture */
+.idm-dot-canvas {
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      rgb(var(--mint-400) / 0.06) 0%,
+      transparent 60%
+    ),
+    radial-gradient(rgb(var(--ink-500) / 0.24) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+/* Cinema card bottom scrim for full-bleed imagery */
+.idm-scrim-tile {
+  background-image: linear-gradient(
+    to top,
+    rgba(5, 8, 16, 0.92) 0%,
+    rgba(5, 8, 16, 0.46) 45%,
+    rgba(5, 8, 16, 0.04) 100%
+  );
+}
+
+/* ─── v2.1.0 Studio Pro OLED Darkroom & Conic Beam Aesthetics ─── */
+@keyframes idm-conic-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes idm-eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes idm-ambient-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+/* Rotating laser border beam for active / AI-generating cinema shot cards */
+.idm-conic-beam {
+  position: relative;
+  isolation: isolate;
+}
+
+.idm-conic-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(59, 130, 246, 0.2) 120deg,
+    #38bdf8 210deg,
+    #00fed9 290deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: idm-conic-spin 3.2s linear infinite;
+  pointer-events: none;
+}
+
+/* VisionOS / Resolve floating darkroom glass */
+.idm-darkroom-glass {
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Ambient breathing cinema backlight */
+.idm-ambient-glow {
+  animation: idm-ambient-breathe 5.5s ease-in-out infinite;
+}
+
+/* Subtle 35mm film perforation strip pattern */
+.idm-film-sprocket {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 5px,
+    transparent 5px,
+    transparent 13px
+  );
+  height: 3px;
+}
+
+/* Tabular SMPTE cinema timecode */
+.idm-smpte-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* Live animated equalizer bars */
+.idm-eq-bar {
+  transform-origin: bottom;
+  animation: idm-eq-bounce 0.68s ease-in-out infinite;
+}
+.idm-eq-bar:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.idm-eq-bar:nth-child(3) {
+  animation-delay: 0.28s;
+}
+.idm-eq-bar:nth-child(4) {
+  animation-delay: 0.09s;
 }

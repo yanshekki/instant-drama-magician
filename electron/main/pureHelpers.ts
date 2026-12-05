@@ -168,6 +168,23 @@ export function applyWindowIconPure(
   }
 }
 
+export function applyMacDockIconPure(
+  dock: { setIcon?: (icon: never) => void } | undefined,
+  iconPath: string | undefined,
+  createFromPath: (p: string) => { isEmpty: () => boolean },
+  platform: string
+): void {
+  if (platform !== 'darwin' || !iconPath || !dock?.setIcon) return
+  try {
+    const icon = createFromPath(iconPath)
+    if (!icon.isEmpty()) {
+      dock.setIcon(icon as never)
+    }
+  } catch {
+    /* setIcon failed */
+  }
+}
+
 /** Screenshot default dir: pictures → desktop → userData. */
 export function resolveScreenshotDefaultDir(opts: {
   pictures: string

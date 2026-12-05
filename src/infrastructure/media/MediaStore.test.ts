@@ -664,4 +664,50 @@ describe('MediaStore', () => {
     st4.mockRestore()
   })
 
+  it('records, lists, and deletes versioned clip takes non-destructively', () => {
+    store.ensureStoryDirs('s-takes')
+    const canonical = store.clipPath('s-takes', 'e1')
+    mkdirSync(join(canonical, '..'), { recursive: true })
+    writeFileSync(canonical, 'video-v1')
+
+    // Legacy fallback before manifest exists
+    const initial = store.listClipTakes('s-takes', 'e1', canonical)
+    expect(initial).toHaveLength(1)
+    expect(initial[0]?.id).toBe('legacy_primary')
+
+    // Record v1 + v2
+    const r1 = store.recordClipTake('s-takes', 'e1', {
+      sourcePath: canonical,
+      provider: 'seedance',
+      model: 'seedance-2.5',
+      durationSec: 6,
+      label: 'Take 1'
+    })
+    writeFileSync(canonical, 'video-v2')
+    const r2 = store.recordClipTake('s-takes', 'e1', {
+      sourcePath: canonical,
+      provider: 'kling',
+      model: 'kling-v4',
+      durationSec: 6
+    })
+    expect(r2.takes).toHaveLength(2)
+    expect(r2.takes[0]?.provider).toBe('kling')
+    expect(r2.takes[1]?.provider).toBe('seedance')
+    expect(store.clipTakeVideoPath('s-takes', 'e1', '***')).toContain('_v.mp4')
+
+    // Delete missing take
+    const miss = store.deleteClipTake('s-takes', 'e1', 'no-such-id', r2.take.path)
+    expect(miss.deleted).toBe(false)
+
+    // Delete active take -> falls back to remaining take
+    const del = store.deleteClipTake('s-takes', 'e1', r2.take.id, r2.take.path)
+    expect(del.deleted).toBe(true)
+    expect(del.activePath).toBe(r1.take.path)
+
+    // Unreadable manifest directory edge case
+    const badManifest = store.clipTakesManifestPath('s-takes', 'e-bad')
+    mkdirSync(badManifest, { recursive: true })
+    expect(store.listClipTakes('s-takes', 'e-bad')).toEqual([])
+  })
+
 })

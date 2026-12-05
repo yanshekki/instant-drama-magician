@@ -18,6 +18,8 @@ export type ChannelExtraId =
   | 'stub'
   | 'seedance'
   | 'seedream'
+  | 'kling'
+  | 'fal'
   | 'stable-diffusion'
 
 export type ChannelPickerValue = ChannelExtraId | LlmProviderPreset
@@ -33,7 +35,7 @@ interface ProviderChannelPickerProps {
 /** Theme-aware badges: use CSS-variable colors (work in light + dark). */
 const GROUP_BADGE: Record<LlmProviderGroup | 'channel', string> = {
   channel: 'bg-violet-950/80 text-violet-200 border-violet-800/60',
-  recommended: 'bg-brand-950/80 text-brand-200 border-brand-800/50',
+  recommended: 'bg-brand-950/80 text-mint-300 border-mint-500/40',
   cloud: 'bg-sky-950/80 text-sky-200 border-sky-800/60',
   local: 'bg-emerald-950/80 text-emerald-200 border-emerald-800/50',
   advanced: 'bg-ink-800 text-ink-300 border-ink-700'
@@ -76,21 +78,21 @@ function OptionCard({
         'rounded-xl border px-3 py-2.5 text-left transition shadow-theme-sm',
         'disabled:cursor-not-allowed disabled:opacity-50',
         active
-          ? 'border-brand-500 bg-brand-950 ring-1 ring-brand-500/50'
-          : 'border-ink-700 bg-ink-900 hover:border-brand-400/50 hover:bg-ink-900'
+          ? 'border-mint-400/60 bg-gradient-to-br from-brand-950/90 to-mint-950/35 ring-1 ring-mint-400/40 shadow-glow-fusion'
+          : 'border-ink-700/80 bg-ink-900/85 hover:border-mint-400/40 hover:bg-ink-900'
       ].join(' ')}
     >
       <div className="flex items-start justify-between gap-2">
         <span
           className={[
             'text-sm font-semibold',
-            active ? 'text-brand-100' : 'text-ink-100'
+            active ? 'text-mint-200' : 'text-ink-100'
           ].join(' ')}
         >
           {title}
         </span>
         {active && (
-          <span className="shrink-0 text-[10px] font-medium text-brand-400">
+          <span className="shrink-0 text-[10px] font-medium text-mint-300">
             ✓
           </span>
         )}
@@ -115,15 +117,13 @@ export function ProviderChannelPicker({
 
   const caps = isLlmProviderPreset(value)
     ? providerCaps(value)
-    : value === 'stub'
+    : value === 'stub' || value === 'seedance' || value === 'kling'
       ? { chat: false, image: false, video: true }
-      : value === 'seedance'
-        ? { chat: false, image: false, video: true }
-        : value === 'seedream'
-          ? { chat: false, image: true, video: false }
-          : value === 'stable-diffusion'
-            ? { chat: false, image: true, video: true }
-            : { chat: true, image: true, video: true }
+      : value === 'seedream'
+        ? { chat: false, image: true, video: false }
+        : value === 'fal' || value === 'stable-diffusion'
+          ? { chat: false, image: true, video: true }
+          : { chat: true, image: true, video: true }
 
   const extras: Array<{ id: ChannelExtraId; title: string; hint: string }> = [
     {
@@ -135,19 +135,29 @@ export function ProviderChannelPicker({
   if (channel === 'video') {
     extras.push(
       {
-        id: 'stub',
-        title: t('settings.channelPreset.stub'),
-        hint: t('settings.channelPresetHint.stub')
-      },
-      {
         id: 'seedance',
         title: t('settings.channelPreset.seedance'),
         hint: t('settings.channelPresetHint.seedance')
       },
       {
+        id: 'kling',
+        title: t('settings.channelPreset.kling'),
+        hint: t('settings.channelPresetHint.kling')
+      },
+      {
+        id: 'fal',
+        title: t('settings.channelPreset.fal'),
+        hint: t('settings.channelPresetHint.fal')
+      },
+      {
         id: 'stable-diffusion',
         title: t('settings.channelPreset.stableDiffusion'),
         hint: t('settings.channelPresetHint.stableDiffusionVideo')
+      },
+      {
+        id: 'stub',
+        title: t('settings.channelPreset.stub'),
+        hint: t('settings.channelPresetHint.stub')
       }
     )
   }
@@ -157,6 +167,11 @@ export function ProviderChannelPicker({
         id: 'seedream',
         title: t('settings.channelPreset.seedream'),
         hint: t('settings.channelPresetHint.seedream')
+      },
+      {
+        id: 'fal',
+        title: t('settings.channelPreset.fal'),
+        hint: t('settings.channelPresetHint.fal')
       },
       {
         id: 'stable-diffusion',

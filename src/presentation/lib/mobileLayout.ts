@@ -3,9 +3,9 @@
  * Mobile: one primary scroll axis; sticky CTAs; 100dvh + min-h-0 chains.
  */
 
-/** Page root under Layout main — fills remaining height, no page-level scroll leak. */
+/** Page root under Layout main — fills remaining height, preserves studio aurora glow. */
 export const pageRootClass =
-  'flex h-full min-h-0 flex-col overflow-hidden bg-gradient-to-b from-ink-950 via-ink-950 to-ink-900'
+  'idm-studio-aurora flex h-full min-h-0 flex-col overflow-hidden bg-ink-950/35'
 
 /** Sole vertical scroll region for list/settings pages. */
 export const pageScrollClass =
@@ -17,17 +17,17 @@ export const mobileSheetOuterClass =
 
 /** Inner panel: full screen on phone, side drawer on large. */
 export const mobileSheetPanelClass = [
-  'relative flex min-h-0 w-full flex-col bg-ink-950 shadow-2xl',
+  'relative flex min-h-0 w-full flex-col bg-ink-950/95 shadow-2xl backdrop-blur-2xl',
   'h-[100dvh] max-h-[100dvh]',
   'max-md:border-0',
-  'md:h-full md:max-h-full md:border-l md:border-ink-800',
+  'md:h-full md:max-h-full md:border-l md:border-ink-800/90',
   'md:w-full md:max-w-[min(72rem,100vw)]',
   'pb-[env(safe-area-inset-bottom,0px)]'
 ].join(' ')
 
 /** Sticky action footer inside sheets. */
 export const stickyFooterClass =
-  'flex shrink-0 flex-col-reverse gap-2 border-t border-ink-800 bg-ink-950/98 px-3 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-end sm:gap-2 sm:px-6 sm:py-3.5'
+  'flex shrink-0 flex-col-reverse gap-2 border-t border-ink-800/85 bg-ink-950/90 px-3 py-3 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-end sm:gap-2 sm:px-6 sm:py-3.5'
 
 /** Primary scroll body inside a sheet (single axis). */
 export const sheetBodyScrollClass =

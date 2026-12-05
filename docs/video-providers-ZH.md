@@ -1,8 +1,8 @@
-# 影片與影像供應商
+# 影片、影像、對話與配音供應商（`v2.1.0`）
 
 > **語言：** [English](./video-providers.md) · [中文](./video-providers-ZH.md)
 
-設定存於 userData／`IDM_DATA_DIR` 下的 `settings.json`。型別：`src/types/settings.ts`；preset：`src/domain/openaiCompatible.ts`。
+設定存於 userData／`IDM_DATA_DIR` 下的 `settings.json`。型別：`src/types/settings.ts`；預設目錄：`src/domain/openaiCompatible.ts`；雲端影像適配器：`src/infrastructure/ai/cloudImageAdapters.ts`；雲端異步影片適配器：`src/infrastructure/ai/video/CloudAsyncVideoProvider.ts`；配音引擎：`src/infrastructure/audio/TtsProvider.ts`。
 
 ## 影片模式（`videoMode`）
 
@@ -12,14 +12,26 @@
 | `http` | 一律使用設定的影片 HTTP 供應商 |
 | `stub` | 僅色塊／佔位（無模型） |
 
-## 影片供應商（`videoProvider`）
+## 影片供應商（`videoProvider` — 14 款預設 + `same-as-llm`／`stub`）
 
 | 值 | 行為 |
 |----|------|
 | `same-as-llm` | 在能力允許時繼承 chat base URL／key |
-| `stub` | 佔位 |
-| `grok-gateway`／`custom`／具 `caps.video` 的 LLM preset | 支援處走 OpenAI 風格 `/v1/videos` |
-| **`seedance`** | 字節／火山方舟 **Seedance** |
+| `stub` | 色塊佔位 |
+| `grok-gateway` | Grok 本機閘道 `/v1/videos` |
+| `seedance` | 字節／火山方舟／BytePlus **Seedance**（`seedance-2-0`、`doubao-seedance-1-0-pro` 等） |
+| `openai-sora` | OpenAI **Sora 2**（`sora-2`、`sora-2-pro`） |
+| `google-veo` | Google Gemini **Veo 3.1**（`veo-3.1-generate-preview`） |
+| `kling` | **Kling 可靈官方**（`kling-v2-master`） |
+| `runway` | **Runway Gen-4**（`gen4_turbo`） |
+| `luma` | **Luma Dream Machine Ray 2**（`ray-2`） |
+| `minimax-video` | **MiniMax 海螺 Hailuo**（`MiniMax-Hailuo-02`） |
+| `wan-video` | 阿里百煉 **萬相 Wan 2.6**（`wan2.6-i2v`） |
+| `zhipu-video` | 智譜 **CogVideoX**（`cogvideox-2`） |
+| `siliconflow-video` | **SiliconFlow 硅基流動**（`Wan-AI/Wan2.2-I2V-A14B`） |
+| `fal-video` | **fal.ai 多模型影片中樞**（Veo／Kling／Wan／Hunyuan／PixVerse／Pika） |
+| `comfyui-video` | 本機 **ComfyUI** 影片工作流 |
+| `custom` | 任意 OpenAI 風格 `/v1/videos` 異步 HTTP 端點 |
 
 ### Grok CLI OpenAI Videos
 
@@ -43,26 +55,47 @@
 
 Grok 與 Seedance 1.0 仍只吃 **一張** 首幀（`refImagePath`），Seedance 另可選 `lastFramePath`。它們**不能**一次吞白模影片加多張身份靜圖。`spatial:*` 掛上 **PNG**，讓 MediaGen 在**分鏡靜圖**鎖定走位；出片再用該靜圖（或着裝身份靜圖）做首幀。若改用白模當首幀，臉部鎖定會變弱。見 [blender-ZH.md](./blender-ZH.md)。
 
-## 影像供應商（`imageProvider`）
+## 影像供應商（`imageProvider` — 15 款預設 + `same-as-llm`）
 
 | 值 | 行為 |
 |----|------|
 | `same-as-llm` | 能力允許時用 chat 端點 |
-| 具 `caps.image` 的 LLM preset | 如 Grok gateway images |
-| **`seedream`** | 方舟 Seedream（可與 Seedance 共用 key） |
+| `grok-gateway` | Grok 本機閘道 `/v1/images/generations` 與 `/edits` |
+| `openai-image` | OpenAI **GPT Image**（`gpt-image-1.5`、`gpt-image-1`） |
+| `google-imagen` | Google **Imagen / Nano Banana** |
+| `seedream` | BytePlus／火山方舟 **Seedream**（`seedream-5-0`、`doubao-seedream-4-0`） |
+| `fal-flux` | **fal.ai FLUX**（`fal-ai/flux-pro/v1.1-ultra`） |
+| `bfl-flux` | **Black Forest Labs 官方**（`flux-pro-1.1-ultra`、`flux-kontext-max`） |
+| `recraft` | **Recraft V3**（`recraftv3`） |
+| `ideogram` | **Ideogram V3**（`V_3`） |
+| `stability` | **Stability AI Ultra**（SD 3.5／Ultra） |
+| `siliconflow-image` | **SiliconFlow 硅基流動**（`Kwai-Kolors/Kolors`、`Qwen/Qwen-Image`） |
+| `zhipu-image` | 智譜 **CogView-4** |
+| `wanx-image` | 阿里百煉 **萬相／Qwen-Image** |
+| `xai-image` | **xAI Grok Aurora**（`grok-2-image-1212`） |
+| `comfyui` | 本機 **ComfyUI** 出圖工作流 |
+| `sd-webui` | 本機 **Stable Diffusion WebUI**（AUTOMATIC1111／Forge `/sdapi/v1/txt2img`） |
 
-預設 Seedream 模型例：`doubao-seedream-4-0`。
+## LLM 對話預設（`llmProvider` — 24 款）
 
-## LLM 對話 preset（`llmProvider`）
+| 分類 | 預設代號 |
+|------|----------|
+| **推薦首選** | `grok-gateway`（**預設** · `http://127.0.0.1:3847/v1`）、`openai`、`openrouter`、`anthropic`、`google-openai` |
+| **國際與極速推理雲** | `xai`、`groq`、`together`、`fireworks`、`cerebras`、`sambanova`、`mistral`、`perplexity`、`nvidia-nim`、`github-models` |
+| **亞洲與中英劇本旗艦** | `deepseek`、`kimi`（Moonshot）、`qwen`（通義千問）、`zhipu`（智譜 GLM）、`doubao`（火山豆包）、`stepfun`（階躍星辰）、`minimax`、`siliconflow` |
+| **本機與自訂端點** | `ollama`、`lmstudio`、`vllm`（vLLM／SGLang）、`custom`（任意 OpenAI-compatible URL） |
 
-| Preset | 說明 |
-|--------|------|
-| `grok-gateway` | **預設** · `http://127.0.0.1:3847/v1` |
-| `openai` | api.openai.com |
-| `kimi` | Moonshot · 對話／劇本 |
-| `xai` · `openrouter` · `groq` · `deepseek` · `mistral` · `together` · `google-openai` | 雲端 OpenAI-compatible |
-| `ollama` · `lmstudio` | 本機（key 可選） |
-| `custom` | 任意 base URL |
+## 角色專屬聲線庫與 TTS 供應商（`v2.1.0`）
+
+可為每位角色獨立綁定（`profileJson.voiceConfig`）或在設定頁配置全域預設，支援 `media:previewTts` 即時試聽及匯出成片自動混音：
+
+| 引擎 | 說明 |
+|------|------|
+| `system` | 免金鑰本機系統語音（macOS `say`、Windows SAPI、Linux `espeak-ng`） |
+| `openai` | OpenAI `/v1/audio/speech`（`gpt-4o-mini-tts`、`tts-1-hd`） |
+| `elevenlabs` | ElevenLabs `eleven_multilingual_v2` 高表現力角色配音 |
+| `fish-audio` | Fish Audio `/v1/tts`（`speech-1.6`） |
+| `minimax` | MiniMax T2A v2（`speech-02-hd`） |
 
 ## 設定旋鈕
 

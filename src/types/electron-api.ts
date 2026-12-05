@@ -185,6 +185,26 @@ export interface ElectronApi {
       props: unknown[]
       actions?: unknown[]
     }>
+    directorCopilot: (payload: {
+      mode: 'breakdown' | 'revise'
+      storyId?: string
+      scriptText?: string
+      instruction?: string
+      locale?: string
+      targetBeats?: number
+      aspectRatio?: string
+    }) => Promise<
+      | {
+          mode: 'breakdown'
+          plan: import('../domain/directorCopilot').CopilotBreakdownPlan
+          degraded?: boolean
+        }
+      | {
+          mode: 'revise'
+          summary: string
+          patches: import('../domain/directorCopilot').CopilotRevisionPatch[]
+        }
+    >
   }
   chapters: {
     list: (storyId: string) => Promise<unknown>
@@ -1402,6 +1422,35 @@ export interface ElectronApi {
       storyId: string,
       entryId: string
     ) => Promise<{ ok: boolean; stillPath: string }>
+    listTakes: (
+      storyId: string,
+      entryId: string
+    ) => Promise<{
+      entryId: string
+      activePath: string | null
+      takes: import('../domain/clipTakes').ClipTake[]
+    }>
+    selectTake: (
+      storyId: string,
+      entryId: string,
+      takeId: string
+    ) => Promise<{
+      ok: boolean
+      entryId: string
+      activePath: string | null
+      takes: import('../domain/clipTakes').ClipTake[]
+    }>
+    deleteTake: (
+      storyId: string,
+      entryId: string,
+      takeId: string
+    ) => Promise<{
+      ok: boolean
+      entryId: string
+      removedPath: string | null
+      activePath: string | null
+      takes: import('../domain/clipTakes').ClipTake[]
+    }>
   }
   generation: {
     run: (
@@ -1672,6 +1721,11 @@ export interface ElectronApi {
       options?: Partial<{
         exportProfile: 'balanced' | 'fast'
         burnSubtitles: boolean
+        subtitleStyle: 'classic' | 'viral-9-16' | 'comic' | 'minimal'
+        aspectOverride: 'keep' | '9:16' | '16:9'
+        colorLut: import('../domain/colorGrading').ColorLutId
+        filmGrain: import('../domain/colorGrading').FilmGrainLevel
+        bakeShotSfx: boolean
         includeSilentAudio: boolean
         bgmVolume: number
         dialogueVolume: number
@@ -1749,6 +1803,14 @@ export interface ElectronApi {
       warnings: string[]
       canExport: boolean
     }>
+    previewTts: (payload: {
+      text: string
+      provider?: string
+      voiceId?: string
+      model?: string
+      speed?: number
+      emotion?: string
+    }) => Promise<{ filePath: string; provider: string }>
   }
   project: {
     exportBackup: (storyId: string) => Promise<{ filePath: string } | null>

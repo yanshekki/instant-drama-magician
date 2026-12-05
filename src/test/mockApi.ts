@@ -32,7 +32,19 @@ export function createMockApi(
       linkAction: vi.fn().mockResolvedValue({}),
       unlinkAction: vi.fn().mockResolvedValue({}),
       listCast: vi.fn().mockResolvedValue([]),
-      setCharacterCostume: vi.fn().mockResolvedValue({})
+      setCharacterCostume: vi.fn().mockResolvedValue({}),
+      directorCopilot: vi.fn().mockResolvedValue({
+        mode: 'breakdown',
+        plan: {
+          title: 'Demo Episode',
+          styleNote: 'Cinematic',
+          characters: [],
+          scenes: [],
+          props: [],
+          beats: []
+        },
+        degraded: false
+      })
     },
     chapters: {
       list: vi.fn().mockResolvedValue([]),
@@ -211,7 +223,25 @@ export function createMockApi(
       setMedia: vi.fn().mockResolvedValue({}),
       clearEntryStill: vi.fn().mockResolvedValue({}),
       getAdvancedPrep: vi.fn().mockResolvedValue({}),
-      setCastPrep: vi.fn().mockResolvedValue({})
+      setCastPrep: vi.fn().mockResolvedValue({}),
+      listTakes: vi.fn().mockResolvedValue({
+        entryId: 't1',
+        activePath: null,
+        takes: []
+      }),
+      selectTake: vi.fn().mockResolvedValue({
+        ok: true,
+        entryId: 't1',
+        activePath: '/tmp/t1.mp4',
+        takes: []
+      }),
+      deleteTake: vi.fn().mockResolvedValue({
+        ok: true,
+        entryId: 't1',
+        removedPath: '/tmp/t1.mp4',
+        activePath: null,
+        takes: []
+      })
     },
     desktopNotify: {
       show: vi.fn().mockResolvedValue({ ok: false, reason: 'unsupported' })
@@ -267,7 +297,10 @@ export function createMockApi(
       importClip: vi.fn().mockResolvedValue({}),
       openClip: vi.fn().mockResolvedValue({}),
       deleteExport: vi.fn().mockResolvedValue({}),
-      discardSheetDraft: vi.fn().mockResolvedValue({})
+      discardSheetDraft: vi.fn().mockResolvedValue({}),
+      previewTts: vi
+        .fn()
+        .mockResolvedValue({ filePath: '/tmp/tts.wav', provider: 'system-local' })
     },
     activity: {
       recent: vi.fn().mockResolvedValue([]),

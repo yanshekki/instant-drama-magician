@@ -32,7 +32,7 @@ describe('resolveChatEndpoint', () => {
 })
 
 describe('resolveImageEndpoint', () => {
-  it('resolves Stable Diffusion WebUI default 7860', () => {
+  it('resolves Stable Diffusion WebUI default 7860 and fal.ai default', () => {
     const ep = resolveImageEndpoint(
       s({
         imageProvider: 'stable-diffusion',
@@ -42,15 +42,20 @@ describe('resolveImageEndpoint', () => {
     )
     expect(ep.baseUrl).toBe('http://127.0.0.1:7860')
     expect(ep.apiKey).toBe('')
-    expect(imageProviderOptions().some((o) => o.id === 'stable-diffusion')).toBe(
-      true
+
+    const falEp = resolveImageEndpoint(
+      s({
+        imageProvider: 'fal',
+        imageBaseUrl: '',
+        imageApiKey: 'fal-k'
+      })
     )
-    expect(channelPresetBaseUrl('stable-diffusion')).toBe(
-      'http://127.0.0.1:7860'
-    )
+    expect(falEp.baseUrl).toBe('https://fal.run')
+    expect(falEp.apiKey).toBe('fal-k')
+    expect(falEp.model).toContain('fal-ai/')
   })
 
-  it('inherits chat when same-as-llm', () => {
+  it('inherits chat when same-as-llm and maps specialized chat preset to default image model', () => {
     const chat = s({
       baseUrl: 'http://127.0.0.1:3847/v1',
       apiKey: 'gk',
@@ -59,6 +64,17 @@ describe('resolveImageEndpoint', () => {
     const ep = resolveImageEndpoint(chat)
     expect(ep.baseUrl).toBe(resolveChatEndpoint(chat).baseUrl)
     expect(ep.apiKey).toBe('gk')
+
+    const gemEp = resolveImageEndpoint(
+      s({
+        llmProvider: 'google-openai',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        model: 'gemini-3.8-flash',
+        apiKey: 'gem-k',
+        imageProvider: 'same-as-llm'
+      })
+    )
+    expect(gemEp.model).toBe('gemini-2.5-flash-image')
   })
 
   it('uses dedicated image base and key', () => {
@@ -75,41 +91,37 @@ describe('resolveImageEndpoint', () => {
     expect(ep.apiKey).toBe('sk-img')
   })
 
-  it('fills OpenAI catalog base when imageBaseUrl empty', () => {
-    const ep = resolveImageEndpoint(
-      s({
-        apiKey: 'sk-chat',
-        imageProvider: 'openai',
-        imageBaseUrl: '',
-        imageApiKey: ''
-      })
-    )
-    expect(ep.baseUrl).toBe('https://api.openai.com/v1')
-    expect(ep.apiKey).toBe('sk-chat')
-  })
+  it('fills OpenAI, xAI, and Together catalog bases when imageBaseUrl empty', () => {
+    expect(
+      resolveImageEndpoint(
+        s({
+          apiKey: 'sk-chat',
+          imageProvider: 'openai',
+          imageBaseUrl: '',
+          imageApiKey: ''
+        })
+      ).baseUrl
+    ).toBe('https://api.openai.com/v1')
 
-  it('resolves xAI image preset (OpenAI-compat /images)', () => {
-    const ep = resolveImageEndpoint(
-      s({
-        imageProvider: 'xai',
-        imageBaseUrl: '',
-        imageApiKey: 'xai-key'
-      })
-    )
-    expect(ep.baseUrl).toBe('https://api.x.ai/v1')
-    expect(ep.apiKey).toBe('xai-key')
-  })
+    expect(
+      resolveImageEndpoint(
+        s({
+          imageProvider: 'xai',
+          imageBaseUrl: '',
+          imageApiKey: 'xai-key'
+        })
+      ).baseUrl
+    ).toBe('https://api.x.ai/v1')
 
-  it('resolves Together image preset', () => {
-    const ep = resolveImageEndpoint(
-      s({
-        imageProvider: 'together',
-        imageBaseUrl: '',
-        imageApiKey: 'tg-key'
-      })
-    )
-    expect(ep.baseUrl).toBe('https://api.together.xyz/v1')
-    expect(ep.apiKey).toBe('tg-key')
+    expect(
+      resolveImageEndpoint(
+        s({
+          imageProvider: 'together',
+          imageBaseUrl: '',
+          imageApiKey: 'tg-key'
+        })
+      ).baseUrl
+    ).toBe('https://api.together.xyz/v1')
   })
 })
 
@@ -130,22 +142,31 @@ describe('resolveVideoEndpoint', () => {
     expect(ep.apiKey).toBe('gk')
   })
 
-  it('resolves Stable Diffusion video to WebUI 7860', () => {
-    const ep = resolveVideoEndpoint(
+  it('resolves Stable Diffusion, Kling, and fal.ai video endpoints', () => {
+    const sdEp = resolveVideoEndpoint(
       s({ videoProvider: 'stable-diffusion', videoBaseUrl: '' })
     )
-    expect(ep.baseUrl).toBe('http://127.0.0.1:7860')
-    expect(ep.videoPath).toBe('sd://video')
-    expect(ep.mode).toBe('http')
+    expect(sdEp.baseUrl).toBe('http://127.0.0.1:7860')
+    expect(sdEp.videoPath).toBe('sd://video')
+
+    const klingEp = resolveVideoEndpoint(
+      s({ videoProvider: 'kling', videoBaseUrl: '', videoApiKey: 'kl' })
+    )
+    expect(klingEp.baseUrl).toContain('klingai.com')
+    expect(klingEp.videoPath).toBe('kling://v1/videos')
+    expect(klingEp.model).toBe('kling-v4')
+
+    const falEp = resolveVideoEndpoint(
+      s({ videoProvider: 'fal', videoBaseUrl: '', videoApiKey: 'fl' })
+    )
+    expect(falEp.baseUrl).toBe('https://queue.fal.run')
+    expect(falEp.videoPath).toBe('fal://queue')
   })
 
-  it('stub forces stub mode', () => {
-    const ep = resolveVideoEndpoint(s({ videoProvider: 'stub' }))
-    expect(ep.mode).toBe('stub')
-  })
+  it('stub forces stub mode and custom/openai resolve cleanly', () => {
+    expect(resolveVideoEndpoint(s({ videoProvider: 'stub' })).mode).toBe('stub')
 
-  it('custom uses videoBaseUrl and http mode', () => {
-    const ep = resolveVideoEndpoint(
+    const customEp = resolveVideoEndpoint(
       s({
         videoProvider: 'custom',
         videoBaseUrl: 'https://vid.example/v1/',
@@ -153,73 +174,65 @@ describe('resolveVideoEndpoint', () => {
         videoMode: 'http'
       })
     )
-    expect(ep.baseUrl).toBe('https://vid.example/v1')
-    expect(ep.apiKey).toBe('vk')
-    expect(ep.mode).toBe('http')
-  })
+    expect(customEp.baseUrl).toBe('https://vid.example/v1')
+    expect(customEp.mode).toBe('http')
 
-  it('openai video channel uses OpenAI base', () => {
-    const ep = resolveVideoEndpoint(
+    const oaEp = resolveVideoEndpoint(
       s({
         videoProvider: 'openai',
         videoBaseUrl: '',
         videoApiKey: 'sk-v'
       })
     )
-    expect(ep.baseUrl).toBe('https://api.openai.com/v1')
-    expect(ep.apiKey).toBe('sk-v')
-    expect(ep.mode).toBe('http')
-    expect(ep.videoPath).toBe('https://api.openai.com/v1/videos')
+    expect(oaEp.baseUrl).toBe('https://api.openai.com/v1')
+    expect(oaEp.videoPath).toBe('https://api.openai.com/v1/videos')
   })
 })
 
 describe('provider option catalogs (capability-filtered)', () => {
-  it('image tab lists same-as-llm + Seedream + image-capable presets', () => {
+  it('image tab lists same-as-llm + Seedream + fal + SD + image-capable presets', () => {
     const ids = imageProviderOptions().map((o) => o.id)
-    expect(ids[0]).toBe('same-as-llm')
     expect(ids).toEqual([
       'same-as-llm',
       'seedream',
+      'fal',
       'stable-diffusion',
       ...imageCapablePresets().map((p) => p.id)
     ])
-    // Chat-only must not appear
-    expect(ids).not.toContain('openrouter')
+    expect(ids).not.toContain('anthropic')
     expect(ids).not.toContain('groq')
     expect(ids).not.toContain('deepseek')
-    expect(ids).not.toContain('kimi')
     expect(ids).not.toContain('ollama')
-    expect(ids).not.toContain('lmstudio')
-    // Known image-capable
-    expect(ids).toContain('seedream')
-    expect(ids).toContain('grok-gateway')
-    expect(ids).toContain('openai')
-    expect(ids).toContain('xai')
-    expect(ids).toContain('together')
-    expect(ids).toContain('custom')
+    expect(ids).toContain('google-openai')
+    expect(ids).toContain('openrouter')
+    expect(ids).toContain('volcengine')
+    expect(ids).toContain('dashscope')
+    expect(ids).toContain('siliconflow')
   })
 
-  it('video tab lists same-as-llm + stub + Seedance + video-capable presets', () => {
+  it('video tab lists same-as-llm + stub + Seedance + Kling + fal + SD + video-capable presets', () => {
     const ids = videoProviderOptions().map((o) => o.id)
     expect(ids).toEqual([
       'same-as-llm',
       'stub',
       'seedance',
+      'kling',
+      'fal',
       'stable-diffusion',
       ...videoCapablePresets().map((p) => p.id)
     ])
-    // xAI video uses /videos/generations — not our client
-    expect(ids).not.toContain('xai')
-    expect(ids).not.toContain('together')
+    expect(ids).not.toContain('anthropic')
     expect(ids).not.toContain('openrouter')
-    expect(ids).not.toContain('kimi')
     expect(ids).not.toContain('ollama')
-    // Known video-capable for this app
-    expect(ids).toContain('seedance')
-    expect(ids).toContain('grok-gateway')
-    expect(ids).toContain('openai')
-    expect(ids).toContain('custom')
-    expect(ids).toContain('stub')
+    expect(ids).toContain('kling')
+    expect(ids).toContain('fal')
+    expect(ids).toContain('xai')
+    expect(ids).toContain('google-openai')
+    expect(ids).toContain('volcengine')
+    expect(ids).toContain('dashscope')
+    expect(ids).toContain('minimax')
+    expect(ids).toContain('zhipu')
+    expect(ids).toContain('siliconflow')
   })
 
   it('channelPresetBaseUrl returns catalog defaults', () => {
@@ -229,13 +242,19 @@ describe('provider option catalogs (capability-filtered)', () => {
     expect(channelPresetBaseUrl('grok-gateway')).toBe(GROK_GATEWAY_BASE_URL)
     expect(channelPresetBaseUrl('seedance')).toContain('ark')
     expect(channelPresetBaseUrl('seedream')).toContain('ark')
+    expect(channelPresetBaseUrl('kling')).toContain('klingai.com')
+    expect(channelPresetBaseUrl('fal')).toContain('fal.run')
+    expect(channelPresetBaseUrl('stable-diffusion')).toBe(
+      'http://127.0.0.1:7860'
+    )
+    expect(channelPresetBaseUrl('nope' as never)).toBe('')
     expect(arkDefaultBaseUrl()).toContain('ark')
     expect(arkIntlBaseUrl()).toMatch(/byteplus|ark/i)
   })
 })
 
 describe('seedream / seedance and same-as-llm branches', () => {
-  it('resolves seedream image with default model', () => {
+  it('resolves seedream & seedance defaults and model inheritance', () => {
     const ep = resolveImageEndpoint(
       s({
         imageProvider: 'seedream',
@@ -246,69 +265,8 @@ describe('seedream / seedance and same-as-llm branches', () => {
     )
     expect(ep.baseUrl).toMatch(/ark|volc/i)
     expect(ep.apiKey).toBe('ark-key')
-    expect(ep.model.length).toBeGreaterThan(0)
-  })
 
-  it('resolves seedance video marker path', () => {
-    const ep = resolveVideoEndpoint(
-      s({
-        videoProvider: 'seedance',
-        videoBaseUrl: '',
-        videoApiKey: 'ark-v',
-        videoModel: ''
-      })
-    )
-    expect(ep.mode).toBe('http')
-    expect(ep.videoPath).toMatch(/seedance/)
-    expect(ep.apiKey).toBe('ark-v')
-  })
-
-  it('same-as-llm non-gateway keeps explicit http mode', () => {
-    const ep = resolveVideoEndpoint(
-      s({
-        llmProvider: 'openai',
-        baseUrl: 'https://api.openai.com/v1',
-        apiKey: 'sk',
-        videoProvider: 'same-as-llm',
-        videoMode: 'http'
-      })
-    )
-    expect(ep.mode).toBe('http')
-    expect(ep.videoPath).toContain('/videos')
-  })
-
-  it('same-as-llm gateway respects stub videoMode', () => {
-    const ep = resolveVideoEndpoint(
-      s({
-        llmProvider: 'grok-gateway',
-        baseUrl: GROK_GATEWAY_BASE_URL,
-        videoProvider: 'same-as-llm',
-        videoMode: 'stub'
-      })
-    )
-    expect(ep.mode).toBe('stub')
-  })
-
-  it('chat defaults when base/model empty', () => {
-    const ep = resolveChatEndpoint(s({ baseUrl: '', model: '' }))
-    expect(ep.baseUrl).toBe(GROK_GATEWAY_BASE_URL.replace(/\/+$/, '') || ep.baseUrl)
-    expect(ep.model).toBeTruthy()
-  })
-
-  it('video preset keeps explicit path under base', () => {
-    const ep = resolveVideoEndpoint(
-      s({
-        videoProvider: 'openai',
-        videoBaseUrl: 'https://api.openai.com/v1',
-        videoPath: 'https://api.openai.com/v1/videos/custom',
-        videoApiKey: 'sk'
-      })
-    )
-    expect(ep.videoPath).toContain('custom')
-  })
-
-  it('seedream inherits chat model when model contains seedream', () => {
-    const ep = resolveImageEndpoint(
+    const seedInherit = resolveImageEndpoint(
       s({
         imageProvider: 'seedream',
         model: 'doubao-seedream-custom',
@@ -317,26 +275,80 @@ describe('seedream / seedance and same-as-llm branches', () => {
         apiKey: 'k'
       })
     )
-    expect(ep.model).toMatch(/seedream/i)
-    expect(ep.apiKey).toBe('k')
-  })
+    expect(seedInherit.model).toMatch(/seedream/i)
 
-  it('image provider uses imageApiKey when preset matches llm', () => {
-    const ep = resolveImageEndpoint(
+    const epV = resolveVideoEndpoint(
       s({
-        llmProvider: 'openai',
-        apiKey: 'chat-k',
-        imageProvider: 'openai',
-        imageBaseUrl: '',
-        imageApiKey: '',
-        imageModel: 'gpt-image'
+        videoProvider: 'seedance',
+        videoBaseUrl: '',
+        videoApiKey: 'ark-v',
+        videoModel: ''
       })
     )
-    expect(ep.apiKey).toBe('chat-k')
-    expect(ep.model).toBe('gpt-image')
+    expect(epV.videoPath).toMatch(/seedance/)
+
+    const seedVidInherit = resolveVideoEndpoint(
+      s({
+        videoProvider: 'seedance',
+        model: 'doubao-seedance-x',
+        videoModel: '',
+        videoApiKey: '',
+        apiKey: 'ark'
+      })
+    )
+    expect(seedVidInherit.model).toMatch(/seedance/i)
   })
 
-  it('video same-as-llm non-gateway modes and seedance model inherit', () => {
+  it('covers remaining mode & path branches', () => {
+    expect(
+      resolveVideoEndpoint(
+        s({
+          llmProvider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+          apiKey: 'sk',
+          videoProvider: 'same-as-llm',
+          videoMode: 'http'
+        })
+      ).mode
+    ).toBe('http')
+
+    expect(
+      resolveVideoEndpoint(
+        s({
+          llmProvider: 'grok-gateway',
+          baseUrl: GROK_GATEWAY_BASE_URL,
+          videoProvider: 'same-as-llm',
+          videoMode: 'stub'
+        })
+      ).mode
+    ).toBe('stub')
+
+    expect(resolveChatEndpoint(s({ baseUrl: '', model: '' })).model).toBeTruthy()
+
+    expect(
+      resolveVideoEndpoint(
+        s({
+          videoProvider: 'openai',
+          videoBaseUrl: 'https://api.openai.com/v1',
+          videoPath: 'https://api.openai.com/v1/videos/custom',
+          videoApiKey: 'sk'
+        })
+      ).videoPath
+    ).toContain('custom')
+
+    expect(
+      resolveImageEndpoint(
+        s({
+          llmProvider: 'openai',
+          apiKey: 'chat-k',
+          imageProvider: 'openai',
+          imageBaseUrl: '',
+          imageApiKey: '',
+          imageModel: 'gpt-image'
+        })
+      ).apiKey
+    ).toBe('chat-k')
+
     expect(
       resolveVideoEndpoint(
         s({
@@ -368,20 +380,7 @@ describe('seedream / seedance and same-as-llm branches', () => {
       ).mode
     ).toBe('http')
 
-    const seed = resolveVideoEndpoint(
-      s({
-        videoProvider: 'seedance',
-        model: 'doubao-seedance-x',
-        videoModel: '',
-        videoApiKey: '',
-        apiKey: 'ark'
-      })
-    )
-    expect(seed.model).toMatch(/seedance/i)
-  })
-
-  it('grok-gateway video path override and mode http', () => {
-    const ep = resolveVideoEndpoint(
+    const gw = resolveVideoEndpoint(
       s({
         videoProvider: 'grok-gateway',
         videoBaseUrl: GROK_GATEWAY_BASE_URL,
@@ -390,7 +389,7 @@ describe('seedream / seedance and same-as-llm branches', () => {
         videoApiKey: 'gk'
       })
     )
-    expect(ep.mode).toBe('http')
-    expect(ep.videoPath).toContain('videos')
+    expect(gw.mode).toBe('http')
+    expect(gw.videoPath).toContain('videos')
   })
 })

@@ -1,4 +1,4 @@
-# Commercial distribution path · v1.0.0
+# Commercial distribution path · v2.1.0
 
 > **Language:** [English](./commercial.md) · [中文](./commercial-ZH.md)
 
@@ -25,10 +25,10 @@ Ship path for **commercial distribution** (GitHub Releases + auto-update + suppo
 ### Ship a release
 
 ```bash
-# 1. bump package.json version (currently 1.0.0)
+# 1. bump package.json version (currently 2.1.0)
 # 2. commit + tag
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.1.0
+git push origin v2.1.0
 # 3. Release workflow uploads linux/win/mac assets
 ```
 

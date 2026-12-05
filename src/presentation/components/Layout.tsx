@@ -26,6 +26,9 @@ import { useMenuActions } from '../hooks/useMenuActions'
 import { AiJobHud } from './AiJobHud'
 import { MediaGenHost } from './MediaGenHost'
 import { AiDraftModal } from './AiDraftModal'
+import { CommandPalette } from './CommandPalette'
+import { DirectorCopilotDrawer } from './DirectorCopilotDrawer'
+import appIcon from '../../assets/app-icon.svg'
 import yskLogo from '../../assets/ysk-logo.svg'
 import {
   CREATOR_LINKTREE,
@@ -39,18 +42,59 @@ type NavItem =
   | { kind: 'link'; to: string; key: string; end?: boolean }
   | { kind: 'timeline' }
 
-const navItems: NavItem[] = [
-  { kind: 'link', to: '/', key: 'stories', end: true },
-  { kind: 'link', to: '/characters', key: 'characters' },
-  { kind: 'link', to: '/costumes', key: 'costumes' },
-  { kind: 'link', to: '/scenes', key: 'scenes' },
-  { kind: 'link', to: '/props', key: 'props' },
-  { kind: 'link', to: '/actions', key: 'actions' },
-  { kind: 'link', to: '/comics', key: 'comics' },
-  { kind: 'link', to: '/key-art', key: 'keyArt' },
-  { kind: 'timeline' },
-  { kind: 'link', to: '/audit', key: 'audit' },
-  { kind: 'link', to: '/settings', key: 'settings' }
+const NAV_ICON_PATHS: Record<string, string> = {
+  stories:
+    'M4 4.5A1.5 1.5 0 0 1 5.5 3h9A1.5 1.5 0 0 1 16 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 15.5v-11ZM7 7h6M7 10h6M7 13h4',
+  characters:
+    'M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 6.75a5.5 5.5 0 0 1 11 0',
+  costumes:
+    'M7 4.5 10 6l3-1.5 3.5 2.5-1.5 3-2-1v6.5H7V9l-2 1-1.5-3L7 4.5Z',
+  scenes:
+    'M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Zm0 7 4-3.5 3.5 3 2.5-2 4 3',
+  props:
+    'M10 3 16.5 6.5v7L10 17l-6.5-3.5v-7L10 3Zm0 7v7m0-7L3.5 6.5m6.5 3.5 6.5-3.5',
+  actions:
+    'M11.5 3.5 5.5 11h4l-1 5.5 6-7.5h-4l1-5.5Z',
+  comics:
+    'M3.5 4.5h13v11h-13v-11Zm6.5 0v11M3.5 10h13',
+  keyArt:
+    'M10 3.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L10 13.2l-3.8 2.1.7-4.3-3.1-3 4.3-.6L10 3.5Z',
+  audit:
+    'M4 5.5h12M4 10h12M4 14.5h8',
+  settings:
+    'M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM10 3.5v1.8m0 9.4v1.8m6.5-6.5h-1.8M5.3 10H3.5m11.1-4.6-1.3 1.3M6.7 13.3l-1.3 1.3m9.2 0-1.3-1.3M6.7 6.7 5.4 5.4'
+}
+
+const navGroups: Array<{ groupKey: string; items: NavItem[] }> = [
+  {
+    groupKey: 'studio',
+    items: [{ kind: 'link', to: '/', key: 'stories', end: true }]
+  },
+  {
+    groupKey: 'bible',
+    items: [
+      { kind: 'link', to: '/characters', key: 'characters' },
+      { kind: 'link', to: '/costumes', key: 'costumes' },
+      { kind: 'link', to: '/scenes', key: 'scenes' },
+      { kind: 'link', to: '/props', key: 'props' },
+      { kind: 'link', to: '/actions', key: 'actions' }
+    ]
+  },
+  {
+    groupKey: 'production',
+    items: [
+      { kind: 'timeline' },
+      { kind: 'link', to: '/comics', key: 'comics' },
+      { kind: 'link', to: '/key-art', key: 'keyArt' }
+    ]
+  },
+  {
+    groupKey: 'system',
+    items: [
+      { kind: 'link', to: '/audit', key: 'audit' },
+      { kind: 'link', to: '/settings', key: 'settings' }
+    ]
+  }
 ]
 
 function ChannelLine({
@@ -67,12 +111,21 @@ function ChannelLine({
   offlineLabel: string
 }): JSX.Element {
   return (
-    <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[10px]">
+    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10px]">
+      <span
+        className={[
+          'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+          available
+            ? 'bg-mint-400 shadow-[0_0_6px_rgba(0,254,217,0.75)]'
+            : 'bg-amber-400'
+        ].join(' ')}
+        aria-hidden
+      />
       <span className="text-ink-400">{label}:</span>
       <span
         className={
           available
-            ? 'font-medium text-emerald-200'
+            ? 'font-medium text-mint-200'
             : 'font-medium text-amber-200'
         }
       >
@@ -89,7 +142,7 @@ function ChannelLine({
 
 export function Layout(): JSX.Element {
   const { t, i18n } = useTranslation()
-  const { aiStatus } = useApp()
+  const { aiStatus, stories, activeStoryId, setActiveStoryId } = useApp()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -97,6 +150,10 @@ export function Layout(): JSX.Element {
   const [appVersion, setAppVersion] = useState<string | null>(null)
   /** Mobile nav drawer (< md). Desktop sidebar always visible. */
   const [navOpen, setNavOpen] = useState(false)
+  /** Desktop collapsible icon-rail mode so canvas/timeline gets max width. */
+  const [railCollapsed, setRailCollapsed] = useState(false)
+  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false)
+  const [globalCopilotOpen, setGlobalCopilotOpen] = useState(false)
   const [updateBanner, setUpdateBanner] = useState<{
     latest: string
     current: string
@@ -110,6 +167,23 @@ export function Layout(): JSX.Element {
   useEffect(() => {
     setNavOpen(false)
   }, [location.pathname])
+
+  // Global ⌘K / Ctrl+K Command Palette & ⌘J / Ctrl+J AI Director Copilot
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (!(e.metaKey || e.ctrlKey)) return
+      const k = e.key.toLowerCase()
+      if (k === 'k') {
+        e.preventDefault()
+        setCmdPaletteOpen((v) => !v)
+      } else if (k === 'j') {
+        e.preventDefault()
+        setGlobalCopilotOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   // Native File / View / Help menu → navigate & app actions
   useMenuActions()
@@ -253,27 +327,42 @@ export function Layout(): JSX.Element {
 
   const sidebarBody = (
     <>
-      {/* Top-left: YSK logo + product name */}
-      <div className="border-b border-ink-800 px-4 py-4">
-        <div className="flex items-start gap-2.5">
+      {/* Top-left: App icon + product name + desktop rail collapse */}
+      <div
+        className={[
+          'border-b border-ink-800/85',
+          railCollapsed ? 'px-3.5 py-3.5 md:px-2 md:py-3' : 'px-3.5 py-3.5'
+        ].join(' ')}
+      >
+        <div
+          className={[
+            'flex items-start gap-2.5',
+            railCollapsed ? 'md:flex-col md:items-center md:gap-2' : ''
+          ].join(' ')}
+        >
           <button
             type="button"
             onClick={openYsk}
-            className="mt-0.5 shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+            className="mt-0.5 shrink-0 rounded-xl transition hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-400/50 md:mt-0"
             title="YSK Limited"
             aria-label="YSK Limited"
           >
             <img
-              src={yskLogo}
-              alt="YSK Limited"
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain"
+              src={appIcon}
+              alt="InstantDrama Magician"
+              width={38}
+              height={38}
+              className="h-9 w-9 rounded-xl object-contain shadow-theme-sm"
               draggable={false}
             />
           </button>
-          <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold tracking-tight text-brand-300">
+          <div
+            className={[
+              'min-w-0 flex-1',
+              railCollapsed ? 'md:hidden' : ''
+            ].join(' ')}
+          >
+            <div className="ysk-gradient-text text-base font-extrabold tracking-tight">
               {t('app.name')}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-ink-400">
@@ -286,16 +375,64 @@ export function Layout(): JSX.Element {
                 </p>
               ) : null}
               {isWebRuntime() ? (
-                <span className="rounded-full bg-violet-950/80 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-violet-200 ring-1 ring-violet-700/50">
+                <span className="rounded-full bg-violet-950/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-violet-200 ring-1 ring-violet-700/50">
                   Web
                 </span>
               ) : null}
             </div>
           </div>
+          {/* Desktop rail collapse / expand toggle */}
+          <button
+            type="button"
+            data-testid="sidebar-rail-toggle"
+            data-tour="sidebar-collapse"
+            className={[
+              'hidden shrink-0 items-center justify-center rounded-lg border transition md:inline-flex',
+              railCollapsed
+                ? 'h-8 w-10 border-mint-500/40 bg-ink-950/90 text-mint-200 shadow-glow-mint hover:border-mint-400 hover:bg-mint-950/50'
+                : 'h-8 w-8 border-ink-700/85 bg-ink-950/75 text-ink-300 hover:border-mint-400/50 hover:bg-ink-900 hover:text-mint-200'
+            ].join(' ')}
+            onClick={() => setRailCollapsed((prev) => !prev)}
+            title={t('nav.toggleSidebar')}
+            aria-label={t('nav.toggleSidebar')}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              className="h-4 w-4"
+              aria-hidden
+            >
+              <rect
+                x="2.5"
+                y="3.5"
+                width="15"
+                height="13"
+                rx="2.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M7.5 3.5v13"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d={
+                  railCollapsed
+                    ? 'M10.5 7.5 13.5 10l-3 2.5'
+                    : 'M13.5 7.5 10.5 10l3 2.5'
+                }
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           {/* Mobile drawer close */}
           <button
             type="button"
-            className="shrink-0 rounded-lg p-2 text-ink-400 hover:bg-ink-800 hover:text-ink-100 md:hidden"
+            className="shrink-0 rounded-full p-2 text-ink-400 hover:bg-ink-800 hover:text-ink-100 md:hidden"
             onClick={() => setNavOpen(false)}
             aria-label={t('common.close')}
           >
@@ -304,47 +441,138 @@ export function Layout(): JSX.Element {
             </span>
           </button>
         </div>
-        <div className="ysk-gradient-bar mt-3 h-0.5 w-full rounded-full opacity-90" />
+        <div className="ysk-gradient-bar mt-3 h-[2px] w-full rounded-full opacity-95 shadow-[0_0_10px_rgba(0,254,217,0.3)]" />
+
+        {/* Active Story Context Switcher */}
+        {stories.length > 0 ? (
+          <div
+            className={['mt-3', railCollapsed ? 'md:hidden' : ''].join(' ')}
+            data-tour="active-story-switcher"
+          >
+            <label className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500">
+              <span>{t('nav.activeStory')}</span>
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-mint-400 shadow-[0_0_6px_rgba(0,254,217,0.8)]" />
+            </label>
+            <select
+              aria-label={t('nav.activeStory')}
+              value={activeStoryId ?? ''}
+              onChange={(e) => setActiveStoryId(e.target.value || null)}
+              className="h-8 w-full cursor-pointer truncate rounded-full border border-ink-700/80 bg-ink-950/85 px-3 text-xs font-medium text-ink-100 focus:border-mint-400/70 focus:outline-none"
+            >
+              {stories.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          data-testid="sidebar-cmdk-btn"
+          onClick={() => setCmdPaletteOpen(true)}
+          title={t('cmdk.triggerTooltip', {
+            defaultValue: '快速搜尋與指令面板 (⌘K)'
+          })}
+          className={[
+            'mt-2.5 flex w-full items-center justify-between rounded-xl border border-ink-700/80 bg-ink-950/70 px-3 py-1.5 text-xs text-ink-300 transition hover:border-mint-400/50 hover:text-ink-50',
+            railCollapsed ? 'md:mx-auto md:h-9 md:w-9 md:justify-center md:px-0' : ''
+          ].join(' ')}
+        >
+          <span className="flex items-center gap-2 truncate">
+            <span className="text-mint-300">🔍</span>
+            <span className={railCollapsed ? 'md:hidden' : 'truncate'}>
+              {t('cmdk.sidebarTrigger', { defaultValue: '快速跳轉 / 指令…' })}
+            </span>
+          </span>
+          <kbd
+            className={[
+              'rounded border border-ink-700 bg-ink-900 px-1.5 py-0.5 font-mono text-[10px] text-ink-400',
+              railCollapsed ? 'md:hidden' : ''
+            ].join(' ')}
+          >
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
       <nav
-        className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+        className="flex flex-1 flex-col gap-3.5 overflow-y-auto p-3"
         aria-label={t('nav.main')}
+        data-tour="sidebar-nav"
       >
-        {navItems.map((item) =>
-          item.kind === 'timeline' ? (
-            <TimelineViewNav key="timeline" />
-          ) : (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                [
-                  'rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                  'min-h-11 touch-manipulation',
-                  isActive
-                    ? 'bg-brand-950 text-brand-100 ring-1 ring-brand-500/40'
-                    : 'text-ink-300 hover:bg-ink-800 hover:text-ink-50'
-                ].join(' ')
-              }
+        {navGroups.map((group) => (
+          <div key={group.groupKey} className="flex flex-col gap-1">
+            <p
+              className={[
+                'px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500',
+                railCollapsed ? 'md:hidden' : ''
+              ].join(' ')}
             >
-              {t(`nav.${item.key}`)}
-            </NavLink>
-          )
-        )}
+              {t(`nav.group.${group.groupKey}`)}
+            </p>
+            {group.items.map((item) =>
+              item.kind === 'timeline' ? (
+                <TimelineViewNav key="timeline" collapsed={railCollapsed} />
+              ) : (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  data-tour={`nav-${item.key}`}
+                  title={t(`nav.${item.key}`)}
+                  className={({ isActive }) =>
+                    [
+                      'group/nav flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium transition-all',
+                      'min-h-10 touch-manipulation',
+                      railCollapsed ? 'md:mx-auto md:h-10 md:w-10 md:justify-center md:px-0' : '',
+                      isActive
+                        ? 'bg-gradient-to-r from-brand-950/95 to-mint-950/55 text-mint-200 ring-1 ring-mint-400/40 shadow-glow-fusion'
+                        : 'text-ink-300 hover:bg-ink-800/75 hover:text-ink-50'
+                    ].join(' ')
+                  }
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    className="h-4 w-4 shrink-0 opacity-90 transition-transform group-hover/nav:scale-105"
+                    aria-hidden
+                  >
+                    <path
+                      d={NAV_ICON_PATHS[item.key]}
+                      stroke="currentColor"
+                      strokeWidth="1.55"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span className={railCollapsed ? 'md:hidden' : 'truncate'}>
+                    {t(`nav.${item.key}`)}
+                  </span>
+                </NavLink>
+              )
+            )}
+          </div>
+        ))}
       </nav>
 
-      <div className="space-y-3 border-t border-ink-800 p-4 text-xs">
+      <div
+        className={[
+          'space-y-2.5 border-t border-ink-800/85 p-3.5 text-xs',
+          railCollapsed ? 'md:hidden' : ''
+        ].join(' ')}
+      >
         <div
+          data-tour="ai-status"
           className={[
-            'rounded-lg border px-3 py-2',
+            'rounded-2xl border px-3 py-2.5 backdrop-blur-md transition-colors',
             chatOk
-              ? 'border-emerald-600/30 bg-emerald-950 text-emerald-200'
-              : 'border-amber-600/30 bg-amber-950 text-amber-200'
+              ? 'border-mint-500/35 bg-mint-950/35 text-mint-100 shadow-glow-mint'
+              : 'border-ink-700/85 bg-ink-950/75 text-ink-200'
           ].join(' ')}
         >
-          <div className="font-medium" title={aiStatus?.baseUrl ?? undefined}>
+          <div className="font-semibold" title={aiStatus?.baseUrl ?? undefined}>
             {llmStatusLine}
           </div>
           {aiStatus?.model ? (
@@ -392,10 +620,10 @@ export function Layout(): JSX.Element {
                 window.open(CREATOR_LINKTREE, '_blank', 'noopener,noreferrer')
               })
           }}
-          className="group flex w-full flex-col gap-0.5 rounded-lg border border-brand-500/30 bg-brand-950/40 px-2.5 py-2 text-left transition hover:border-brand-400/50 hover:bg-brand-950/70"
+          className="group flex w-full flex-col gap-0.5 rounded-2xl border border-brand-500/30 bg-brand-950/40 px-3 py-2 text-left transition hover:border-mint-400/50 hover:bg-brand-950/70"
           title={CREATOR_LINKTREE}
         >
-          <span className="text-[10px] font-semibold text-brand-200 group-hover:text-brand-100">
+          <span className="text-[10px] font-semibold text-mint-200 group-hover:text-mint-100">
             ☕ {t('creator.sidebarDonate')}
           </span>
           <span className="text-[9px] leading-snug text-ink-400 group-hover:text-ink-300">
@@ -405,7 +633,7 @@ export function Layout(): JSX.Element {
         <button
           type="button"
           onClick={openYsk}
-          className="group flex w-full items-center gap-2 rounded-lg border border-ink-800 bg-ink-950/60 px-2.5 py-2 text-left transition hover:border-brand-500/40 hover:bg-brand-950/50"
+          className="group flex w-full items-center gap-2 rounded-full border border-ink-800/85 bg-ink-950/65 px-3 py-1.5 text-left transition hover:border-mint-400/40 hover:bg-brand-950/50"
           title={YSK_HOME}
         >
           <img
@@ -417,7 +645,7 @@ export function Layout(): JSX.Element {
             draggable={false}
             aria-hidden
           />
-          <span className="min-w-0 text-[10px] leading-snug text-ink-400 group-hover:text-brand-300">
+          <span className="min-w-0 truncate text-[10px] leading-snug text-ink-400 group-hover:text-mint-300">
             {t('app.poweredBy')}
           </span>
         </button>
@@ -431,19 +659,21 @@ export function Layout(): JSX.Element {
       {navOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[1px] md:hidden"
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs md:hidden"
           aria-label={t('common.close')}
           onClick={() => setNavOpen(false)}
         />
       ) : null}
 
-      {/* Sidebar: drawer on mobile, fixed column on md+ */}
+      {/* Sidebar: drawer on mobile, fixed or collapsible icon-rail on md+ */}
       <aside
         id="app-sidebar"
+        data-tour="sidebar"
         className={[
-          'flex w-[min(16.5rem,88vw)] shrink-0 flex-col border-r border-ink-800 bg-ink-900 shadow-theme-sm',
-          'fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-out',
-          'md:static md:z-0 md:w-60 md:translate-x-0 md:transition-none',
+          'flex w-[min(16.5rem,88vw)] shrink-0 flex-col border-r border-ink-800/85 bg-ink-900/90 shadow-theme-sm backdrop-blur-xl',
+          'fixed inset-y-0 left-0 z-50 transition-all duration-200 ease-out',
+          'md:relative md:z-20 md:translate-x-0',
+          railCollapsed ? 'md:w-[4.5rem]' : 'md:w-64',
           navOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         ].join(' ')}
         aria-hidden={!navOpen ? undefined : undefined}
@@ -451,7 +681,7 @@ export function Layout(): JSX.Element {
         {sidebarBody}
       </aside>
 
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="idm-studio-aurora relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Mobile top bar */}
         <div className="flex shrink-0 items-center gap-2 border-b border-ink-800 bg-ink-900/95 px-3 py-2.5 md:hidden">
           <button
@@ -468,6 +698,15 @@ export function Layout(): JSX.Element {
               <span className="block h-0.5 w-5 rounded bg-current" />
             </span>
           </button>
+          <img
+            src={appIcon}
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 shrink-0 rounded-lg object-contain"
+            draggable={false}
+            aria-hidden
+          />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-brand-200">
               {t('app.name')}
@@ -581,6 +820,20 @@ export function Layout(): JSX.Element {
         <AiDraftModal />
         {/* Video UX: MediaGenHost only. VideoPrepHost unmounted (legacy tests only). */}
         <MediaGenHost />
+        <CommandPalette
+          open={cmdPaletteOpen}
+          onClose={() => setCmdPaletteOpen(false)}
+          onOpenCopilot={() => setGlobalCopilotOpen(true)}
+        />
+        <DirectorCopilotDrawer
+          open={globalCopilotOpen}
+          storyId={activeStoryId}
+          onClose={() => setGlobalCopilotOpen(false)}
+          onApplied={(sid) => {
+            setActiveStoryId(sid)
+            navigate('/storyboard')
+          }}
+        />
       </main>
     </div>
   )

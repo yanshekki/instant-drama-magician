@@ -678,7 +678,7 @@ describe('residual: providerEndpoints + openaiCompatible', () => {
         },
         'openai'
       ).model
-    ).toBe('gpt-4o-mini')
+    ).toBe('gpt-6-luna')
     expect(
       applyLlmPreset(
         {
@@ -689,7 +689,7 @@ describe('residual: providerEndpoints + openaiCompatible', () => {
         },
         'openai'
       ).model
-    ).toBe('gpt-4o-mini')
+    ).toBe('gpt-6-luna')
     expect(
       applyLlmPreset(
         {
@@ -700,7 +700,7 @@ describe('residual: providerEndpoints + openaiCompatible', () => {
         },
         'openai'
       ).model
-    ).toBe('gpt-4o-mini')
+    ).toBe('gpt-6-luna')
 
     expect(providerDocsUrl('not-a-real-preset' as never)).toBe(
       'https://platform.openai.com/docs/api-reference'

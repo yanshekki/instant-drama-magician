@@ -18,7 +18,7 @@ interface LlmProviderPickerProps {
 }
 
 const GROUP_BADGE: Record<LlmProviderGroup, string> = {
-  recommended: 'bg-brand-950/80 text-brand-200 border-brand-800/50',
+  recommended: 'bg-brand-950/80 text-mint-300 border-mint-500/40',
   cloud: 'bg-sky-950/80 text-sky-200 border-sky-800/60',
   local: 'bg-emerald-950/80 text-emerald-200 border-emerald-800/50',
   advanced: 'bg-ink-800 text-ink-300 border-ink-700'
@@ -62,21 +62,21 @@ export function LlmProviderPicker({
                       'rounded-xl border px-3 py-2.5 text-left transition shadow-theme-sm',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       active
-                        ? 'border-brand-500 bg-brand-950 ring-1 ring-brand-500/50'
-                        : 'border-ink-700 bg-ink-900 hover:border-brand-400/50 hover:bg-ink-900'
+                        ? 'border-mint-400/60 bg-gradient-to-br from-brand-950/90 to-mint-950/35 ring-1 ring-mint-400/40 shadow-glow-fusion'
+                        : 'border-ink-700/80 bg-ink-900/85 hover:border-mint-400/40 hover:bg-ink-900'
                     ].join(' ')}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
                         className={[
                           'text-sm font-semibold',
-                          active ? 'text-brand-100' : 'text-ink-100'
+                          active ? 'text-mint-200' : 'text-ink-100'
                         ].join(' ')}
                       >
                         {t(`settings.llmPreset.${p.labelKey}`)}
                       </span>
                       {active && (
-                        <span className="shrink-0 text-[10px] font-medium text-brand-400">
+                        <span className="shrink-0 text-[10px] font-medium text-mint-300">
                           ✓
                         </span>
                       )}
@@ -84,6 +84,21 @@ export function LlmProviderPicker({
                     <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-ink-400">
                       {t(`settings.llmPresetHint.${p.hintKey}`)}
                     </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      <span className="rounded bg-ink-800/90 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300/90">
+                        {t('settings.capChat')}
+                      </span>
+                      {p.caps.image && (
+                        <span className="rounded bg-brand-950/80 px-1.5 py-0.5 text-[9px] font-medium text-brand-200">
+                          {t('settings.capImage')}
+                        </span>
+                      )}
+                      {p.caps.video && (
+                        <span className="rounded bg-mint-950/70 px-1.5 py-0.5 text-[9px] font-medium text-mint-300">
+                          {t('settings.capVideo')}
+                        </span>
+                      )}
+                    </div>
                   </button>
                 )
               })}

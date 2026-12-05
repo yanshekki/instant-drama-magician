@@ -754,14 +754,21 @@ export function CostumesPage(): JSX.Element {
           {loading ? (
             <p className="text-sm text-ink-400">{t('common.loading')}</p>
           ) : browse.totalCount === 0 ? (
-            <div className="mx-auto max-w-md py-16 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-800 text-2xl">
-                👔
-              </div>
-              <p className="text-ink-300">{t('costumes.emptyGlobal')}</p>
-              <div className="mt-6 flex justify-center">
-                <Button onClick={openCreate}>{t('costumes.new')}</Button>
-              </div>
+            <div className="py-10">
+              <EmptyState
+                icon={
+                  <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                    <path
+                      d="M7 4.5 10 6l3-1.5 3.5 2.5-1.5 3-2-1v6.5H7V9l-2 1-1.5-3L7 4.5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                }
+                message={t('costumes.emptyGlobal')}
+                action={<Button onClick={openCreate}>{t('costumes.new')}</Button>}
+              />
             </div>
           ) : browse.filteredCount === 0 ? (
             <EmptyState message={t('library.noMatch')} />
@@ -792,17 +799,27 @@ export function CostumesPage(): JSX.Element {
                       ) : (
                         <button
                           type="button"
-                          className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-600"
+                          className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-950 via-ink-900/90 to-brand-950/35 text-ink-500 transition hover:text-mint-300"
                           onClick={() => openEdit(c)}
                         >
-                          <span className="text-3xl opacity-40">👔</span>
+                          <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 opacity-60" aria-hidden>
+                            <path
+                              d="M7 4.5 10 6l3-1.5 3.5 2.5-1.5 3-2-1v6.5H7V9l-2 1-1.5-3L7 4.5Z"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
                           <span className="text-[11px]">
                             {t('costumes.imageMissing')}
                           </span>
                         </button>
                       )}
+                      {c.refImagePath ? (
+                        <div className="idm-scrim-tile pointer-events-none absolute inset-x-0 bottom-0 h-10" />
+                      ) : null}
                       {isActiveAnywhere && (
-                        <span className="absolute left-2 top-2 rounded bg-brand-600/95 px-2 py-0.5 text-[10px] font-medium text-white">
+                        <span className="absolute left-2.5 top-2.5 rounded-full border border-mint-400/45 bg-mint-950/80 px-2.5 py-0.5 text-[10px] font-semibold text-mint-200 backdrop-blur-md">
                           {t('characters.costumeLibActive')}
                         </span>
                       )}

@@ -1,7 +1,11 @@
 /**
- * OpenAI-compatible LLM endpoints catalog.
- * Chat uses POST {baseUrl}/chat/completions for every preset.
- * Image/video full pipeline is first-class on Grok Gateway only.
+ * OpenAI-compatible & multi-cloud AI endpoints catalog (2026).
+ *
+ * Chat uses POST {baseUrl}/chat/completions across all presets (including
+ * Google Gemini, Anthropic, Volcengine Ark, DashScope, Zhipu, MiniMax, etc.).
+ * Image & Video channels combine OpenAI-compatible endpoints with native
+ * provider adapters (Gemini/Imagen/Veo, Seedream/Seedance, xAI Imagine,
+ * DashScope Wan, MiniMax Hailuo, Zhipu CogVideoX, SiliconFlow, Kling, fal.ai, SD/ComfyUI).
  */
 
 import {
@@ -15,36 +19,60 @@ import {
 export type LlmProviderPreset =
   | 'grok-gateway'
   | 'openai'
+  | 'google-openai'
+  | 'anthropic'
   | 'openrouter'
   | 'xai'
+  | 'volcengine'
+  | 'dashscope'
+  | 'zhipu'
+  | 'minimax'
+  | 'siliconflow'
+  | 'deepseek'
   | 'kimi'
   | 'groq'
-  | 'deepseek'
-  | 'mistral'
+  | 'cerebras'
+  | 'fireworks'
   | 'together'
-  | 'google-openai'
+  | 'mistral'
+  | 'perplexity'
+  | 'sambanova'
   | 'ollama'
   | 'lmstudio'
+  | 'vllm'
   | 'custom'
 
-/** Image/video channel-only providers (not chat presets). */
-export type SpecialChannelProvider = 'seedance' | 'seedream' | 'stable-diffusion'
+/** Dedicated media channel providers (not chat presets). */
+export type SpecialChannelProvider =
+  | 'seedance'
+  | 'seedream'
+  | 'kling'
+  | 'fal'
+  | 'stable-diffusion'
 
-/** Volcengine Ark (China) — Seedance / Seedream */
+/** Volcengine Ark (China) — Doubao / Seedance / Seedream */
 export const VOLC_ARK_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3'
 /** BytePlus ModelArk (intl) — alternate base users may paste */
 export const BYTEPLUS_ARK_BASE_URL =
   'https://ark.ap-southeast.bytepluses.com/api/v3'
-export const DEFAULT_SEEDANCE_MODEL = 'doubao-seedance-1-0-pro'
-export const DEFAULT_SEEDREAM_MODEL = 'doubao-seedream-4-0'
+export const KLING_BASE_URL = 'https://api-singapore.klingai.com'
+export const FAL_IMAGE_BASE_URL = 'https://fal.run'
+export const FAL_VIDEO_BASE_URL = 'https://queue.fal.run'
+
+export const DEFAULT_SEEDANCE_MODEL = 'doubao-seedance-2-0-260128'
+export const DEFAULT_SEEDREAM_MODEL = 'doubao-seedream-5-0'
+export const DEFAULT_KLING_MODEL = 'kling-v4'
+export const DEFAULT_FAL_IMAGE_MODEL = 'fal-ai/flux-pro/v1.1-ultra'
+export const DEFAULT_FAL_VIDEO_MODEL =
+  'fal-ai/kling-video/v2.1/master/image-to-video'
 
 export type LlmProviderGroup = 'recommended' | 'cloud' | 'local' | 'advanced'
 
 export interface ProviderCaps {
   chat: boolean
-  /** Native image API expected in this app stack */
+  /** Supported by this app's OpenAI-compat or native cloud image adapter */
   image: boolean
-  /** Native /v1/videos (Grok gateway style) */
+  /** Supported by this app's OpenAI /videos, Seedance, SD, or CloudAsyncVideoProvider */
   video: boolean
 }
 
@@ -67,28 +95,15 @@ export interface LlmPresetDef {
 
 export const OPENAI_API_BASE_URL = 'https://api.openai.com/v1'
 
-/**
- * caps.image / caps.video = works with THIS app’s HTTP clients:
- * - image: POST {base}/images/generations|edits (OpenAI Images API shape)
- * - video: OpenAI-style /videos create+poll (GrokHttpVideoProvider), not xAI /videos/generations
- *
- * Research notes (2026-07):
- * - grok-gateway: full pipeline (chat + images + videos)
- * - openai: Images API + Videos/Sora API (/v1/videos)
- * - xai: /v1/images/generations OpenAI-compat; video uses /v1/videos/generations (not our client)
- * - together: documents OpenAI-compat /v1/images/generations; no /videos for our client
- * - openrouter / groq / deepseek / mistral / google-openai / ollama / lmstudio:
- *   chat-first; no reliable OpenAI Images/Videos path for our clients
- * - custom: user-supplied OpenAI-compatible gateway
- */
 export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
+  // ── Recommended ────────────────────────────────────────────
   {
     id: 'grok-gateway',
     group: 'recommended',
     labelKey: 'grokGateway',
     hintKey: 'grokGateway',
     baseUrl: GROK_GATEWAY_BASE_URL,
-    defaultModel: 'grok-4.5',
+    defaultModel: 'grok-4.7',
     docsUrl: 'https://github.com/yanshekki/Grok-Cli-to-OpenAI-compatible',
     caps: { chat: true, image: true, video: true },
     match: ['127.0.0.1:3847', 'localhost:3847', '127.0.0.1:39281']
@@ -99,10 +114,32 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     labelKey: 'openai',
     hintKey: 'openai',
     baseUrl: OPENAI_API_BASE_URL,
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     docsUrl: 'https://platform.openai.com/docs/api-reference',
     caps: { chat: true, image: true, video: true },
     match: ['api.openai.com']
+  },
+  {
+    id: 'google-openai',
+    group: 'recommended',
+    labelKey: 'googleOpenai',
+    hintKey: 'googleOpenai',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultModel: 'gemini-3.8-flash',
+    docsUrl: 'https://ai.google.dev/gemini-api/docs/openai',
+    caps: { chat: true, image: true, video: true },
+    match: ['generativelanguage.googleapis.com']
+  },
+  {
+    id: 'anthropic',
+    group: 'recommended',
+    labelKey: 'anthropic',
+    hintKey: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    defaultModel: 'claude-sonnet-5-5',
+    docsUrl: 'https://docs.anthropic.com/en/api/openai-sdk',
+    caps: { chat: true, image: false, video: false },
+    match: ['api.anthropic.com']
   },
   {
     id: 'openrouter',
@@ -110,21 +147,89 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     labelKey: 'openrouter',
     hintKey: 'openrouter',
     baseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: 'openai/gpt-4o-mini',
+    defaultModel: 'google/gemini-3.8-flash',
     docsUrl: 'https://openrouter.ai/docs',
-    caps: { chat: true, image: false, video: false },
+    caps: { chat: true, image: true, video: false },
     match: ['openrouter.ai']
   },
+
+  // ── Cloud API (Global + Asia/China Multimodal) ─────────────
   {
     id: 'xai',
     group: 'cloud',
     labelKey: 'xai',
     hintKey: 'xai',
     baseUrl: 'https://api.x.ai/v1',
-    defaultModel: 'grok-3-mini',
+    defaultModel: 'grok-4.7',
     docsUrl: 'https://docs.x.ai/docs',
-    caps: { chat: true, image: true, video: false },
+    caps: { chat: true, image: true, video: true },
     match: ['api.x.ai']
+  },
+  {
+    id: 'volcengine',
+    group: 'cloud',
+    labelKey: 'volcengine',
+    hintKey: 'volcengine',
+    baseUrl: VOLC_ARK_BASE_URL,
+    defaultModel: 'doubao-seed-2-1-pro-260915',
+    docsUrl: 'https://www.volcengine.com/docs/82379',
+    caps: { chat: true, image: true, video: true },
+    match: ['volces.com', 'bytepluses.com']
+  },
+  {
+    id: 'dashscope',
+    group: 'cloud',
+    labelKey: 'dashscope',
+    hintKey: 'dashscope',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    defaultModel: 'qwen4-max',
+    docsUrl: 'https://help.aliyun.com/zh/model-studio/',
+    caps: { chat: true, image: true, video: true },
+    match: ['dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com']
+  },
+  {
+    id: 'zhipu',
+    group: 'cloud',
+    labelKey: 'zhipu',
+    hintKey: 'zhipu',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    defaultModel: 'glm-5.4',
+    docsUrl: 'https://open.bigmodel.cn/dev/api',
+    caps: { chat: true, image: true, video: true },
+    match: ['open.bigmodel.cn', 'api.z.ai']
+  },
+  {
+    id: 'minimax',
+    group: 'cloud',
+    labelKey: 'minimax',
+    hintKey: 'minimax',
+    baseUrl: 'https://api.minimax.io/v1',
+    defaultModel: 'MiniMax-M4',
+    docsUrl: 'https://platform.minimax.io/docs',
+    caps: { chat: true, image: true, video: true },
+    match: ['api.minimax.io', 'api.minimaxi.com', 'api.minimaxi.chat']
+  },
+  {
+    id: 'siliconflow',
+    group: 'cloud',
+    labelKey: 'siliconflow',
+    hintKey: 'siliconflow',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    defaultModel: 'Qwen/Qwen4-35B-A3B',
+    docsUrl: 'https://docs.siliconflow.cn',
+    caps: { chat: true, image: true, video: true },
+    match: ['api.siliconflow.cn', 'api.siliconflow.com']
+  },
+  {
+    id: 'deepseek',
+    group: 'cloud',
+    labelKey: 'deepseek',
+    hintKey: 'deepseek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-chat',
+    docsUrl: 'https://api-docs.deepseek.com',
+    caps: { chat: true, image: false, video: false },
+    match: ['api.deepseek.com']
   },
   {
     id: 'kimi',
@@ -132,7 +237,7 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     labelKey: 'kimi',
     hintKey: 'kimi',
     baseUrl: 'https://api.moonshot.ai/v1',
-    defaultModel: 'kimi-k3',
+    defaultModel: 'kimi-k3.1-pro',
     docsUrl: 'https://platform.kimi.ai/docs/overview',
     caps: { chat: true, image: false, video: false },
     match: ['api.moonshot.ai', 'api.moonshot.cn', 'platform.moonshot']
@@ -149,26 +254,26 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     match: ['api.groq.com']
   },
   {
-    id: 'deepseek',
+    id: 'cerebras',
     group: 'cloud',
-    labelKey: 'deepseek',
-    hintKey: 'deepseek',
-    baseUrl: 'https://api.deepseek.com/v1',
-    defaultModel: 'deepseek-chat',
-    docsUrl: 'https://api-docs.deepseek.com',
+    labelKey: 'cerebras',
+    hintKey: 'cerebras',
+    baseUrl: 'https://api.cerebras.ai/v1',
+    defaultModel: 'llama-3.3-70b',
+    docsUrl: 'https://inference-docs.cerebras.ai',
     caps: { chat: true, image: false, video: false },
-    match: ['api.deepseek.com']
+    match: ['api.cerebras.ai']
   },
   {
-    id: 'mistral',
+    id: 'fireworks',
     group: 'cloud',
-    labelKey: 'mistral',
-    hintKey: 'mistral',
-    baseUrl: 'https://api.mistral.ai/v1',
-    defaultModel: 'mistral-small-latest',
-    docsUrl: 'https://docs.mistral.ai',
-    caps: { chat: true, image: false, video: false },
-    match: ['api.mistral.ai']
+    labelKey: 'fireworks',
+    hintKey: 'fireworks',
+    baseUrl: 'https://api.fireworks.ai/inference/v1',
+    defaultModel: 'accounts/fireworks/models/deepseek-v3',
+    docsUrl: 'https://docs.fireworks.ai',
+    caps: { chat: true, image: true, video: false },
+    match: ['api.fireworks.ai']
   },
   {
     id: 'together',
@@ -176,29 +281,53 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     labelKey: 'together',
     hintKey: 'together',
     baseUrl: 'https://api.together.xyz/v1',
-    defaultModel: 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo',
+    defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
     docsUrl: 'https://docs.together.ai',
     caps: { chat: true, image: true, video: false },
     match: ['api.together.xyz', 'together.xyz']
   },
   {
-    id: 'google-openai',
+    id: 'mistral',
     group: 'cloud',
-    labelKey: 'googleOpenai',
-    hintKey: 'googleOpenai',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    defaultModel: 'gemini-2.0-flash',
-    docsUrl: 'https://ai.google.dev/gemini-api/docs/openai',
+    labelKey: 'mistral',
+    hintKey: 'mistral',
+    baseUrl: 'https://api.mistral.ai/v1',
+    defaultModel: 'mistral-large-latest',
+    docsUrl: 'https://docs.mistral.ai',
     caps: { chat: true, image: false, video: false },
-    match: ['generativelanguage.googleapis.com']
+    match: ['api.mistral.ai']
   },
+  {
+    id: 'perplexity',
+    group: 'cloud',
+    labelKey: 'perplexity',
+    hintKey: 'perplexity',
+    baseUrl: 'https://api.perplexity.ai',
+    defaultModel: 'sonar-pro',
+    docsUrl: 'https://docs.perplexity.ai',
+    caps: { chat: true, image: false, video: false },
+    match: ['api.perplexity.ai']
+  },
+  {
+    id: 'sambanova',
+    group: 'cloud',
+    labelKey: 'sambanova',
+    hintKey: 'sambanova',
+    baseUrl: 'https://api.sambanova.ai/v1',
+    defaultModel: 'Meta-Llama-3.3-70B-Instruct',
+    docsUrl: 'https://docs.sambanova.ai',
+    caps: { chat: true, image: false, video: false },
+    match: ['api.sambanova.ai']
+  },
+
+  // ── Local Self-Hosted ──────────────────────────────────────
   {
     id: 'ollama',
     group: 'local',
     labelKey: 'ollama',
     hintKey: 'ollama',
     baseUrl: 'http://127.0.0.1:11434/v1',
-    defaultModel: 'llama3.2',
+    defaultModel: 'qwen3:14b',
     docsUrl: 'https://github.com/ollama/ollama/blob/main/docs/openai.md',
     caps: { chat: true, image: false, video: false },
     keyOptional: true,
@@ -216,6 +345,20 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     keyOptional: true,
     match: ['127.0.0.1:1234', 'localhost:1234']
   },
+  {
+    id: 'vllm',
+    group: 'local',
+    labelKey: 'vllm',
+    hintKey: 'vllm',
+    baseUrl: 'http://127.0.0.1:8000/v1',
+    defaultModel: 'local-model',
+    docsUrl: 'https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html',
+    caps: { chat: true, image: false, video: false },
+    keyOptional: true,
+    match: ['127.0.0.1:8000', 'localhost:8000']
+  },
+
+  // ── Advanced / Aggregators (OneAPI, NewAPI, LiteLLM, Azure) ─
   {
     id: 'custom',
     group: 'advanced',
@@ -258,7 +401,7 @@ export function isLlmProviderPreset(id: string): id is LlmProviderPreset {
   return LLM_PRESET_CATALOG.some((p) => p.id === id)
 }
 
-/** Normalize unknown saved ids (older 3-value enum still works). */
+/** Normalize unknown saved ids (older enum values still work). */
 export function coerceLlmProviderPreset(
   id: string | null | undefined,
   baseUrl?: string
@@ -293,34 +436,82 @@ export function applyLlmPreset<T extends LlmEndpointFields>(
   }
 }
 
+const KNOWN_FAMILY_PREFIXES: Array<{
+  presets: LlmProviderPreset[]
+  test: (m: string) => boolean
+}> = [
+  {
+    presets: ['grok-gateway', 'xai'],
+    test: (m) => m.startsWith('grok-') || m === 'grok-cli'
+  },
+  {
+    presets: ['openai'],
+    test: (m) => m.startsWith('gpt-') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')
+  },
+  {
+    presets: ['google-openai'],
+    test: (m) => m.startsWith('gemini-')
+  },
+  {
+    presets: ['anthropic'],
+    test: (m) => m.startsWith('claude-')
+  },
+  {
+    presets: ['kimi'],
+    test: (m) => m.startsWith('kimi-') || m.startsWith('moonshot-')
+  },
+  {
+    presets: ['deepseek'],
+    test: (m) => m.startsWith('deepseek-')
+  },
+  {
+    presets: ['volcengine'],
+    test: (m) => m.startsWith('doubao-') || m.startsWith('ep-')
+  },
+  {
+    presets: ['dashscope'],
+    test: (m) => m.startsWith('qwen') || m.startsWith('qwq')
+  },
+  {
+    presets: ['zhipu'],
+    test: (m) => m.startsWith('glm-')
+  },
+  {
+    presets: ['minimax'],
+    test: (m) => m.startsWith('minimax-')
+  },
+  {
+    presets: ['mistral'],
+    test: (m) => m.startsWith('mistral-') || m.startsWith('pixtral-') || m.startsWith('codestral')
+  },
+  {
+    presets: ['perplexity'],
+    test: (m) => m.startsWith('sonar')
+  }
+]
+
 function modelLooksForeign(model: string, preset: LlmProviderPreset): boolean {
   const m = model.trim().toLowerCase()
-  if (preset === 'grok-gateway' || preset === 'xai') {
-    return (
-      m.startsWith('gpt-') ||
-      m.includes('claude') ||
-      m.includes('gemini') ||
-      m.startsWith('kimi-')
-    )
+  if (preset === 'openrouter') return false
+  for (const fam of KNOWN_FAMILY_PREFIXES) {
+    if (fam.test(m) && !fam.presets.includes(preset)) {
+      // Allow open-weight llama/qwen/deepseek on aggregators & local runtimes
+      if (
+        (m.startsWith('deepseek-') || m.startsWith('qwen')) &&
+        ['groq', 'cerebras', 'fireworks', 'together', 'siliconflow', 'sambanova', 'ollama', 'lmstudio', 'vllm', 'volcengine'].includes(
+          preset
+        )
+      ) {
+        continue
+      }
+      return true
+    }
   }
-  if (preset === 'kimi') {
-    return (
-      m.startsWith('gpt-') ||
-      m.startsWith('grok-') ||
-      m.includes('claude') ||
-      m.includes('llama')
-    )
-  }
-  if (preset === 'openai') {
-    return (
-      m.startsWith('grok-') ||
-      m === 'grok-cli' ||
-      m.includes('llama') ||
-      m.startsWith('kimi-')
-    )
-  }
-  if (preset === 'ollama' || preset === 'lmstudio') {
-    return m.startsWith('gpt-') || m.startsWith('grok-') || m.startsWith('kimi-')
+  if (
+    (preset === 'openai' || preset === 'kimi') &&
+    m.includes('llama')
+  ) {
+    return true
   }
   return false
 }
@@ -366,12 +557,12 @@ export function providerCaps(preset: LlmProviderPreset): ProviderCaps {
   )
 }
 
-/** Presets that expose OpenAI-compatible image gen for this app. */
+/** Presets that expose image generation for this app. */
 export function imageCapablePresets(): LlmPresetDef[] {
   return LLM_PRESET_CATALOG.filter((p) => p.caps.image)
 }
 
-/** Presets that expose OpenAI-style /videos for this app’s video client. */
+/** Presets that expose video generation for this app. */
 export function videoCapablePresets(): LlmPresetDef[] {
   return LLM_PRESET_CATALOG.filter((p) => p.caps.video)
 }
@@ -379,14 +570,22 @@ export function videoCapablePresets(): LlmPresetDef[] {
 export function isSpecialChannelProvider(
   id: string | null | undefined
 ): id is SpecialChannelProvider {
-  return id === 'seedance' || id === 'seedream' || id === 'stable-diffusion'
+  return (
+    id === 'seedance' ||
+    id === 'seedream' ||
+    id === 'kling' ||
+    id === 'fal' ||
+    id === 'stable-diffusion'
+  )
 }
 
 export function isImageCapableProvider(
   id: string | null | undefined
 ): boolean {
   if (!id || id === 'same-as-llm') return true
-  if (id === 'seedream' || id === 'stable-diffusion') return true
+  if (id === 'seedream' || id === 'fal' || id === 'stable-diffusion') {
+    return true
+  }
   return isLlmProviderPreset(id) && providerCaps(id).image
 }
 
@@ -394,7 +593,14 @@ export function isVideoCapableProvider(
   id: string | null | undefined
 ): boolean {
   if (!id || id === 'same-as-llm' || id === 'stub') return true
-  if (id === 'seedance' || id === 'stable-diffusion') return true
+  if (
+    id === 'seedance' ||
+    id === 'kling' ||
+    id === 'fal' ||
+    id === 'stable-diffusion'
+  ) {
+    return true
+  }
   return isLlmProviderPreset(id) && providerCaps(id).video
 }
 

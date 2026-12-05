@@ -143,9 +143,18 @@
     "main": "主選單",
     "timelineTrack": "軌道",
     "timelineBoard": "流程",
-    "timelineViewHint": "同一時間軸，兩種顯示",
+    "timelineViewHint": "同一時間軸，三種視圖（分鏡 · 流程 · 軌道）",
     "comics": "漫畫",
-    "keyArt": "劇照"
+    "keyArt": "劇照",
+    "toggleSidebar": "收合／展開側欄",
+    "activeStory": "當前劇集",
+    "group": {
+      "studio": "創作起點",
+      "bible": "資產聖經",
+      "production": "導演工作檯",
+      "system": "系統設定"
+    },
+    "timelineStoryboard": "分鏡"
   },
   "editor": {
     "galleryToggle": "圖庫／參考",
@@ -1245,7 +1254,9 @@
         "still": "靜幀採樣",
         "video": "影片採樣"
       }
-    }
+    },
+    "preFlightPending": "出片預檢：待生成 {{clips}} 段（共 {{seconds}} 秒）",
+    "pacingWarning": "對白過密預警：片段 {{clips}}"
   },
   "pipeline": {
     "script": "撰寫劇本",
@@ -1297,7 +1308,9 @@
       "stub": "Stub 佔位（離線）",
       "seedance": "Seedance（火山方舟）",
       "seedream": "Seedream（火山方舟）",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "可靈 Kling AI（快手）",
+      "fal": "fal.ai 多模型影音聚合"
     },
     "imageProvider": "圖像供應商",
     "videoProvider": "影片供應商",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "沿用「對話模型」分頁的端點與金鑰",
       "stub": "不呼叫真實影片 API，僅產生佔位片段（離線／除錯）",
-      "seedance": "字節 Seedance 影片生成 · 需方舟 API Key · 非 OpenAI /videos",
-      "seedream": "字節 Seedream 圖像生成 · 與 Seedance 可共用方舟金鑰",
+      "seedance": "字節豆包 Seedance 2.5／2.0 影片生成 · 共用火山方舟金鑰",
+      "seedream": "字節豆包 Seedream 5.0 圖像生成 · 共用火山方舟金鑰",
       "stableDiffusion": "本機 A1111／Forge／SD.Next（/sdapi/v1）或 Stability Platform（api.stability.ai）",
-      "stableDiffusionVideo": "本機 AnimateDiff 或 SD.Next /sdapi/v1/video，或 Stability SVD 圖生影片"
+      "stableDiffusionVideo": "本機 AnimateDiff 或 SD.Next /sdapi/v1/video，或 Stability SVD 圖生影片",
+      "kling": "快手可靈 Kling 4.0／3.0 官方文生片與圖生片接口",
+      "fal": "fal.ai 聚合平台 · 支援 FLUX、Nano Banana、Kling、Veo 3、萬相與 Seedance"
     },
     "imageModel": "圖像模型 ID",
-    "imageModelHint": "方舟控制台中的 Seedream 模型接入點 ID（例如 doubao-seedream-4-0）",
+    "imageModelHint": "留空則自動選用供應商預設出圖模型，亦可點選上方推薦模型（例如 gemini-2.5-flash-image、gpt-image-1.5、doubao-seedream-5-0）。",
     "sdHint": "請以 --api 啟動 WebUI（預設 http://127.0.0.1:7860）。Forge 與 SD.Next 同樣使用 /sdapi/v1。Stability Platform 請填 https://api.stability.ai 與 sk- 金鑰。本機 WebUI 金鑰可留空。",
     "sdModelHint": "WebUI 檢查點名稱（留空＝目前已載入）。Stability：sd3.5-large、sd3.5-medium、sd3.5-large-turbo。",
     "sdCheckpointPlaceholder": "檢查點或 sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI 影片工作流（API JSON）",
     "sdComfyWorkflowHint": "貼上 API 格式圖。佔位符用雙花括號：PROMPT、NEGATIVE、WIDTH、HEIGHT、STEPS、CFG、CKPT、FRAMES、FPS、IMAGE。",
     "videoModel": "影片模型 ID",
-    "videoModelHint": "方舟控制台中的 Seedance 模型接入點 ID（例如 doubao-seedance-1-0-pro）",
+    "videoModelHint": "留空則自動選用供應商預設出片模型，亦可點選上方推薦模型（例如 veo-3.1-generate-preview、doubao-seedance-2-0-260128、kling-v4）。",
     "seedanceBaseHint": "中國預設 ark.cn-beijing.volces.com；海外可改 BytePlus ModelArk base。",
     "channelPartialCaps": "此供應商可能無原生圖像／影片 API；僅在端點實作 OpenAI 相容 /images 或 /videos 時可用。",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "Google Gemini",
       "ollama": "Ollama",
       "lmstudio": "LM Studio",
-      "custom": "自訂端點"
+      "custom": "自訂端點",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "火山方舟（豆包／Seed）",
+      "dashscope": "阿里雲百煉（通義千問／萬相）",
+      "zhipu": "智譜清言（GLM／CogVideoX）",
+      "minimax": "MiniMax（海螺 Hailuo）",
+      "siliconflow": "SiliconFlow 硅基流動",
+      "cerebras": "Cerebras 極速推理",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM／SGLang 本機服務"
     },
     "llmPresetHint": {
       "grokGateway": "本機 :3847 · 對話／圖像／影片 · gk_live_ 金鑰",
-      "openai": "官方 API · sk- 金鑰 · 文字為主",
-      "openrouter": "聚合多模型 · 可經此用 Claude 等",
-      "xai": "xAI 官方雲端 · api.x.ai",
+      "openai": "官方接口 · GPT-6／GPT-4.1 對話 · GPT Image 1.5 出圖 · Sora 2 出片",
+      "openrouter": "全球多模型聚合 · 一把金鑰呼叫 Claude、Gemini、GPT 及出圖模型",
+      "xai": "xAI 官方雲端 · Grok 4.7 對話 · Grok Imagine 原生出圖與出片",
       "kimi": "Moonshot Kimi · 對話／劇本 · 無原生出圖出片 · platform.kimi.ai",
       "groq": "極速開源模型推理",
       "deepseek": "高性價比中英模型",
       "mistral": "歐洲主流開源／商用",
-      "together": "開源模型託管平台",
-      "googleOpenai": "Gemini OpenAI 相容端點",
+      "together": "開源模型託管平台 · Llama／Qwen／DeepSeek 對話與 FLUX 出圖",
+      "googleOpenai": "Google 官方接口 · Gemini 3.8／4 對話 · Nano Banana 與 Imagen 4 出圖 · Veo 3.1 出片",
       "ollama": "本機免費 · 金鑰可留空",
       "lmstudio": "本機圖形介面 · 預設 :1234",
-      "custom": "任意 OpenAI 相容 Base URL（含 Azure）"
+      "custom": "任意 OpenAI 相容 Base URL（含 Azure）",
+      "anthropic": "Claude 5.5 Sonnet／Opus 官方相容接口 · 劇本與角色對白首選",
+      "volcengine": "字節火山方舟 · 豆包 Seed 2.1 對話 · Seedream 5.0 出圖 · Seedance 2.5／2.0 出片",
+      "dashscope": "阿里百煉 · Qwen 4 Max 對話 · 通義圖像 · 通義萬相 Wan 3.0／2.7 出片",
+      "zhipu": "智譜 BigModel · GLM-5.4 對話 · CogView-4 出圖 · CogVideoX-3 出片",
+      "minimax": "MiniMax M4 對話 · image-01 出圖 · 海螺 Hailuo H3／2.3 出片",
+      "siliconflow": "高性價比聚合雲 · DeepSeek／Qwen4 對話 · FLUX 出圖 · 萬相出片",
+      "cerebras": "晶圓級超高速 Llama 與 Qwen 推理",
+      "fireworks": "高速開源模型推理與 FLUX 圖像生成",
+      "perplexity": "連網搜尋增強 Sonar Pro 對話與資料考證",
+      "sambanova": "高速 RDU 雲端推理（Llama／DeepSeek／Qwen）",
+      "vllm": "本機自建 vLLM／SGLang 推理伺服器（預設 :8000 · 金鑰可留空）"
     },
     "capabilities": "能力",
     "capChat": "對話",
@@ -1442,7 +1479,7 @@
     "videoMode": "影片模式（auto／http／stub）",
     "videoDefaultsHint": "所有欄位均有預設值；清空或損壞時會自動回填。按「套用影片預設值」可還原。",
     "applyVideoDefaults": "套用影片預設值",
-    "defaultMaxClipSeconds": "預設片段秒數（Grok 僅支援 6 或 10）",
+    "defaultMaxClipSeconds": "預設片段秒數（支援 5／6／8／10／15 秒）",
     "defaultMaxClipSecondsHint": "時間軸片段會對齊至 6 或 10 秒",
     "videoPollMs": "影片輪詢間隔（毫秒）",
     "videoTimeoutSec": "影片逾時（秒）",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "已記住文字及／或影音配方。",
     "promptRecipeAsk": "下次改善／生成將再次顯示選擇視窗。",
     "promptRecipeReset": "忘記已記住的配方",
-    "promptRecipeResetOk": "已清除配方記憶。下次將再次詢問。"
+    "promptRecipeResetOk": "已清除配方記憶。下次將再次詢問。",
+    "suggestedModelsLabel": "推薦模型（點選套用）："
   },
   "ai": {
     "status": "人工智能狀態",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "請先生成劇照。",
     "photoBookNeedStill": "請先為攝影集鏡頭生成至少一張靜圖。",
     "photoBookNeedClip": "請先為每條鏡頭生成短片，再串成影片。",
-    "photoBookShotIdRequired": "請指定攝影集鏡頭。"
+    "photoBookShotIdRequired": "請指定攝影集鏡頭。",
+    "imageDownloadFailed": "下載生成圖片失敗。"
   },
   "onboarding": {
     "welcome": "歡迎使用瞬劇魔法師",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "匯出成片",
     "dialogHint": "每次匯出前確認一次選項；會記住上次選擇，無需在設定中修改。",
-    "confirmExport": "開始匯出"
+    "confirmExport": "開始匯出",
+    "quickPack916": "📱 9:16 直向短劇包（醒目字幕）",
+    "quickPack169": "🎬 16:9 橫向電影包（經典字幕）",
+    "aspectOverrideLabel": "輸出畫幅",
+    "aspectKeep": "跟隨專案設定",
+    "subtitleStyleLabel": "字幕視覺風格",
+    "subtitleStyle": {
+      "classic": "經典電影底欄（預設白字）",
+      "viral916": "直向短劇醒目描邊字（高對比黃字）",
+      "comic": "漫劇動感字幕（加粗立體陰影）",
+      "minimal": "極簡文藝細字（低干擾底欄）"
+    }
   },
   "videoPrep": {
     "title": "影片準備：靜圖與專業提示詞",
@@ -2674,5 +2724,261 @@
     "noCharacters": "尚未有角色。",
     "shotStyle": "本張畫風",
     "shotStyleBook": "跟整冊"
+  },
+  "studioHub": {
+    "badge": "AI 短劇與動態漫劇一站式工作檯",
+    "headlineLead": "由一句靈感，直達完整",
+    "headlineAccent": "AI 影視短劇",
+    "subtitle": "鎖定角色五官與戲服，串聯場景、道具與動作指導——在同一個黑曜工作空間完成連貫分鏡短片、動態漫畫與宣傳劇照。",
+    "trackGroupLabel": "創作軌道",
+    "trackLiveLabel": "電影感真人短劇",
+    "trackLiveDesc": "寫實演員鎖臉、電影級光影與 6／10 秒連貫鏡頭",
+    "trackComicLabel": "動漫動態漫劇",
+    "trackComicDesc": "動漫多視角角色表、多格漫畫排板與本頁動態出片",
+    "promptPlaceholder": "輸入一句故事構想，例如：深夜暴雨的地鐵月台，快遞員在長椅縫隙拾獲一把刻有編號的古老銅匙…",
+    "pipelineSteps": "1. 設計角色 → 2. 寫章節排分鏡 → 3. 連貫靜幀出片 → 4. 串接配音匯出",
+    "launchCta": "開始創作",
+    "openBoard": "開啟畫板流程"
+  },
+  "composer": {
+    "catAll": "全部",
+    "catCamera": "運鏡",
+    "catPalette": "色調光影",
+    "catVoice": "語氣與嘴型",
+    "role": {
+      "identity": "鎖臉身份",
+      "spatial": "空間構圖",
+      "motion": "動作走位",
+      "continuity": "片尾延續",
+      "style": "畫風材質"
+    },
+    "insertAllRefs": "一鍵寫入全部 @Image 分工",
+    "noRefChips": "目前未勾選 @Image 參考靜圖",
+    "slashTrigger": "運鏡 · 色調 · 語氣",
+    "slashMenuAria": "斜線快捷導演指令選單",
+    "slashSearchPlaceholder": "搜尋 /push、色調、閉嘴…",
+    "slash": {
+      "pushIn": "緩慢推進特寫",
+      "orbit": "環繞視差運鏡",
+      "dollyZoom": "希區考克變焦",
+      "tracking": "低角度跟拍",
+      "handheld": "紀實手持微晃",
+      "locked": "固定腳架構圖",
+      "cyberMint": "黑曜霓虹薄荷色調",
+      "noirAmber": "黑色電影暖燈冷雨",
+      "goldenDusk": "黃昏琥珀逆光",
+      "celAnime": "高對比動漫賽璐珞",
+      "whisper": "[耳語] 貼麥壓低氣聲",
+      "urgent": "[急促] 緊繃快速對白",
+      "pause": "[停頓] 1.5 秒眼神反應拍",
+      "listenerStill": "傾聽者保持閉嘴（防搶話）"
+    }
+  },
+  "voice": {
+    "cardTitle": "專屬配音聲線庫（角色語音綁定）",
+    "cardHint": "綁定後，分鏡試聽與成片輸出會自動使用此角色的專屬聲線。",
+    "enableCharacterVoice": "啟用專屬聲線",
+    "providerLabel": "配音供應商",
+    "presetVoiceLabel": "預設音色",
+    "customVoiceIdOption": "自訂音色編號…",
+    "voiceIdLabel": "音色編號 / 複製聲線編號",
+    "speedLabel": "語速 (0.5x–2.0x)",
+    "emotionLabel": "情緒語氣",
+    "samplePlaceholder": "輸入一句台詞試聽音色（留空自動帶入角色自我介紹）…",
+    "previewBtn": "🔊 試聽聲線",
+    "defaultSampleLine": "你好，我是{{name}}，這一場戲準備開拍。",
+    "provider": {
+      "systemLocal": "本機免金鑰語音（macOS / 系統）",
+      "openai": "OpenAI 語音合成 (gpt-4o-mini-tts)",
+      "minimax": "MiniMax 海螺語音 (Speech-02 HD)",
+      "siliconflow": "SiliconFlow 語音 (CosyVoice2 / Fish)",
+      "elevenlabs": "ElevenLabs 多語系語音 v2",
+      "customHttp": "自訂 HTTP 語音端點"
+    },
+    "emotion": {
+      "neutral": "自然平穩",
+      "happy": "愉快開朗",
+      "sad": "低沉感傷",
+      "angry": "激動憤怒",
+      "fearful": "緊張恐懼",
+      "calm": "沉著冷靜"
+    }
+  },
+  "takes": {
+    "modalTitle": "多版本抽卡保險箱與並排對比",
+    "modalHint": "每次重新生成影片都會自動保存歷史版本，可隨時並排同步播放並切換採用版本。",
+    "syncPlay": "▶ 同步重播 A / B",
+    "emptyState": "此鏡頭尚未有已生成的影片版本。生成後會自動收入保險箱。",
+    "activeBadge": "當前採用 ✓",
+    "loadingPreview": "載入預覽中…",
+    "pinBtn": "設為採用版本",
+    "pinnedToast": "已設為當前採用鏡頭版本",
+    "compareChip": "🎞️ A/B 版本"
+  },
+  "storyboard": {
+    "pageTitle": "分鏡故事板",
+    "pageSubtitle": "視覺化鳥瞰全集鏡頭、首尾幀連貫鎖定、角色配音試聽與多版本抽卡對比。",
+    "pageSubtitleShort": "電影分鏡網格 · 首尾幀鎖定 · 逐鏡配音與多版本抽卡",
+    "emptyNoStoryHint": "可先前往「故事」建立專案，或直接開啟人工智能導演助手貼上劇本一鍵生成。",
+    "addShot": "新增分鏡",
+    "batchGenerate": "⚡ 批次生成全片",
+    "emptyShotsTitle": "尚未建立任何分鏡鏡頭",
+    "emptyShotsHint": "貼上小說或大綱讓「導演助手」自動拆解角色、場景與分鏡，或手動新增第一個鏡頭。",
+    "seamTooltip": "自動承接上一鏡尾幀與視覺設定，保持人物與光影連貫",
+    "seamLocked": "🔗 鎖定上鏡尾幀",
+    "seamText": "⛓️ 劇本連貫",
+    "statusReady": "已出片",
+    "statusGenerating": "生成中",
+    "statusStill": "已有分鏡圖",
+    "statusDraft": "待出圖",
+    "noFrameYet": "點擊下方「分鏡圖」或「動態片」生成畫面",
+    "hideVideo": "⏹ 收起預覽",
+    "playVideo": "▶ 播放鏡頭",
+    "openInNodeBoard": "節點精修 ↗",
+    "dialoguePlaceholder": "輸入此鏡對白、動作或 [運鏡提示]…",
+    "genStillBtn": "🖼️ 分鏡圖",
+    "genVideoBtn": "🎬 動態片",
+    "speakTooltip": "使用角色綁定聲線試聽此句對白",
+    "noDialogueToSpeak": "此鏡頭尚未填寫對白，請先輸入台詞再試聽"
+  },
+  "copilot": {
+    "drawerTitle": "導演助手 Copilot",
+    "drawerSubtitle": "一鍵小說拆解分鏡 · 自然語言批次改鏡",
+    "openBtn": "✨ 導演助手",
+    "triggerShort": "✨ 智能拆鏡",
+    "analyzeCta": "✨ 一鍵劇本智能拆鏡",
+    "tabBreakdown": "✨ 一鍵劇本拆解嚮導",
+    "tabRevise": "🎬 對話式批次改鏡",
+    "scriptInputLabel": "貼上小說章節、故事大綱或對白劇本",
+    "scriptPlaceholder": "例如：深夜暴雨的霓虹街角，女偵探阿琳推開古董鐘錶店木門，櫃檯上放著一枚正在倒數的懷錶…",
+    "targetShotsLabel": "目標鏡數",
+    "aspectLabel": "目標畫幅",
+    "analyzeBtn": "✨ 智能拆解全套分鏡",
+    "approveBtn": "🚀 核准並一鍵建立角色 · 場景 · 分鏡",
+    "needScript": "請先輸入小說段落、大綱或劇本內容",
+    "populatedSuccess": "已自動建立角色、場景與分鏡故事板！",
+    "needStoryForRevise": "請先選擇一個故事",
+    "reviseInputLabel": "輸入修改現有分鏡的導演指示",
+    "revisePlaceholder": "例如：將第 2 到第 4 鏡改為緊張對峙特寫…",
+    "proposeReviseBtn": "🎬 預覽批次改鏡建議",
+    "applyReviseBtn": "✓ 套用全部修改 ({{count}})",
+    "revisedSuccess": "已批次更新 {{count}} 個分鏡！"
+  },
+  "bento": {
+    "overallTitle": "成片就緒度",
+    "shotsUnit": "鏡",
+    "quickExport": "輸出成片",
+    "castLock": "角色定妝與聲線",
+    "voiceBoundSub": "已綁聲線 {{count}} 人",
+    "storyboardStills": "分鏡關鍵幀",
+    "readyLabel": "就緒",
+    "videoClips": "動態鏡頭片",
+    "renderedLabel": "已出片",
+    "runtime": "片長與畫幅",
+    "linesLabel": "句對白"
+  },
+  "cmdk": {
+    "dialogTitle": "全域指令面板",
+    "triggerTooltip": "快速搜尋與指令面板 (⌘K)",
+    "sidebarTrigger": "快速跳轉 / 指令…",
+    "searchPlaceholder": "搜尋頁面、切換故事、開啟導演助手、切換 9:16 畫幅或模型…",
+    "noResults": "找不到相符的指令或專案",
+    "openCopilot": "開啟導演助手 Copilot",
+    "openCopilotSub": "一鍵小說拆解分鏡 · 自然語言批次改鏡",
+    "goStoryboard": "前往分鏡故事板（網格視圖）",
+    "goNodeBoard": "前往流程節點畫布（節點視圖）",
+    "goTrack": "前往多軌時間軸（剪輯軌道）",
+    "setAspect916": "切換專案畫幅：9:16 直向短劇",
+    "setAspect169": "切換專案畫幅：16:9 橫向電影",
+    "themeDark": "外觀主題：深曜黑劇院模式",
+    "themeLight": "外觀主題：明亮紙本模式",
+    "switchStoryPrefix": "切換並打開分鏡：",
+    "switchProviderPrefix": "切換對話模型預設："
+  },
+  "rig": {
+    "modalTitle": "物理攝影機與光學鏡頭控制台",
+    "modalSubtitle": "精準設定機身感光元件、光學焦段、景深光圈與機械運鏡軌跡，生圖與生片自動注入專業攝影指導語。",
+    "motionSectionLabel": "機械運鏡軌跡（動態向量預覽）",
+    "bodySectionLabel": "電影攝影機身與底片感光規格",
+    "focalSectionLabel": "光學定焦鏡頭焦段",
+    "apertureSectionLabel": "光圈與景深虛化",
+    "compiledPreviewLabel": "自動編譯光學指導語預覽",
+    "clearBtn": "清除機位鎖定",
+    "applyBtn": "✓ 鎖定此鏡攝影機參數",
+    "chipDefault": "光學機位",
+    "savedToast": "已更新鏡頭物理攝影機參數",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35 數位電影機",
+      "kodak35mm": "Kodak Vision3 35mm 菲林機",
+      "anamorphicScope": "Cooke 2.39:1 變形寬銀幕鏡頭組",
+      "vintageVhs": "90年代復古手持 DV 紀實磁帶"
+    },
+    "motion": {
+      "static": "定鏡鎖定 (Static)",
+      "dollyIn": "軌道慢推 (Dolly In)",
+      "crashZoom": "急推變焦 (Crash Zoom)",
+      "orbit360": "環繞運鏡 (Orbit)",
+      "craneUp": "搖臂升空 (Crane Up)",
+      "handheld": "紀實手持 (Handheld)",
+      "snorricam": "貼臉跟拍 (SnorriCam)",
+      "whipPan": "高速甩鏡 (Whip Pan)"
+    }
+  },
+  "lut": {
+    "stripTitle": "電影調色風格與色彩基因色票",
+    "exportLabel": "電影調色濾鏡（烤入成片）",
+    "grainLabel": "底片顆粒",
+    "none": "Rec.709 原色直出",
+    "kodak2383": "Kodak 2383 暖金菲林",
+    "tealOrange": "Teal & Orange 荷里活大片",
+    "wongNeon": "王家衛霓虹暗綠",
+    "cyberpunk": "Cyberpunk 賽博紫青",
+    "makotoAnime": "新海誠通透晴空",
+    "silverNoir": "Silver Noir 銀鹽黑白",
+    "xianxiaMist": "古風水墨青瓷柔霧",
+    "grain": {
+      "none": "無顆粒",
+      "subtle": "細膩微粒",
+      "classic-35mm": "35mm 菲林感"
+    }
+  },
+  "pacing": {
+    "panelTitle": "黃金三秒開局診斷與全集情緒張力流光曲線",
+    "hookBadge": "黃金前3秒",
+    "cliffhangerBadge": "尾鏡懸念",
+    "verdictNeedsHook": "建議：首鏡可加入急推變焦或重低音強化前3秒留存",
+    "verdictNeedsClimax": "建議：中後段可加入衝突對白或驚悚拉升音效推高高潮",
+    "verdictStrong": "節奏極佳：開局吸睛且張力曲線層次分明 ✓",
+    "hideToggle": "▾ 收起黃金三秒與張力曲線",
+    "showToggle": "▸ 展開黃金三秒與張力曲線"
+  },
+  "sfx": {
+    "auditionBarLabel": "內建卡點音效試聽（可在分鏡卡直接掛載並烤入成片）：",
+    "noneOption": "+ 卡點音效",
+    "bakeExportToggle": "混入分鏡卡點環境音效 (Foley & SFX)",
+    "rainNight": "深夜暴雨環境音",
+    "subBoom": "懸疑重低音衝擊",
+    "heartbeat": "緊張雙重怒跳心跳",
+    "whoosh": "高速轉場呼嘯",
+    "suspenseRiser": "驚悚高頻拉升",
+    "cyberHum": "賽博霓虹電流底噪"
+  },
+  "screening": {
+    "modalTitle": "全屏動態預演試片室",
+    "openBtn": "🎬 試片室預演",
+    "safeZone916": "📱 9:16 平台安全框",
+    "thirdsGrid": "📐 三分法網格",
+    "scopeBars": "🎬 2.39:1 遮幅",
+    "pauseBtn": "⏸ 暫停預演",
+    "playBtn": "▶ 繼續預演",
+    "restartBtn": "↺ 從頭播放"
+  },
+  "pitch": {
+    "modalTitle": "劇組招商提案書與分鏡通告單",
+    "modalHint": "自動彙整專案視覺聖經、色彩基因色票、演員陣容與光學分鏡表，可匯出獨立互動 HTML 提案檔發送予客戶或團隊。",
+    "openBtn": "📋 招商提案書",
+    "downloadHtmlBtn": "⬇ 匯出獨立 HTML 提案包",
+    "castHeading": "主演角色陣容",
+    "shotsHeading": "分鏡拍攝通告單"
   }
 }

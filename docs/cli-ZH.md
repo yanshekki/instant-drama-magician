@@ -103,7 +103,7 @@ instant-drama app open|build
 
 ## 探索與 invoke
 
-Electron、Web、CLI 共用 **`registerAllHandlers`** — **190** 個 channel。
+Electron、Web、CLI 共用 **`registerAllHandlers`** — **195** 個 channel。
 
 ```bash
 instant-drama doctor --json
@@ -133,15 +133,21 @@ instant-drama media check-ffmpeg --json
 
 Namespaces 包括：`actions` `activity` `ai` `app` `chapters` `characters` `comics` `costumes` `desktopNotify` `diagnostics` `gateway` `generation` `keyArt` `media` `mediaGen` `project` `props` `scenes` `settings` `shell` `souls` `spatial` `stories` `support` `timeline` `updates` `videoPrep` `webServer`。
 
-## 近期 API 表面（1.11.4）
+## 近期 API 表面（2.1.0）
 
 桌面、Web、CLI 共用同一 registry。優先用 **domain sugar** 或 `invoke`。
+
+**Studio Pro 與導演工作檯（2.0.0–2.1.0）**新增 **五條** channel——合計 **195** 條：
+- `stories:directorCopilot` — `⌘J` AI 導演助手（`mode: "breakdown"` 劇本自動拆解全集分鏡；`mode: "revise"` 對話式批次改鏡）
+- `media:previewTts` — 角色專屬聲線庫即時試聽（支援系統語音／OpenAI／ElevenLabs／Fish Audio／MiniMax Speech-02）
+- `timeline:listTakes`、`timeline:selectTake`、`timeline:deleteTake` — 非破壞性多版本片庫（`<entryId>_takes.json`）與採用版本切換
+- `media:exportFinal` 支援 `colorLut`（`kodak-2383`、`teal-orange`、`cyberpunk`、`wong-neon`、`a24-mute`、`silver-noir`、`golden-hour`、`none`）、`filmGrain`（`none`、`subtle`、`classic-35mm`）、`subtitleStyle`（`classic`、`viral-9-16`、`comic`、`minimal`）、`bakeShotSfx` 及 `aspectOverride`（`keep`、`9:16`、`16:9`）。
 
 **1.8.0 進階碼板** **不加新 channel**。桌面「進階」把範本編入現有文字欄。角色／場景／道具／動作的 create／update 可把選擇 ID 寫入 `profileJson`（`appearanceKit`、`costumeKit`、`voiceKit`、`mannerismKit`、`locationKit`、`setDressingKit`、`cameraKit`、`propLookKit`、`motionKit`、`hardRulesKit`）。服裝館造型與故事風格／鐵則只套用文字（無 kit 袋）。圖像／影片處理程式仍只使用組裝後的文字。合約以 `channels describe characters:update` 為準。
 
 **角色攝影集**只加 **一條** channel（`characters:renderPhotoBook`）。靜圖沿用現有 `mediaGen:*`（`kind=character-photoshoot`）。桌面出片走 `kind=character-photoshoot-clip`（與介紹片 MediaGen 步驟相同：提取 → 潤飾導演提示 → 跳過靜圖 → `videoPrep:confirm`），再以 `concatOnly` 串 **當前相冊**。短片提取以該相冊靜圖做像素底圖（人設參考只作視覺參考）。永久相冊記在 `profileJson.photoBook.albums`（舊頂層 `shots` 會遷入 `album_default`；不寫入身分 `refGalleryJson`）。桌面鏡頭範本在攝影集編輯欄選擇，出影片彈窗可再改。時間軸節拍與主視覺鏡頭同樣以 `cameraTemplateId` 記住（`timeline:update`／`keyArt:updateShot`）。MediaGen 靜圖（`timeline-still`、`key-art`、`story-cover`、`character-photoshoot`）與視頻 kind 可在 `mediaGen:extract` 傳 `introTemplateId`。CLI `ai-clips` 仍然使用 `introTemplateId`；可選 `albumId` 指定要串的相冊。
 
-**空間交換包（1.11.4）**加 **五條** channel（`spatial:compileBeat`、`spatial:importPackage`、`spatial:attachRef`、`spatial:blenderStatus`、`spatial:generateMesh`）——合計 **190**。白模靜圖鎖定分鏡靜圖的走位，再走現有圖生影片。可選貼圖平面 glTF 只是走位代理，不是成片。Blender 是命令列客戶端——見 [blender-ZH.md](./blender-ZH.md)。請用 `channels describe`，此處不羅列全部 channel。
+**空間交換包（1.11.4）**新增 **五條** channel（`spatial:compileBeat`、`spatial:importPackage`、`spatial:attachRef`、`spatial:blenderStatus`、`spatial:generateMesh`）。白模靜圖鎖定分鏡靜圖的走位，再走現有圖生影片。可選貼圖平面 glTF 只是走位代理，不是成片。Blender 是命令列客戶端——見 [blender-ZH.md](./blender-ZH.md)。請用 `channels describe`，此處不羅列全部 channel。
 
 **十語 PromptCatalog**——角色表／場地板／換裝／幾何／畫質鎖與 packs 均為該語正文（準則為香港書面語）。`mediaGen:extract` 傳 `payload.locale`。不加 channel。
 
@@ -171,7 +177,10 @@ Namespaces 包括：`actions` `activity` `ai` `app` `chapters` `characters` `com
 | `chapters:list`／`create`／`update`／`delete`／`reorder` | 故事章節正文 | `instant-drama chapters list --args '["S"]' --json` |
 | `chapters:aiFill`／`aiPolish` | 生成或潤飾章節 | `instant-drama chapters ai-fill --args '[{"storyId":"S","idea":"…"}]' --json` |
 | `chapters:generateCast` | 由章節預覽或寫入角色／場景／道具／動作 | `instant-drama chapters generate-cast --args '[{"storyId":"S","preview":true}]' --json` |
-| `media:exportFinal` | 時間軸成片，或 `{ clipSource: "comics" }` 只串已有片的漫畫頁 | `instant-drama media export-final --args '["S",{"clipSource":"comics"}]' --json` |
+| `stories:directorCopilot` | 劇本自動拆解全集分鏡或批次改鏡 | `instant-drama stories director-copilot --args '[{"mode":"breakdown","scriptText":"…","locale":"zh-HK"}]' --json` |
+| `timeline:listTakes`／`selectTake`／`deleteTake` | 非破壞性多版本片庫（`<entryId>_takes.json`） | `instant-drama timeline list-takes --args '["S","E"]' --json` |
+| `media:previewTts` | 角色聲線庫 TTS 試聽合成 | `instant-drama media preview-tts --args '[{"text":"你好","provider":"openai","voice":"alloy"}]' --json` |
+| `media:exportFinal` | 時間軸成片（支援 `colorLut`、`filmGrain`、`subtitleStyle`、`bakeShotSfx`、`aspectOverride`），或 `{ clipSource: "comics" }` 只串已有片的漫畫頁 | `instant-drama media export-final --args '["S",{"colorLut":"cyberpunk","filmGrain":"classic-35mm","subtitleStyle":"viral-9-16"}]' --json` |
 | `desktopNotify:show` | 作業系統完成通知 | `instant-drama desktopNotify show --args '[{"title":"T","body":"B"}]' --json` |
 | `timeline:getAdvancedPrep` | 進階預備 snapshot | `instant-drama timeline get-advanced-prep --args '["S"]' --json` |
 | `timeline:setCastPrep` | 儲存 cast 鎖定 | `instant-drama timeline set-cast-prep --args '[{...}]' --json` |
@@ -201,7 +210,7 @@ instant-drama channels describe costumes:appendTryOnStill --json
 bash scripts/cli-smoke.sh
 # 或手動：
 npm run instant-drama -- version
-npm run instant-drama -- doctor --json          # 預期 channelCount 189
+npm run instant-drama -- doctor --json          # 預期 channelCount 195
 npm run instant-drama -- channels list --filter mediaGen --json
 npm run instant-drama -- channels describe mediaGen:extract --json
 npm run instant-drama -- channels describe costumes:appendTryOnStill --json
@@ -247,7 +256,7 @@ instant-drama server start --port 8787 --host 0.0.0.0
 | 能力 | 狀態 |
 |------|------|
 | Shared `registerAllHandlers` | ✅ Electron + web + CLI |
-| Channel 數 | **190** |
+| Channel 數 | **195** |
 | `instant-drama invoke` | ✅ 任意 channel |
 | Domain sugar | ✅ 全部 namespace |
 | OpenAI tool schema | ✅ |

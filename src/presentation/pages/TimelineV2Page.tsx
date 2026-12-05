@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { snapVideoSeconds } from '../../domain/videoDuration'
+import { summarizeTimelinePreFlight } from '../../domain/preFlightPlan'
 import { pageRootClass, timelineBottomBarClass } from '../lib/mobileLayout'
 import { writeTimelinePagePref } from '../lib/timelinePagePref'
 import { TimelineViewSwitch } from '../components/timeline/TimelineViewNav'
@@ -160,19 +161,24 @@ export function TimelineV2Page(): JSX.Element {
             </>
           }
         />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-6">
-          <EmptyState message={t('timeline.pickStoryHint')} />
-          {s.stories.length === 0 && (
-            <Button variant="secondary" onClick={() => s.navigate('/')}>
-              {t('timeline.goStories')}
-            </Button>
-          )}
+        <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
+          <EmptyState
+            message={t('timeline.pickStoryHint')}
+            action={
+              s.stories.length === 0 ? (
+                <Button onClick={() => s.navigate('/')}>
+                  {t('timeline.goStories')}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       </div>
     )
   }
 
   const selected = s.selected
+  const preFlight = summarizeTimelinePreFlight(s.entries)
 
   return (
     <div className={pageRootClass}>
@@ -194,22 +200,47 @@ export function TimelineV2Page(): JSX.Element {
       />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-800/80 px-3 py-2 sm:px-6">
-          <span className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2.5 py-1 text-[11px] text-ink-300">
+        <div
+          data-testid="timeline-preflight-chips"
+          data-tour="preflight-bar"
+          className="flex flex-wrap items-center gap-1.5 border-b border-ink-800/80 bg-ink-950/60 px-3 py-2 backdrop-blur-md sm:px-6"
+        >
+          <span className="rounded-full border border-ink-700/80 bg-ink-900/75 px-2.5 py-1 text-[11px] text-ink-200">
             {t('timeline.duration', { seconds: s.totalDuration.toFixed(1) })}
           </span>
-          <span className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2.5 py-1 text-[11px] text-emerald-200/90">
+          <span className="rounded-full border border-mint-500/35 bg-mint-950/40 px-2.5 py-1 text-[11px] font-medium text-mint-200">
             {t('timeline.readyCount', {
               ready: s.readyCount,
               total: s.entries.length
             })}
           </span>
+          {preFlight.pendingClips > 0 && (
+            <span className="rounded-full border border-brand-500/35 bg-brand-950/45 px-2.5 py-1 text-[11px] text-brand-200">
+              {t('timeline.preFlightPending', {
+                clips: preFlight.pendingClips,
+                seconds: preFlight.pendingVideoSeconds
+              })}
+            </span>
+          )}
+          {preFlight.overpacedClipNumbers.length > 0 && (
+            <span
+              data-testid="timeline-pacing-warning"
+              className="rounded-full border border-amber-500/45 bg-amber-950/50 px-2.5 py-1 text-[11px] font-medium text-amber-200"
+            >
+              ⚠{' '}
+              {t('timeline.pacingWarning', {
+                clips: preFlight.overpacedClipNumbers
+                  .map((n) => `#${n}`)
+                  .join(', ')
+              })}
+            </span>
+          )}
           {s.failedCount > 0 && (
             <span className="rounded-full border border-rose-900/50 bg-rose-950/40 px-2.5 py-1 text-[11px] text-rose-200">
               {t('timeline.failedCount', { n: s.failedCount })}
             </span>
           )}
-          <span className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2.5 py-1 text-[11px] text-brand-200">
+          <span className="rounded-full border border-ink-700/80 bg-ink-900/75 px-2.5 py-1 text-[11px] text-brand-200">
             {t('timeline.videoMode', { mode: s.videoMode })}
           </span>
         </div>
@@ -233,7 +264,7 @@ export function TimelineV2Page(): JSX.Element {
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-ink-800">
               <div
-                className="h-full bg-brand-500 transition-all"
+                className="ysk-gradient-bar h-full transition-all"
                 style={{ width: `${Math.max(s.progressPct, 4)}%` }}
               />
             </div>

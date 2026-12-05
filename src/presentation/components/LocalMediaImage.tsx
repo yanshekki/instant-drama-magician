@@ -386,12 +386,12 @@ export function LocalMediaImage({
     <div
       className={
         actionsLayout === 'overlay'
-          ? // Always 2 equal columns per row (放大 | 另存為); extra actions wrap
-            'absolute inset-x-0 bottom-0 z-10 grid w-full grid-cols-2 gap-1.5 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 pt-6'
+          ? // Sleek cinema scrim + floating glass pills (fade in on card hover on desktop, always accessible in DOM)
+            'idm-scrim-tile absolute inset-x-0 bottom-0 z-10 grid w-full grid-cols-2 gap-1.5 p-2.5 pt-8 sm:translate-y-1 sm:opacity-0 sm:transition-all sm:duration-200 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100'
           : actionsLayout === 'compact'
             ? 'absolute inset-x-0 bottom-0 z-10 grid w-full grid-cols-2 gap-0.5 bg-black/75 p-0.5'
-            : // Even grid: two equal-width buttons per row
-              'grid w-full shrink-0 grid-cols-2 gap-1.5 border-t border-ink-800 bg-ink-950/95 p-2'
+            : // Even grid: two equal-width pill buttons per row
+              'grid w-full shrink-0 grid-cols-2 gap-1.5 border-t border-ink-800/80 bg-ink-950/90 p-2 backdrop-blur-sm'
       }
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
@@ -799,25 +799,25 @@ function actionBtnClass(
   muted: boolean
 ): string {
   const base =
-    'box-border w-full rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-40'
+    'box-border w-full rounded-full font-medium transition disabled:cursor-not-allowed disabled:opacity-40'
   if (layout === 'compact') {
     return [
       base,
-      'inline-flex h-7 items-center justify-center px-0.5 text-[8px] leading-tight text-white hover:bg-white/15',
+      'inline-flex h-7 items-center justify-center px-1 text-[8px] leading-tight text-white hover:bg-white/15',
       muted ? 'opacity-50' : ''
     ].join(' ')
   }
   if (layout === 'overlay') {
     return [
       base,
-      'inline-flex h-9 items-center justify-center bg-white/15 px-2 text-[11px] text-white backdrop-blur hover:bg-white/25',
+      'inline-flex h-7 items-center justify-center border border-white/15 bg-black/55 px-2.5 text-[11px] text-white/95 backdrop-blur-md hover:border-mint-400/60 hover:bg-black/80 hover:text-mint-200',
       muted ? 'opacity-50' : ''
     ].join(' ')
   }
-  // Bar: fixed height + full grid cell width → equal neat buttons
+  // Bar: fixed height + full grid cell width → equal neat pill buttons
   return [
     base,
-    'inline-flex h-10 items-center justify-center border border-ink-600 bg-ink-800 px-2 text-center text-[11px] leading-none text-ink-100 hover:border-ink-500 hover:bg-ink-700 sm:text-xs',
+    'inline-flex h-9 items-center justify-center border border-ink-700/80 bg-ink-900/90 px-2.5 text-center text-[11px] leading-none text-ink-100 hover:border-mint-400/50 hover:bg-ink-800 sm:text-xs',
     muted ? 'opacity-50' : ''
   ].join(' ')
 }

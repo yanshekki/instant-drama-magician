@@ -11,6 +11,7 @@ import {
   extractSpokenLines,
   parseBeatContent
 } from './beatContent'
+import { compileCinemaRigPrompt, readShotStudioMeta } from './cinemaRig'
 import { ensureHardRules } from './promptHardRules'
 import {
   parseSpokenLanguageInput,
@@ -327,6 +328,10 @@ export function buildClipPrompt(options: {
     options.scene?.cameraNotes
       ? `Camera: ${options.scene.cameraNotes.slice(0, 200)}`
       : null,
+    (() => {
+      const rig = readShotStudioMeta(options.beatContentJson).cinemaRig
+      return rig ? compileCinemaRigPrompt(rig) : null
+    })(),
     options.prop
       ? [
           `Prop: ${options.prop.name} — ${options.prop.description}`,

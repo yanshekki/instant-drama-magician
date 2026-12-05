@@ -378,52 +378,84 @@ export function KeyArtPage(): JSX.Element {
     setTab(id)
   }
 
-  if (!stories.length) {
+  const storyPicker = (
+    <Select
+      aria-label={t('keyArt.story')}
+      className="!w-[12rem]"
+      value={activeStoryId ?? ''}
+      onChange={(e) => setActiveStoryId(e.target.value || null)}
+      disabled={stories.length === 0}
+    >
+      {stories.length === 0 ? (
+        <option value="">{t('keyArt.noStories')}</option>
+      ) : (
+        stories.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.title}
+          </option>
+        ))
+      )}
+    </Select>
+  )
+
+  if (!activeStoryId) {
     return (
       <div className={pageRootClass}>
-        <PageHeader title={t('keyArt.title')} subtitle={t('keyArt.subtitle')} />
-        <EmptyState message={t('keyArt.noStories')} />
-        <Button onClick={() => navigate('/')}>{t('keyArt.goStories')}</Button>
+        <PageHeader
+          title={t('keyArt.title')}
+          subtitle={t('keyArt.subtitle')}
+          actions={stories.length > 0 ? storyPicker : undefined}
+        />
+        <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
+          <EmptyState
+            message={
+              stories.length === 0
+                ? t('keyArt.noStories')
+                : t('comics.pickStoryHint')
+            }
+            action={
+              stories.length === 0 ? (
+                <Button onClick={() => navigate('/')}>
+                  {t('keyArt.goStories')}
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
       </div>
     )
   }
 
   return (
     <div className={pageRootClass}>
-      <header className="flex shrink-0 flex-col gap-2 border-b border-ink-800 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <PageHeader title={t('keyArt.title')} subtitle={t('keyArt.subtitle')} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            aria-label={t('keyArt.story')}
-            className="!w-[12rem]"
-            value={activeStoryId || ''}
-            onChange={(e) => setActiveStoryId(e.target.value || null)}
-          >
-            {stories.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </Select>
-          <Button onClick={() => void handleAdd()}>{t('keyArt.addShot')}</Button>
-        </div>
-      </header>
+      <PageHeader
+        title={t('keyArt.title')}
+        subtitle={t('keyArt.subtitle')}
+        actions={
+          <>
+            {storyPicker}
+            <Button onClick={() => void handleAdd()}>{t('keyArt.addShot')}</Button>
+          </>
+        }
+      />
       {loadError ? (
-        <p className="px-6 py-2 text-sm text-rose-300">{loadError}</p>
+        <div className="mx-6 mt-3 rounded-xl border border-rose-900/50 bg-rose-950/40 px-4 py-2.5 text-sm text-rose-100">
+          {loadError}
+        </div>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="min-h-0 shrink-0 overflow-y-auto border-b border-ink-800 px-3 py-3 lg:w-64 lg:border-b-0 lg:border-r">
+        <aside className="min-h-0 shrink-0 overflow-y-auto border-b border-ink-800/85 bg-ink-950/55 px-3 py-3 backdrop-blur-md sm:px-4 lg:w-64 lg:border-b-0 lg:border-r">
           <button
             type="button"
             aria-expanded={bookOpen}
-            className="mb-3 flex w-full items-center justify-between rounded-lg border border-ink-800 bg-ink-900/70 px-3 py-2 text-left text-xs font-medium text-ink-200"
+            className="mb-3 flex w-full items-center justify-between rounded-xl border border-ink-800/90 bg-ink-900/75 px-3 py-2 text-left text-xs font-medium text-ink-200 transition hover:border-mint-400/40"
             onClick={() => setBookOpen((v) => !v)}
           >
             {t('keyArt.bookSettings')}
             <span className="text-ink-500">{bookOpen ? '▴' : '▾'}</span>
           </button>
           {bookOpen ? (
-            <div className="mb-3 space-y-2">
+            <div className="mb-3 space-y-2.5 rounded-xl border border-ink-800/90 bg-ink-900/75 p-3 backdrop-blur-md">
               <label className="block text-[11px] text-ink-400">
                 {t('keyArt.bookStyle')}
                 <Select
@@ -451,10 +483,10 @@ export function KeyArtPage(): JSX.Element {
                     key={id}
                     type="button"
                     className={[
-                      'rounded-md border px-2 py-1 text-[10px]',
+                      'rounded-full border px-2.5 py-1 text-[10px] font-medium transition',
                       bookPageFormat === id
-                        ? 'border-brand-500 text-brand-100'
-                        : 'border-ink-700 text-ink-400'
+                        ? 'border-mint-400/60 bg-mint-950/60 text-mint-200'
+                        : 'border-ink-700/80 text-ink-400 hover:border-ink-600'
                     ].join(' ')}
                     onClick={() => setBookPageFormat(id)}
                   >
@@ -490,10 +522,10 @@ export function KeyArtPage(): JSX.Element {
                     key={p.id}
                     type="button"
                     className={[
-                      'flex w-full items-center gap-2 rounded-xl border p-2 text-left',
+                      'flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition',
                       p.id === selectedId
-                        ? 'border-brand-500 bg-brand-950/50'
-                        : 'border-ink-800 bg-ink-900/40'
+                        ? 'border-mint-400/55 bg-gradient-to-r from-brand-950/85 to-mint-950/35 shadow-glow-fusion'
+                        : 'border-ink-800/85 bg-ink-900/60 hover:border-mint-400/35'
                     ].join(' ')}
                     onClick={() => setSelectedId(p.id)}
                   >
@@ -530,17 +562,17 @@ export function KeyArtPage(): JSX.Element {
         </aside>
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           {!selected ? (
-            <div className="p-6">
+            <div className="flex flex-1 items-center justify-center p-6">
               <EmptyState message={t('keyArt.empty')} />
             </div>
           ) : (
             <>
-              <div className="shrink-0 border-b border-ink-800 px-3 pt-3 sm:px-6">
+              <div className="shrink-0 border-b border-ink-800/85 bg-ink-950/45 px-3 pt-3 backdrop-blur-md sm:px-6">
                 <h2 className="text-sm font-semibold text-ink-100">
                   {t('keyArt.shotN', { n: selected.order + 1 })}
                 </h2>
                 <div
-                  className="mt-2 flex gap-1"
+                  className="mt-2 flex gap-0.5"
                   role="tablist"
                   aria-label={t('keyArt.title')}
                 >
@@ -550,24 +582,30 @@ export function KeyArtPage(): JSX.Element {
                       ['materials', 'keyArt.tabMaterials'],
                       ['image', 'keyArt.tabImage']
                     ] as const
-                  ).map(([id, key]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      id={`keyart-tab-${id}`}
-                      aria-selected={tab === id}
-                      className={[
-                        'rounded-t-lg px-3 py-1.5 text-xs font-medium',
-                        tab === id
-                          ? 'bg-ink-800 text-ink-50'
-                          : 'text-ink-400 hover:text-ink-200'
-                      ].join(' ')}
-                      onClick={() => chooseTab(id)}
-                    >
-                      {t(key)}
-                    </button>
-                  ))}
+                  ).map(([id, key]) => {
+                    const active = tab === id
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        id={`keyart-tab-${id}`}
+                        aria-selected={active}
+                        className={[
+                          'relative min-h-11 shrink-0 px-3 py-2.5 text-sm font-medium transition',
+                          active
+                            ? 'text-mint-200'
+                            : 'text-ink-400 hover:text-ink-200'
+                        ].join(' ')}
+                        onClick={() => chooseTab(id)}
+                      >
+                        {t(key)}
+                        {active ? (
+                          <span className="ysk-gradient-bar absolute inset-x-2 bottom-0 h-0.5 rounded-full shadow-[0_0_8px_rgba(0,254,217,0.45)]" />
+                        ) : null}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
@@ -589,10 +627,10 @@ export function KeyArtPage(): JSX.Element {
                             role="radio"
                             aria-checked={pageFormat === id}
                             className={[
-                              'rounded-lg border px-3 py-1.5 text-xs',
+                              'rounded-full border px-3.5 py-1.5 text-xs font-medium transition',
                               pageFormat === id
-                                ? 'border-brand-500 bg-brand-950/40 text-brand-100'
-                                : 'border-ink-700 text-ink-300'
+                                ? 'border-mint-400/60 bg-mint-950/55 text-mint-200 shadow-glow-mint'
+                                : 'border-ink-700/80 bg-ink-900/65 text-ink-300 hover:border-mint-400/35'
                             ].join(' ')}
                             onClick={() => {
                               setPageFormat(id)
@@ -635,10 +673,10 @@ export function KeyArtPage(): JSX.Element {
                           key={tp.id}
                           type="button"
                           className={[
-                            'rounded-xl border p-3 text-left text-xs',
+                            'rounded-2xl border p-3.5 text-left text-xs transition',
                             shotType === tp.id
-                              ? 'border-brand-500 bg-brand-950/40'
-                              : 'border-ink-800 bg-ink-900/40'
+                              ? 'border-mint-400/60 bg-gradient-to-br from-brand-950/90 to-mint-950/35 shadow-glow-fusion'
+                              : 'border-ink-800/85 bg-ink-900/65 hover:border-mint-400/35'
                           ].join(' ')}
                           onClick={() => pickType(tp.id)}
                         >
@@ -835,10 +873,10 @@ export function KeyArtPage(): JSX.Element {
                               aria-checked={on}
                               disabled={disabled}
                               className={[
-                                'rounded-xl border p-3 text-left text-xs',
+                                'rounded-2xl border p-3.5 text-left text-xs transition',
                                 on
-                                  ? 'border-brand-500 bg-brand-950/40'
-                                  : 'border-ink-800 bg-ink-900/40',
+                                  ? 'border-mint-400/60 bg-gradient-to-br from-brand-950/90 to-mint-950/35 shadow-glow-fusion'
+                                  : 'border-ink-800/85 bg-ink-900/65 hover:border-mint-400/35',
                                 disabled ? 'opacity-50' : ''
                               ].join(' ')}
                               onClick={() => pickMethod(m.id)}

@@ -129,22 +129,28 @@ export function TimelineGraphCanvas({
           {TIMELINE_GRAPH_STAGES.map((stage) => (
             <span
               key={stage}
-              className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2 py-0.5 text-[10px] text-ink-400"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink-700/80 bg-ink-900/75 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-300 backdrop-blur-md"
             >
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-mint-400/80" />
               {t(`timeline.graph.stage.${stage}`)}
             </span>
           ))}
         </div>
-        <Button
-          variant="ghost"
-          className="!px-2 !py-1 !text-[11px]"
-          onClick={() => {
-            setPan({ x: 0, y: 0 })
-            setScale(1)
-          }}
-        >
-          {t('timeline.graph.zoomReset')}
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <span className="rounded-full border border-ink-800/80 bg-ink-950/80 px-2.5 py-0.5 font-mono text-[10px] text-mint-300">
+            {Math.round(scale * 100)}%
+          </span>
+          <Button
+            variant="ghost"
+            className="!h-7 !min-h-7 !px-2.5 !py-0 !text-[11px]"
+            onClick={() => {
+              setPan({ x: 0, y: 0 })
+              setScale(1)
+            }}
+          >
+            {t('timeline.graph.zoomReset')}
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 lg:hidden" data-testid="timeline-graph-stack">
@@ -163,7 +169,8 @@ export function TimelineGraphCanvas({
       <div
         ref={hostRef}
         data-testid="timeline-graph-canvas"
-        className="relative hidden min-h-[22rem] flex-1 overflow-auto rounded-2xl border border-ink-800/80 bg-ink-900/20 lg:block lg:min-h-0"
+        data-tour="space-note-canvas"
+        className="idm-dot-canvas relative hidden min-h-[22rem] flex-1 overflow-auto rounded-2xl border border-ink-800/85 bg-ink-950/85 shadow-inner lg:block lg:min-h-0"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

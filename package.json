@@ -1,6 +1,6 @@
 {
   "name": "instant-drama-magician",
-  "version": "1.11.5",
+  "version": "2.1.0",
   "description": "InstantDrama Magician — AI short-drama desktop studio + idm CLI (OpenClaw/Hermes ready)",
   "main": "./out/main/index.js",
   "bin": {
@@ -35,7 +35,7 @@
   },
   "preferGlobal": true,
   "scripts": {
-    "dev": "ELECTRON_DISABLE_SANDBOX=1 electron-vite dev -- --no-sandbox --class=instant-drama-magician",
+    "dev": "node scripts/setup-mac-dev-app.mjs && ELECTRON_DISABLE_SANDBOX=1 electron-vite dev -- --no-sandbox --class=instant-drama-magician",
     "build": "electron-vite build",
     "build:web": "electron-vite build",
     "start:server": "tsx server/index.ts",
@@ -60,7 +60,7 @@
     "locales:generate": "node scripts/generate-locales.mjs",
     "locales:align": "node scripts/align-locales.mjs",
     "locales:zh-cn": "node scripts/generate-locales.mjs --zh-cn-only",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node scripts/setup-mac-dev-app.mjs",
     "pack": "npm run build && node scripts/check-prisma-engine-for-platform.mjs && electron-builder --dir",
     "dist": "npm run build && node scripts/check-prisma-engine-for-platform.mjs && electron-builder --publish never",
     "dist:linux": "npm run build && node scripts/check-prisma-engine-for-platform.mjs linux && electron-builder --linux AppImage deb --publish never",
@@ -147,7 +147,11 @@
       ],
       "category": "public.app-category.video",
       "icon": "build/icon.png",
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "CFBundleName": "InstantDrama Magician",
+        "CFBundleDisplayName": "InstantDrama Magician"
+      }
     },
     "dmg": {
       "artifactName": "InstantDrama-Magician-${version}-${arch}.${ext}"

@@ -17,6 +17,7 @@ import {
   collectAllowedMediaRoots,
   installLinuxDesktopIconPure,
   applyWindowIconPure,
+  applyMacDockIconPure,
   resolveScreenshotDefaultDir,
   disconnectPrismaSafe,
   ensureGatewayIfNeeded,
@@ -174,6 +175,7 @@ const appPaths: AppPaths = resolveAppPaths({
   profile: process.env.IDM_PROFILE || null
 })
 app.setPath('userData', appPaths.dataRoot)
+app.setName('InstantDrama Magician')
 ensureDataRoot(appPaths.dataRoot)
 ensureDirsNonFatal([
   appPaths.mediaRoot,
@@ -669,17 +671,18 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('class', APP_ICON_NAME)
 }
 
-/** Resolve packaged or dev app icon (pure YSK mark). */
+/** Resolve packaged or dev app icon (pure YSK squircle app icon). */
 export function resolveAppIconPath(): string | undefined {
   return resolveAppIconPathFrom([
     join(process.resourcesPath || '', 'icon.png'),
+    join(app.getAppPath(), 'build', 'icon.png'),
+    join(process.cwd(), 'build', 'icon.png'),
+    join(process.cwd(), 'src', 'assets', 'app-icon.png'),
     join(app.getAppPath(), 'resources', 'icon.png'),
     join(__dirname, '../../resources/icon.png'),
     join(__dirname, '../../../resources/icon.png'),
     join(process.cwd(), 'resources', 'icon.png'),
-    join(process.cwd(), 'build', 'icon.png'),
-    join(process.cwd(), 'build', 'icons', '512x512.png'),
-    join(process.cwd(), 'src', 'assets', 'app-icon.png')
+    join(process.cwd(), 'build', 'icons', '512x512.png')
   ])
 }
 
@@ -764,6 +767,12 @@ function createWindow(): void {
 
   if (iconPath) {
     applyWindowIcon(mainWindow, iconPath)
+    applyMacDockIconPure(
+      app.dock,
+      iconPath,
+      (p) => nativeImage.createFromPath(p),
+      process.platform
+    )
   }
 
   mainWindow.once('ready-to-show', () => {
@@ -828,6 +837,12 @@ app.whenReady().then(() => {
   reportAppIconPath(iconPath)
   if (iconPath) {
     installLinuxDesktopIcon(iconPath)
+    applyMacDockIconPure(
+      app.dock,
+      iconPath,
+      (p) => nativeImage.createFromPath(p),
+      process.platform
+    )
   }
 
   const mediaRoot = join(app.getPath('userData'), 'media')

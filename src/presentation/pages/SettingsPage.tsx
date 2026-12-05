@@ -18,6 +18,11 @@ import { formatIpcError, parseIpcError } from '../../lib/ipc'
 import { formatUserError } from '../lib/formatUserError'
 import { notifyJobSettled } from '../lib/notifyDesktop'
 import {
+  DEFAULT_FAL_IMAGE_MODEL,
+  DEFAULT_FAL_VIDEO_MODEL,
+  DEFAULT_KLING_MODEL,
+  DEFAULT_SEEDANCE_MODEL,
+  DEFAULT_SEEDREAM_MODEL,
   applyLlmPreset,
   coerceLlmProviderPreset,
   isLlmProviderPreset,
@@ -25,6 +30,13 @@ import {
   providerKeyOptional,
   type LlmProviderPreset
 } from '../../domain/openaiCompatible'
+import {
+  resolveDefaultImageModel,
+  resolveDefaultVideoModel,
+  suggestedChatModels,
+  suggestedImageModels,
+  suggestedVideoModels
+} from '../../domain/modelSuggestions'
 import { channelPresetBaseUrl } from '../../domain/providerEndpoints'
 import { LlmProviderPicker } from '../components/LlmProviderPicker'
 import {
@@ -82,6 +94,43 @@ import {
 } from '../lib/promptTemplatePref'
 
 type SettingsTab = 'llm' | 'image' | 'video' | 'app'
+
+function SuggestedModelPills({
+  label,
+  models,
+  current,
+  onPick
+}: {
+  label: string
+  models: readonly string[]
+  current: string
+  onPick: (m: string) => void
+}): JSX.Element | null {
+  if (models.length === 0) return null
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="text-[10px] font-medium text-ink-400">{label}</span>
+      {models.map((m) => {
+        const active = current.trim() === m
+        return (
+          <button
+            key={m}
+            type="button"
+            onClick={() => onPick(m)}
+            className={[
+              'rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition',
+              active
+                ? 'border-mint-400/60 bg-mint-950/60 text-mint-200 shadow-glow-mint'
+                : 'border-ink-700/80 bg-ink-900/80 text-ink-300 hover:border-mint-400/40 hover:text-mint-200'
+            ].join(' ')}
+          >
+            {m}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 export function SettingsPage(): JSX.Element {
   const toast = useToast()
@@ -489,8 +538,8 @@ export function SettingsPage(): JSX.Element {
         }
       />
 
-      {/* Same tab chrome as Characters / other multi-tab pages */}
-      <div className="shrink-0 border-b border-ink-800/80 px-3 sm:px-6 md:px-8">
+      {/* Same tab chrome across all multi-tab pages */}
+      <div className="shrink-0 border-b border-ink-800/85 bg-ink-950/45 px-3 backdrop-blur-md sm:px-6 md:px-8">
         <div className="flex gap-0.5 overflow-x-auto [-webkit-overflow-scrolling:touch]">
           {tabs.map(({ id, label }) => (
             <button
@@ -500,13 +549,13 @@ export function SettingsPage(): JSX.Element {
               className={[
                 'relative shrink-0 px-3 py-2.5 text-sm font-medium transition min-h-11 touch-manipulation sm:px-4 sm:py-3',
                 tab === id
-                  ? 'text-brand-200'
+                  ? 'text-mint-200'
                   : 'text-ink-400 hover:text-ink-200'
               ].join(' ')}
             >
               {label}
               {tab === id && (
-                <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-500" />
+                <span className="ysk-gradient-bar absolute inset-x-2 bottom-0 h-0.5 rounded-full shadow-[0_0_8px_rgba(0,254,217,0.45)]" />
               )}
             </button>
           ))}
@@ -659,14 +708,16 @@ export function SettingsPage(): JSX.Element {
                         <Label>{t('settings.model')}</Label>
                         {modelIds.length > 0 ? (
                           <Select
-                            value={
-                              modelIds.includes(settings.model)
-                                ? settings.model
-                                : modelIds[0]
-                            }
+                            value={settings.model || modelIds[0]}
                             onChange={(e) => patch('model', e.target.value)}
                           >
-                            {modelIds.map((id) => (
+                            {[
+                              ...new Set([
+                                ...(settings.model ? [settings.model] : []),
+                                ...modelIds,
+                                ...suggestedChatModels(llmPreset)
+                              ])
+                            ].map((id) => (
                               <option key={id} value={id}>
                                 {id}
                               </option>
@@ -678,6 +729,12 @@ export function SettingsPage(): JSX.Element {
                             onChange={(e) => patch('model', e.target.value)}
                           />
                         )}
+                        <SuggestedModelPills
+                          label={t('settings.suggestedModelsLabel')}
+                          models={suggestedChatModels(llmPreset)}
+                          current={settings.model || ''}
+                          onPick={(m) => patch('model', m)}
+                        />
                       </div>
                       <button
                         type="button"
@@ -763,7 +820,15 @@ export function SettingsPage(): JSX.Element {
                           const defBase = channelPresetBaseUrl('seedream')
                           if (defBase) patch('imageBaseUrl', defBase)
                           if (!settings.imageModel?.trim()) {
-                            patch('imageModel', 'doubao-seedream-4-0')
+                            patch('imageModel', DEFAULT_SEEDREAM_MODEL)
+                          }
+                          return
+                        }
+                        if (v === 'fal') {
+                          const defBase = channelPresetBaseUrl('fal')
+                          if (defBase) patch('imageBaseUrl', defBase)
+                          if (!settings.imageModel?.trim()) {
+                            patch('imageModel', DEFAULT_FAL_IMAGE_MODEL)
                           }
                           return
                         }
@@ -823,59 +888,6 @@ export function SettingsPage(): JSX.Element {
                         }
                       />
                     </div>
-                    {(settings.imageProvider === 'seedream' ||
-                      settings.imageProvider === 'stable-diffusion' ||
-                      settings.imageModel?.trim()) && (
-                      <div>
-                        <Label>{t('settings.imageModel')}</Label>
-                        <Input
-                          value={settings.imageModel}
-                          onChange={(e) =>
-                            patch('imageModel', e.target.value)
-                          }
-                          placeholder={
-                            settings.imageProvider === 'stable-diffusion'
-                              ? t('settings.sdCheckpointPlaceholder')
-                              : 'doubao-seedream-4-0'
-                          }
-                        />
-                        <p className="mt-1 text-[11px] text-ink-500">
-                          {settings.imageProvider === 'stable-diffusion'
-                            ? t('settings.sdModelHint')
-                            : t('settings.imageModelHint')}
-                        </p>
-                        {settings.imageProvider === 'stable-diffusion' && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            className="mt-2 !h-8 !text-xs"
-                            onClick={() => {
-                              void getApi()
-                                .ai.listSdModels()
-                                .then((names) => {
-                                  if (names[0] && !settings.imageModel?.trim()) {
-                                    patch('imageModel', names[0])
-                                  }
-                                  if (names.length) {
-                                    toast.success(
-                                      t('settings.sdCheckpointsLoaded', {
-                                        n: names.length
-                                      })
-                                    )
-                                  }
-                                })
-                                .catch((e: unknown) =>
-                                  toast.error(
-                                    e instanceof Error ? e.message : String(e)
-                                  )
-                                )
-                            }}
-                          >
-                            {t('settings.sdRefreshCheckpoints')}
-                          </Button>
-                        )}
-                      </div>
-                    )}
                     {settings.imageProvider === 'stable-diffusion' && (
                       <p className="text-[11px] text-ink-500">
                         {t('settings.sdHint')}
@@ -968,6 +980,66 @@ export function SettingsPage(): JSX.Element {
                     )}
                   </>
                 )}
+                <div>
+                  <Label>{t('settings.imageModel')}</Label>
+                  <Input
+                    value={settings.imageModel}
+                    onChange={(e) => patch('imageModel', e.target.value)}
+                    placeholder={
+                      settings.imageProvider === 'stable-diffusion'
+                        ? t('settings.sdCheckpointPlaceholder')
+                        : resolveDefaultImageModel({
+                            imageProvider: settings.imageProvider,
+                            llmProvider: llmPreset,
+                            chatModel: settings.model
+                          })
+                    }
+                  />
+                  <SuggestedModelPills
+                    label={t('settings.suggestedModelsLabel')}
+                    models={suggestedImageModels(
+                      settings.imageProvider,
+                      llmPreset
+                    )}
+                    current={settings.imageModel || ''}
+                    onPick={(m) => patch('imageModel', m)}
+                  />
+                  <p className="mt-1 text-[11px] text-ink-500">
+                    {settings.imageProvider === 'stable-diffusion'
+                      ? t('settings.sdModelHint')
+                      : t('settings.imageModelHint')}
+                  </p>
+                  {settings.imageProvider === 'stable-diffusion' && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="mt-2 !h-8 !text-xs"
+                      onClick={() => {
+                        void getApi()
+                          .ai.listSdModels()
+                          .then((names) => {
+                            if (names[0] && !settings.imageModel?.trim()) {
+                              patch('imageModel', names[0])
+                            }
+                            if (names.length) {
+                              toast.success(
+                                t('settings.sdCheckpointsLoaded', {
+                                  n: names.length
+                                })
+                              )
+                            }
+                          })
+                          .catch((e: unknown) =>
+                            toast.error(
+                              e instanceof Error ? e.message : String(e)
+                            )
+                          )
+                      }}
+                    >
+                      {t('settings.sdRefreshCheckpoints')}
+                    </Button>
+                  )}
+                </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <Label>{t('settings.imageSizeWide')}</Label>
@@ -1110,7 +1182,25 @@ export function SettingsPage(): JSX.Element {
                           const defBase = channelPresetBaseUrl('seedance')
                           if (defBase) patch('videoBaseUrl', defBase)
                           if (!settings.videoModel?.trim()) {
-                            patch('videoModel', 'doubao-seedance-1-0-pro')
+                            patch('videoModel', DEFAULT_SEEDANCE_MODEL)
+                          }
+                          return
+                        }
+                        if (v === 'kling') {
+                          patch('videoMode', 'http')
+                          const defBase = channelPresetBaseUrl('kling')
+                          if (defBase) patch('videoBaseUrl', defBase)
+                          if (!settings.videoModel?.trim()) {
+                            patch('videoModel', DEFAULT_KLING_MODEL)
+                          }
+                          return
+                        }
+                        if (v === 'fal') {
+                          patch('videoMode', 'http')
+                          const defBase = channelPresetBaseUrl('fal')
+                          if (defBase) patch('videoBaseUrl', defBase)
+                          if (!settings.videoModel?.trim()) {
+                            patch('videoModel', DEFAULT_FAL_VIDEO_MODEL)
                           }
                           return
                         }
@@ -1188,25 +1278,6 @@ export function SettingsPage(): JSX.Element {
                         </p>
                       )}
                     </div>
-                    {(settings.videoProvider === 'seedance' ||
-                      settings.videoProvider === 'stable-diffusion' ||
-                      settings.videoModel?.trim()) && (
-                      <div>
-                        <Label>{t('settings.videoModel')}</Label>
-                        <Input
-                          value={settings.videoModel}
-                          onChange={(e) =>
-                            patch('videoModel', e.target.value)
-                          }
-                          placeholder="doubao-seedance-1-0-pro"
-                        />
-                        <p className="mt-1 text-[11px] text-ink-500">
-                          {settings.videoProvider === 'stable-diffusion'
-                            ? t('settings.sdVideoModelHint')
-                            : t('settings.videoModelHint')}
-                        </p>
-                      </div>
-                    )}
                     {settings.videoProvider === 'stable-diffusion' && (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
@@ -1265,6 +1336,34 @@ export function SettingsPage(): JSX.Element {
                     )}
                   </>
                 )}
+                {settings.videoProvider !== 'stub' && (
+                  <div>
+                    <Label>{t('settings.videoModel')}</Label>
+                    <Input
+                      value={settings.videoModel}
+                      onChange={(e) => patch('videoModel', e.target.value)}
+                      placeholder={resolveDefaultVideoModel({
+                        videoProvider: settings.videoProvider,
+                        llmProvider: llmPreset,
+                        chatModel: settings.model
+                      })}
+                    />
+                    <SuggestedModelPills
+                      label={t('settings.suggestedModelsLabel')}
+                      models={suggestedVideoModels(
+                        settings.videoProvider,
+                        llmPreset
+                      )}
+                      current={settings.videoModel || ''}
+                      onPick={(m) => patch('videoModel', m)}
+                    />
+                    <p className="mt-1 text-[11px] text-ink-500">
+                      {settings.videoProvider === 'stable-diffusion'
+                        ? t('settings.sdVideoModelHint')
+                        : t('settings.videoModelHint')}
+                    </p>
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>{t('settings.aspectRatio')}</Label>
@@ -1290,12 +1389,11 @@ export function SettingsPage(): JSX.Element {
                         )
                       }
                     >
-                      <option value="6">
-                        {t('settings.clipSecondsOption', { n: 6 })}
-                      </option>
-                      <option value="10">
-                        {t('settings.clipSecondsOption', { n: 10 })}
-                      </option>
+                      {[5, 6, 8, 10, 15].map((sec) => (
+                        <option key={sec} value={String(sec)}>
+                          {t('settings.clipSecondsOption', { n: sec })}
+                        </option>
+                      ))}
                     </Select>
                   </div>
                   <div>

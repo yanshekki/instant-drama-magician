@@ -143,9 +143,18 @@
     "main": "التنقل الرئيسي",
     "timelineTrack": "المسار",
     "timelineBoard": "التدفق",
-    "timelineViewHint": "الخط الزمني نفسه، عرضان",
+    "timelineViewHint": "جدول زمني واحد بثلاث طرق عرض (القصة · العقد · المسارات)",
     "comics": "قصص مصورة",
-    "keyArt": "فن مفتاحي"
+    "keyArt": "فن مفتاحي",
+    "toggleSidebar": "طي أو توسيع الشريط الجانبي",
+    "activeStory": "العمل الحالي",
+    "group": {
+      "studio": "منصة الاستوديو",
+      "bible": "الدليل البصري",
+      "production": "منصات الإخراج",
+      "system": "النظام"
+    },
+    "timelineStoryboard": "شبكة القصة المصورة"
   },
   "editor": {
     "galleryToggle": "المعرض / المراجع",
@@ -1245,7 +1254,9 @@
         "still": "عيّنة الإطار",
         "video": "عيّنة الفيديو"
       }
-    }
+    },
+    "preFlightPending": "فحص مسبق: {{clips}} لقطات بالانتظار ({{seconds}} ث)",
+    "pacingWarning": "حوار طويل في اللقطة {{clips}}"
   },
   "pipeline": {
     "script": "كتابة السيناريو",
@@ -1297,7 +1308,9 @@
       "stub": "العناصر النائبة للكعب الروتيني (غير متصل)",
       "seedance": "سيدانس (سفينة فولسينجين)",
       "seedream": "سيدريم (سفينة فولسينجين)",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "Kling AI (كوايشو)",
+      "fal": "منصة fal.ai متعددة النماذج"
     },
     "imageProvider": "مزود الصورة",
     "videoProvider": "مزود الفيديو",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "أعد استخدام نقطة النهاية والمفتاح من علامة تبويب نموذج الدردشة",
       "stub": "تخطي واجهات برمجة تطبيقات الفيديو الحقيقية وإصدار مقاطع نائبة (غير متصل / تصحيح الأخطاء)",
-      "seedance": "فيديو ByteDance Seedance · مفتاح Ark API · ليس OpenAI /videos",
-      "seedream": "صور ByteDance Seedream · يمكن مشاركة مفتاح Ark مع Seedance",
+      "seedance": "فيديو ByteDance Seedance 2.5 / 2.0 · مفتاح Volcengine Ark",
+      "seedream": "صور ByteDance Seedream 5.0 · يشارك مفتاح Ark",
       "stableDiffusion": "Local A1111 / Forge / SD.Next (/sdapi/v1) or Stability Platform (api.stability.ai)",
-      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video"
+      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video",
+      "kling": "واجهة Kling 4.0 / 3.0 الرسمية لتحويل النص والصورة إلى فيديو",
+      "fal": "منصة fal.ai · تدعم FLUX وNano Banana وKling وVeo 3 وWan وSeedance"
     },
     "imageModel": "معرف نموذج الصورة",
-    "imageModelHint": "معرف نموذج نقطة النهاية Seedream من وحدة التحكم Ark (على سبيل المثال doubao-seedream-4-0)",
+    "imageModelHint": "اتركه فارغاً لاستخدام النموذج الافتراضي أو اختر من الأعلى (مثل gemini-2.5-flash-image أو gpt-image-1.5 أو doubao-seedream-5-0).",
     "sdHint": "Start WebUI with --api (default http://127.0.0.1:7860). Forge and SD.Next use the same /sdapi/v1. For Stability Platform paste https://api.stability.ai and an sk- key. Leave the key empty for a local WebUI.",
     "sdModelHint": "WebUI checkpoint title (empty = currently loaded). Stability: sd3.5-large, sd3.5-medium, sd3.5-large-turbo.",
     "sdCheckpointPlaceholder": "checkpoint or sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI video workflow (API JSON)",
     "sdComfyWorkflowHint": "Paste API-format graph. Placeholders use double braces: PROMPT, NEGATIVE, WIDTH, HEIGHT, STEPS, CFG, CKPT, FRAMES, FPS, IMAGE.",
     "videoModel": "معرف نموذج الفيديو",
-    "videoModelHint": "معرف نموذج نقطة نهاية Seedance من Ark console (على سبيل المثال doubao-seedance-1-0-pro)",
+    "videoModelHint": "اتركه فارغاً لاستخدام النموذج الافتراضي أو اختر من الأعلى (مثل veo-3.1-generate-preview أو doubao-seedance-2-0-260128 أو kling-v4).",
     "seedanceBaseHint": "الصين الافتراضية ark.cn-beijing.volces.com؛ في الخارج يمكن استخدام قاعدة BytePlus ModelArk.",
     "channelPartialCaps": "قد يفتقر هذا الموفر إلى واجهات برمجة تطبيقات الصور/الفيديو الأصلية. استخدم فقط إذا كانت نقطة النهاية تنفذ /صورًا أو /فيديوهات متوافقة مع OpenAI.",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "جوجل الجوزاء",
       "ollama": "أولاما",
       "lmstudio": "ستوديو إل إم",
-      "custom": "نقطة النهاية المخصصة"
+      "custom": "نقطة النهاية المخصصة",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "Volcengine Ark (Doubao)",
+      "dashscope": "Alibaba Bailian (Qwen / Wan)",
+      "zhipu": "Zhipu AI (GLM / CogVideoX)",
+      "minimax": "MiniMax (M4 / Hailuo)",
+      "siliconflow": "SiliconFlow",
+      "cerebras": "Cerebras",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM / SGLang"
     },
     "llmPresetHint": {
       "grokGateway": "محلي: 3847 · دردشة / صورة / فيديو · مفتاح gk_live_",
-      "openai": "واجهة برمجة التطبيقات الرسمية · مفتاح sk · النص أولاً",
-      "openrouter": "مركز متعدد النماذج · كلود عبر هذا الطريق",
-      "xai": "سحابة xAI · api.x.ai",
+      "openai": "واجهة رسمية · محادثة GPT-6 / GPT-4.1 · صور GPT Image 1.5 · فيديو Sora 2",
+      "openrouter": "بوابة موحدة · Claude وGemini وGPT وDeepSeek مع توليد الصور",
+      "xai": "سحابة xAI الرسمية · محادثة Grok 4.7 · صور وفيديو Grok Imagine",
       "kimi": "Moonshot Kimi · دردشة / نصوص برمجية · لا توجد صورة/فيديو أصلي · Platform.kimi.ai",
       "groq": "الاستدلال السريع للنموذج المفتوح",
       "deepseek": "نماذج قوية وفعالة من حيث التكلفة",
       "mistral": "نماذج مفتوحة/تجارية شعبية في الاتحاد الأوروبي",
-      "together": "استضافت نماذج الوزن المفتوح",
-      "googleOpenai": "نقطة النهاية المتوافقة مع Gemini OpenAI",
+      "together": "نماذج مفتوحة مستضافة · Llama / Qwen / DeepSeek مع صور FLUX",
+      "googleOpenai": "واجهة Gemini الرسمية · محادثة Gemini 3.8 / 4 · صور Nano Banana وImagen 4 · فيديو Veo 3.1",
       "ollama": "محلي مجاني · مفتاح اختياري",
       "lmstudio": "واجهة المستخدم الرسومية المحلية · الافتراضي: 1234",
-      "custom": "أي عنوان URL أساسي متوافق مع OpenAI (بما في ذلك Azure)"
+      "custom": "أي عنوان URL أساسي متوافق مع OpenAI (بما في ذلك Azure)",
+      "anthropic": "واجهة Claude 5.5 Sonnet / Opus · مثالية لكتابة السيناريو والحوار",
+      "volcengine": "ByteDance Ark · محادثة Doubao Seed 2.1 · صور Seedream 5.0 · فيديو Seedance 2.5 / 2.0",
+      "dashscope": "Alibaba Studio · محادثة Qwen 4 Max · صور Qwen · فيديو Wan 3.0 / 2.7",
+      "zhipu": "BigModel · محادثة GLM-5.4 · صور CogView-4 · فيديو CogVideoX-3",
+      "minimax": "محادثة MiniMax M4 · صور image-01 · فيديو Hailuo H3 / 2.3",
+      "siliconflow": "سحابة فائقة السرعة · DeepSeek / Qwen4 · صور FLUX · فيديو Wan",
+      "cerebras": "استدلال فائق السرعة لنماذج Llama وQwen",
+      "fireworks": "استدلال سريع وتوليد صور FLUX",
+      "perplexity": "محادثة Sonar Pro مدعومة بالبحث الفوري",
+      "sambanova": "استدلال سحابي فائق السرعة لـ Llama وDeepSeek وQwen",
+      "vllm": "خادم محلي vLLM / SGLang (:8000 · المفتاح اختياري)"
     },
     "capabilities": "القدرات",
     "capChat": "محادثة",
@@ -1442,7 +1479,7 @@
     "videoMode": "وضع الفيديو (تلقائي / http / كعب الروتين)",
     "videoDefaultsHint": "كل حقل لديه الافتراضي؛ تتم إعادة ملء القيم الفارغة أو الفاسدة تلقائيًا. استخدم \"تطبيق الإعدادات الافتراضية للفيديو\" لإعادة التعيين.",
     "applyVideoDefaults": "تطبيق الإعدادات الافتراضية للفيديو",
-    "defaultMaxClipSeconds": "طول المقطع الافتراضي بالثواني (يدعم Grok 6 أو 10 فقط)",
+    "defaultMaxClipSeconds": "طول المقطع الافتراضي بالثواني (5 / 6 / 8 / 10 / 15 ث)",
     "defaultMaxClipSecondsHint": "يتم التقاط مقاطع الجدول الزمني لمدة 6 أو 10 ثوانٍ",
     "videoPollMs": "الفاصل الزمني لاستقصاء الفيديو (بالمللي ثانية)",
     "videoTimeoutSec": "مهلة الفيديو (بالثواني)",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "وصفة مثبتة للنص و/أو الوسائط.",
     "promptRecipeAsk": "سيظهر المختار في التحسين التالي.",
     "promptRecipeReset": "انسَ الوصفات المثبتة",
-    "promptRecipeResetOk": "مُسحت الذاكرة. سنسأل من جديد."
+    "promptRecipeResetOk": "مُسحت الذاكرة. سنسأل من جديد.",
+    "suggestedModelsLabel": "النماذج الموصى بها:"
   },
   "ai": {
     "status": "حالة الذكاء الاصطناعي",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "ولّد الصورة أولاً.",
     "photoBookNeedStill": "أنشئ إطاراً واحداً على الأقل لألبوم الصور أولاً.",
     "photoBookNeedClip": "أنشئ مقطع كل لقطة أولاً ثم اجمعها.",
-    "photoBookShotIdRequired": "يلزم تحديد لقطة ألبوم الصور."
+    "photoBookShotIdRequired": "يلزم تحديد لقطة ألبوم الصور.",
+    "imageDownloadFailed": "تعذر تنزيل الصورة المُنشأة."
   },
   "onboarding": {
     "welcome": "مرحبا بكم في InstantDrama الساحر",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "تصدير الفيلم النهائي",
     "dialogHint": "اختر خيارات هذا التصدير. تُحفظ آخر اختياراتك لاحقاً — وليست في الإعدادات.",
-    "confirmExport": "صدّر الآن"
+    "confirmExport": "صدّر الآن",
+    "quickPack916": "📱 حزمة دراما عمودية 9:16 (ترجمة بارزة)",
+    "quickPack169": "🎬 حزمة سينما أفقية 16:9 (ترجمة كلاسيكية)",
+    "aspectOverrideLabel": "شبكة القصة المصورة — 9:16 / 16:9",
+    "aspectKeep": "جدول زمني واحد بثلاث طرق عرض (القصة · العقد · المسارات)",
+    "subtitleStyleLabel": "📱 حزمة دراما عمودية 9:16 (ترجمة بارزة)",
+    "subtitleStyle": {
+      "classic": "🎬 حزمة سينما أفقية 16:9 (ترجمة كلاسيكية)",
+      "viral916": "📱 حزمة دراما عمودية 9:16 (ترجمة بارزة)",
+      "comic": "شبكة القصة المصورة · Manga",
+      "minimal": "شبكة القصة المصورة · Minimal"
+    }
   },
   "videoPrep": {
     "title": "إعداد الفيديو: ثابت + موجه احترافي",
@@ -2674,5 +2724,261 @@
     "noCharacters": "لا شخصيات بعد.",
     "shotStyle": "أسلوب هذه الصورة",
     "shotStyleBook": "كما الألبوم"
+  },
+  "studioHub": {
+    "badge": "استوديو الدراما القصيرة والمانغا المتحركة بالذكاء الاصطناعي",
+    "headlineLead": "من فكرة واحدة إلى عمل متكامل",
+    "headlineAccent": "دراما قصيرة احترافية",
+    "subtitle": "ثبّت ملامح الشخصيات والأزياء، وصمّم المشاهد والدعائم لإنتاج حلقات متصلة أو قصص مصورة متحركة وملصقات دعائية.",
+    "trackGroupLabel": "مسار الإنتاج",
+    "trackLiveLabel": "دراما واقعية سينمائية",
+    "trackLiveDesc": "ثبات وجوه الممثلين، إضاءة سينمائية ولقطات متصلة 6/10 ثوانٍ",
+    "trackComicLabel": "كوميكس وأنمي متحرك",
+    "trackComicDesc": "تصميم شخصيات أنمي، صفحات متعددة الإطارات وتحريكها",
+    "promptPlaceholder": "اكتب فكرة القصة في سطر واحد — مثال: في ليلة ماطرة يعثر ساعي بريد على مفتاح نحاسي قديم في محطة المترو…",
+    "pipelineSteps": "1. الشخصيات ← 2. الفصول والمشاهد ← 3. اللقطات ← 4. تصدير الفيلم",
+    "launchCta": "ابدأ الإبداع",
+    "openBoard": "فتح لوحة الفضاء"
+  },
+  "composer": {
+    "catAll": "الكل",
+    "catCamera": "الكاميرا",
+    "catPalette": "الألوان والإضاءة",
+    "catVoice": "الصوت والشفاه",
+    "role": {
+      "identity": "الهوية",
+      "spatial": "التكوين",
+      "motion": "الحركة",
+      "continuity": "الاستمرارية",
+      "style": "الأسلوب"
+    },
+    "insertAllRefs": "إدراج جميع مهام @Image",
+    "noRefChips": "لا توجد مراجع @Image مفعّلة",
+    "slashTrigger": "كاميرا · ألوان · أداء",
+    "slashMenuAria": "قائمة أوامر الإخراج السريعة",
+    "slashSearchPlaceholder": "ابحث عن /push أو إضاءة…",
+    "slash": {
+      "pushIn": "اقتراب سينمائي بطيء",
+      "orbit": "دوران محيطي سلس",
+      "dollyZoom": "تأثير دوللي زووم",
+      "tracking": "تتبع من زاوية منخفضة",
+      "handheld": "كاميرا محمولة متوترة",
+      "locked": "كادر ثابت على حامل",
+      "cyberMint": "أوبسيديان ونعناع نيون",
+      "noirAmber": "نيو نوار مطر وإضاءة دافئة",
+      "goldenDusk": "إضاءة خلفية ذهبية",
+      "celAnime": "تلوين أنمي عالي التباين",
+      "whisper": "[همس] أداء قريب خافت",
+      "urgent": "[عاجل] إلقاء سريع متوتر",
+      "pause": "[توقف] وقفة رد فعل 1.5 ثانية",
+      "listenerStill": "إبقاء فم المستمع مغلقاً"
+    }
+  },
+  "voice": {
+    "cardTitle": "مكتبة صوت الشخصية المخصصة",
+    "cardHint": "مكتبة صوت الشخصية المخصصة — TTS",
+    "enableCharacterVoice": "مكتبة صوت الشخصية المخصصة",
+    "providerLabel": "مكتبة صوت الشخصية المخصصة (API)",
+    "presetVoiceLabel": "مكتبة صوت الشخصية المخصصة #1",
+    "customVoiceIdOption": "مكتبة صوت الشخصية المخصصة ID…",
+    "voiceIdLabel": "مكتبة صوت الشخصية المخصصة ID",
+    "speedLabel": "0.5x–2.0x",
+    "emotionLabel": "مكتبة صوت الشخصية المخصصة · Tone",
+    "samplePlaceholder": "🔊 معاينة الصوت…",
+    "previewBtn": "🔊 معاينة الصوت",
+    "defaultSampleLine": "{{name}}",
+    "provider": {
+      "systemLocal": "مكتبة صوت الشخصية المخصصة (OS)",
+      "openai": "OpenAI TTS (gpt-4o-mini-tts)",
+      "minimax": "MiniMax Speech-02 HD",
+      "siliconflow": "SiliconFlow CosyVoice2",
+      "elevenlabs": "ElevenLabs v2",
+      "customHttp": "HTTP TTS"
+    },
+    "emotion": {
+      "neutral": "🔊 معاينة الصوت · 1",
+      "happy": "🔊 معاينة الصوت · 2",
+      "sad": "🔊 معاينة الصوت · 3",
+      "angry": "🔊 معاينة الصوت · 4",
+      "fearful": "🔊 معاينة الصوت · 5",
+      "calm": "🔊 معاينة الصوت · 6"
+    }
+  },
+  "takes": {
+    "modalTitle": "خزنة اللقطات المتعددة ومقارنة أ/ب",
+    "modalHint": "خزنة اللقطات المتعددة ومقارنة أ/ب — A/B",
+    "syncPlay": "▶ A / B",
+    "emptyState": "خزنة اللقطات المتعددة ومقارنة أ/ب (0)",
+    "activeBadge": "✓ A/B",
+    "loadingPreview": "…",
+    "pinBtn": "✓ خزنة اللقطات المتعددة ومقارنة أ/ب",
+    "pinnedToast": "✓ خزنة اللقطات المتعددة ومقارنة أ/ب",
+    "compareChip": "🎞️ A/B"
+  },
+  "storyboard": {
+    "pageTitle": "شبكة القصة المصورة",
+    "pageSubtitle": "شبكة القصة المصورة · تدرج ألوان السينما ولوحة الألوان",
+    "pageSubtitleShort": "شبكة القصة المصورة · A/B",
+    "emptyNoStoryHint": "مساعد المخرج الذكي",
+    "addShot": "+ شبكة القصة المصورة",
+    "batchGenerate": "⚡ شبكة القصة المصورة",
+    "emptyShotsTitle": "شبكة القصة المصورة (0)",
+    "emptyShotsHint": "مساعد المخرج الذكي",
+    "seamTooltip": "شبكة القصة المصورة 🔗",
+    "seamLocked": "🔗 ✓",
+    "seamText": "⛓️",
+    "statusReady": "✓",
+    "statusGenerating": "…",
+    "statusStill": "🖼️ ✓",
+    "statusDraft": "○",
+    "noFrameYet": "🖼️ / 🎬",
+    "hideVideo": "⏹",
+    "playVideo": "▶",
+    "openInNodeBoard": "↗",
+    "dialoguePlaceholder": "…",
+    "genStillBtn": "🖼️",
+    "genVideoBtn": "🎬",
+    "speakTooltip": "🔊 معاينة الصوت",
+    "noDialogueToSpeak": "🔊 معاينة الصوت"
+  },
+  "copilot": {
+    "drawerTitle": "مساعد المخرج الذكي",
+    "drawerSubtitle": "مساعد المخرج الذكي · شبكة القصة المصورة",
+    "openBtn": "✨ مساعد المخرج الذكي",
+    "triggerShort": "✨ مساعد المخرج الذكي",
+    "analyzeCta": "✨ مساعد المخرج الذكي",
+    "tabBreakdown": "✨ مساعد المخرج الذكي 1",
+    "tabRevise": "🎬 مساعد المخرج الذكي 2",
+    "scriptInputLabel": "مساعد المخرج الذكي",
+    "scriptPlaceholder": "…",
+    "targetShotsLabel": "# Shots",
+    "aspectLabel": "9:16 / 16:9",
+    "analyzeBtn": "✨ مساعد المخرج الذكي",
+    "approveBtn": "🚀 مساعد المخرج الذكي",
+    "needScript": "مساعد المخرج الذكي",
+    "populatedSuccess": "✓ شبكة القصة المصورة",
+    "needStoryForRevise": "شبكة القصة المصورة",
+    "reviseInputLabel": "مساعد المخرج الذكي",
+    "revisePlaceholder": "…",
+    "proposeReviseBtn": "🎬 مساعد المخرج الذكي",
+    "applyReviseBtn": "✓ ({{count}})",
+    "revisedSuccess": "✓ ({{count}})"
+  },
+  "bento": {
+    "overallTitle": "شبكة القصة المصورة %",
+    "shotsUnit": "#",
+    "quickExport": "MP4",
+    "castLock": "مكتبة صوت الشخصية المخصصة",
+    "voiceBoundSub": "🔊 {{count}}",
+    "storyboardStills": "🖼️",
+    "readyLabel": "✓",
+    "videoClips": "🎬",
+    "renderedLabel": "✓",
+    "runtime": "⏱",
+    "linesLabel": "💬"
+  },
+  "cmdk": {
+    "dialogTitle": "⌘K · مساعد المخرج الذكي",
+    "triggerTooltip": "⌘K",
+    "sidebarTrigger": "⌘K…",
+    "searchPlaceholder": "⌘K · شبكة القصة المصورة…",
+    "noResults": "—",
+    "openCopilot": "✨ مساعد المخرج الذكي",
+    "openCopilotSub": "شبكة القصة المصورة",
+    "goStoryboard": "🎞️ شبكة القصة المصورة",
+    "goNodeBoard": "🕸️ Nodes",
+    "goTrack": "✂️ NLE",
+    "setAspect916": "📱 حزمة دراما عمودية 9:16 (ترجمة بارزة)",
+    "setAspect169": "🎬 حزمة سينما أفقية 16:9 (ترجمة كلاسيكية)",
+    "themeDark": "🌙 Dark",
+    "themeLight": "☀️ Light",
+    "switchStoryPrefix": "🎞️ ",
+    "switchProviderPrefix": "🤖 "
+  },
+  "rig": {
+    "modalTitle": "وحدة تحكم الكاميرا والعدسات السينمائية",
+    "modalSubtitle": "وحدة تحكم الكاميرا والعدسات السينمائية · ARRI / Cooke",
+    "motionSectionLabel": "وحدة تحكم الكاميرا والعدسات السينمائية · Motion",
+    "bodySectionLabel": "وحدة تحكم الكاميرا والعدسات السينمائية · Sensor",
+    "focalSectionLabel": "16mm–135mm",
+    "apertureSectionLabel": "f/1.4–f/11",
+    "compiledPreviewLabel": "وحدة تحكم الكاميرا والعدسات السينمائية · Prompt",
+    "clearBtn": "×",
+    "applyBtn": "✓ وحدة تحكم الكاميرا والعدسات السينمائية",
+    "chipDefault": "🎥",
+    "savedToast": "✓ وحدة تحكم الكاميرا والعدسات السينمائية",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35",
+      "kodak35mm": "Kodak Vision3 35mm",
+      "anamorphicScope": "Cooke 2.39:1",
+      "vintageVhs": "90s MiniDV"
+    },
+    "motion": {
+      "static": "Static",
+      "dollyIn": "Dolly In",
+      "crashZoom": "Crash Zoom",
+      "orbit360": "360° Orbit",
+      "craneUp": "Crane Up",
+      "handheld": "Handheld",
+      "snorricam": "SnorriCam",
+      "whipPan": "Whip Pan"
+    }
+  },
+  "lut": {
+    "stripTitle": "تدرج ألوان السينما ولوحة الألوان",
+    "exportLabel": "تدرج ألوان السينما ولوحة الألوان (MP4)",
+    "grainLabel": "35mm",
+    "none": "Rec.709",
+    "kodak2383": "Kodak 2383",
+    "tealOrange": "Teal & Orange",
+    "wongNeon": "Neon 2046",
+    "cyberpunk": "Cyberpunk",
+    "makotoAnime": "Anime Sky",
+    "silverNoir": "Noir B&W",
+    "xianxiaMist": "Celadon Mist",
+    "grain": {
+      "none": "0",
+      "subtle": "1",
+      "classic-35mm": "35mm"
+    }
+  },
+  "pacing": {
+    "panelTitle": "🔥 3s · شبكة القصة المصورة",
+    "hookBadge": "🔥 3s",
+    "cliffhangerBadge": "⚡",
+    "verdictNeedsHook": "🔥 #1",
+    "verdictNeedsClimax": "⚡",
+    "verdictStrong": "✓ 100%",
+    "hideToggle": "▾",
+    "showToggle": "▸"
+  },
+  "sfx": {
+    "auditionBarLabel": "🔊 SFX:",
+    "noneOption": "+ SFX",
+    "bakeExportToggle": "🔊 SFX (MP4)",
+    "rainNight": "🌧️ Rain",
+    "subBoom": "⚡ Boom",
+    "heartbeat": "💓 Pulse",
+    "whoosh": "🌬️ Whoosh",
+    "suspenseRiser": "🔔 Riser",
+    "cyberHum": "🌃 Hum"
+  },
+  "screening": {
+    "modalTitle": "قاعة العرض المسبق الكامل",
+    "openBtn": "🎬 قاعة العرض المسبق الكامل",
+    "safeZone916": "📱 9:16",
+    "thirdsGrid": "📐 3×3",
+    "scopeBars": "🎬 2.39:1",
+    "pauseBtn": "⏸",
+    "playBtn": "▶",
+    "restartBtn": "↺"
+  },
+  "pitch": {
+    "modalTitle": "ملف العرض التقديمي وجدول اللقطات",
+    "modalHint": "ملف العرض التقديمي وجدول اللقطات · HTML",
+    "openBtn": "📋 ملف العرض التقديمي وجدول اللقطات",
+    "downloadHtmlBtn": "⬇ HTML · ملف العرض التقديمي وجدول اللقطات",
+    "castHeading": "مكتبة صوت الشخصية المخصصة",
+    "shotsHeading": "شبكة القصة المصورة"
   }
 }

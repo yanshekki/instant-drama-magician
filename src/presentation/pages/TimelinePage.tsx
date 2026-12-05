@@ -1078,13 +1078,17 @@ export function TimelinePage(): JSX.Element {
             </>
           }
         />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-6 sm:p-8">
-          <EmptyState message={t('timeline.pickStoryHint')} />
-          {stories.length === 0 && (
-            <Button variant="secondary" onClick={() => navigate('/stories')}>
-              {t('timeline.goStories')}
-            </Button>
-          )}
+        <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-8">
+          <EmptyState
+            message={t('timeline.pickStoryHint')}
+            action={
+              stories.length === 0 ? (
+                <Button onClick={() => navigate('/stories')}>
+                  {t('timeline.goStories')}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       </div>
     )
@@ -1115,11 +1119,11 @@ export function TimelinePage(): JSX.Element {
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain lg:flex-row lg:overflow-hidden">
         <div className="flex min-w-0 flex-1 flex-col border-ink-800/80 lg:min-h-0 lg:overflow-hidden lg:border-r">
           {/* Status chips */}
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-800/80 px-3 py-2 sm:gap-2 sm:px-6 sm:py-3">
-            <span className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2.5 py-1 text-[11px] text-ink-300">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-800/80 bg-ink-950/60 px-3 py-2 backdrop-blur-md sm:gap-2 sm:px-6 sm:py-2.5">
+            <span className="rounded-full border border-ink-700/80 bg-ink-900/75 px-2.5 py-1 text-[11px] text-ink-200">
               {t('timeline.duration', { seconds: totalDuration.toFixed(1) })}
             </span>
-            <span className="rounded-full border border-ink-700/80 bg-ink-900/60 px-2.5 py-1 text-[11px] text-emerald-200/90">
+            <span className="rounded-full border border-mint-500/35 bg-mint-950/40 px-2.5 py-1 text-[11px] font-medium text-mint-200">
               {t('timeline.readyCount', {
                 ready: readyCount,
                 total: entries.length

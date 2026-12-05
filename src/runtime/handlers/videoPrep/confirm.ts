@@ -696,8 +696,26 @@ reg(
             }
           }
         }
+        let activeMediaPath = result.degraded ? null : result.outputPath
+        if (!result.degraded && payload.storyId && existsSync(result.outputPath)) {
+          try {
+            const recorded = store.recordClipTake(payload.storyId, payload.entryId, {
+              sourcePath: result.outputPath,
+              provider: String(
+                ctx.settings.videoProvider === 'same-as-llm'
+                  ? ctx.settings.llmProvider
+                  : ctx.settings.videoProvider
+              ),
+              model: ctx.settings.videoModel || ctx.settings.model,
+              durationSec: seconds
+            })
+            activeMediaPath = recorded.take.path
+          } catch {
+            /* best-effort take archive */
+          }
+        }
         await timeline().setMedia(payload.entryId, {
-          mediaPath: result.degraded ? null : result.outputPath,
+          mediaPath: activeMediaPath,
           mediaStatus: result.degraded ? 'FAILED' : 'READY',
           mediaError: result.degraded ? 'STUB_PLACEHOLDER' : null
         })

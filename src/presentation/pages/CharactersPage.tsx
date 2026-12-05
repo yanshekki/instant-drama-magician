@@ -77,6 +77,7 @@ import {
   parseSoulMd
 } from '../../domain/character'
 import { buildVideoPrepDraftKey } from '../../domain/videoPrep'
+import { CharacterVoiceCard } from '../components/CharacterVoiceCard'
 import { getApi } from '../../lib/api'
 import { parseIpcError } from '../../lib/ipc'
 import { formatUserError } from '../lib/formatUserError'
@@ -1856,14 +1857,21 @@ export function CharactersPage(): JSX.Element {
             {loading ? (
               <p className="text-sm text-ink-400">{t('common.loading')}</p>
             ) : items.length === 0 ? (
-              <div className="mx-auto max-w-md py-16 text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-800 text-2xl">
-                  🎭
-                </div>
-                <p className="text-ink-300">{t('characters.noCharacters')}</p>
-                <div className="mt-6 flex justify-center">
-                  <Button onClick={openCreate}>{t('characters.new')}</Button>
-                </div>
+              <div className="py-10">
+                <EmptyState
+                  icon={
+                    <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                      <path
+                        d="M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 6.75a5.5 5.5 0 0 1 11 0"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  }
+                  message={t('characters.noCharacters')}
+                  action={<Button onClick={openCreate}>{t('characters.new')}</Button>}
+                />
               </div>
             ) : (
               <>
@@ -1957,15 +1965,25 @@ export function CharactersPage(): JSX.Element {
                             ) : (
                               <button
                                 type="button"
-                                className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-600"
+                                className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-950 via-ink-900/90 to-brand-950/35 text-ink-500 transition hover:text-mint-300"
                                 onClick={() => openEdit(c)}
                               >
-                                <span className="text-3xl opacity-40">👤</span>
+                                <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 opacity-60" aria-hidden>
+                                  <path
+                                    d="M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 6.75a5.5 5.5 0 0 1 11 0"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                  />
+                                </svg>
                                 <span className="text-xs">
                                   {t('characters.refMissingBadge')}
                                 </span>
                               </button>
                             )}
+                            {cover ? (
+                              <div className="idm-scrim-tile pointer-events-none absolute inset-x-0 bottom-0 h-10" />
+                            ) : null}
                             {count > 0 && (
                               <span className={libraryMediaBadgeClass}>
                                 {count} {t('characters.photos')}
@@ -1979,7 +1997,7 @@ export function CharactersPage(): JSX.Element {
                             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-400">
                               {c.description}
                             </p>
-                            <div className="mt-3 flex min-h-[1.5rem] flex-wrap items-center justify-center gap-1">
+                            <div className="mt-3 flex min-h-[1.5rem] flex-wrap items-center gap-1">
                               {c.ageRange && <CharactersChip>{c.ageRange}</CharactersChip>}
                               {c.gender && <CharactersChip>{c.gender}</CharactersChip>}
                               {(() => {
@@ -2500,6 +2518,13 @@ export function CharactersPage(): JSX.Element {
                       />
                     </FieldKitBuilder>
                   </CharactersField>
+                  <CharacterVoiceCard
+                    profileJson={form.profileJsonRaw}
+                    characterName={form.name}
+                    onChangeProfileJson={(nextProfileJson) =>
+                      patch('profileJsonRaw', nextProfileJson)
+                    }
+                  />
                   <CharactersField label={t('characters.spokenLanguages')}>
                     <LanguageMultiPick
                       value={form.spokenLanguages}
@@ -5632,7 +5657,7 @@ export function CharactersField({
 
 export function CharactersChip({ children }: { children: React.ReactNode }): JSX.Element {
   return (
-    <span className="inline-flex items-center justify-center rounded-full bg-ink-800/90 px-2.5 py-0.5 text-center text-[10px] leading-none text-ink-300">
+    <span className="inline-flex items-center justify-center rounded-full border border-ink-700/80 bg-ink-950/70 px-2.5 py-0.5 text-center text-[10px] leading-none text-ink-300">
       {children}
     </span>
   )

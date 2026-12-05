@@ -27,7 +27,7 @@ export const editorFormClass = 'mx-auto w-full max-w-2xl space-y-5'
 export const editorFormWideClass = 'mx-auto w-full max-w-3xl space-y-4'
 /** Preview column — desktop only side rail. */
 export const EDITOR_PREVIEW_ASIDE =
-  'hidden min-h-0 w-[28rem] shrink-0 flex-col border-r border-ink-800 bg-ink-950/80 lg:flex'
+  'hidden min-h-0 w-[28rem] shrink-0 flex-col border-r border-ink-800/85 bg-ink-950/70 backdrop-blur-md lg:flex'
 
 /**
  * Wide side-panel editor shell.
@@ -132,14 +132,14 @@ export function EditorShell({
                   className={[
                     'relative shrink-0 px-3 py-2.5 text-sm font-medium transition touch-manipulation min-h-11',
                     active
-                      ? 'text-brand-200'
+                      ? 'text-mint-200'
                       : 'text-ink-400 hover:text-ink-200'
                   ].join(' ')}
                   onClick={() => onTabChange(tab.id)}
                 >
                   {tab.label}
                   {active ? (
-                    <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-500" />
+                    <span className="ysk-gradient-bar absolute inset-x-2 bottom-0 h-0.5 rounded-full shadow-[0_0_8px_rgba(0,254,217,0.45)]" />
                   ) : null}
                 </button>
               )
@@ -246,7 +246,7 @@ export function EditorSelect({
   return (
     <select
       className={[
-        'w-full min-h-11 rounded-lg border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500',
+        'w-full min-h-11 rounded-xl border border-ink-700/80 bg-ink-900/85 px-3.5 py-2 text-sm text-ink-50 backdrop-blur-sm focus:border-mint-400/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25',
         className
       ].join(' ')}
       {...props}

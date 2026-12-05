@@ -86,7 +86,9 @@ const api: ElectronApi & {
       ipcRenderer.invoke('stories:linkAction', payload),
     unlinkAction: (payload: { storyId: string; actionId: string }) =>
       ipcRenderer.invoke('stories:unlinkAction', payload),
-    listCast: (storyId: string) => ipcRenderer.invoke('stories:listCast', storyId)
+    listCast: (storyId: string) => ipcRenderer.invoke('stories:listCast', storyId),
+    directorCopilot: (payload: Record<string, unknown>) =>
+      ipcRenderer.invoke('stories:directorCopilot', payload)
   },
   chapters: {
     list: (storyId: string) => ipcRenderer.invoke('chapters:list', storyId),
@@ -437,7 +439,13 @@ const api: ElectronApi & {
     setCastPrep: (storyId: string, prep: Record<string, unknown>) =>
       ipcRenderer.invoke('timeline:setCastPrep', storyId, prep),
     clearEntryStill: (storyId: string, entryId: string) =>
-      ipcRenderer.invoke('timeline:clearEntryStill', storyId, entryId)
+      ipcRenderer.invoke('timeline:clearEntryStill', storyId, entryId),
+    listTakes: (storyId: string, entryId: string) =>
+      ipcRenderer.invoke('timeline:listTakes', storyId, entryId),
+    selectTake: (storyId: string, entryId: string, takeId: string) =>
+      ipcRenderer.invoke('timeline:selectTake', storyId, entryId, takeId),
+    deleteTake: (storyId: string, entryId: string, takeId: string) =>
+      ipcRenderer.invoke('timeline:deleteTake', storyId, entryId, takeId)
   },
   generation: {
     run: (
@@ -598,6 +606,11 @@ const api: ElectronApi & {
       options?: Partial<{
         exportProfile: 'balanced' | 'fast'
         burnSubtitles: boolean
+        subtitleStyle: 'classic' | 'viral-9-16' | 'comic' | 'minimal'
+        aspectOverride: 'keep' | '9:16' | '16:9'
+        colorLut: string
+        filmGrain: string
+        bakeShotSfx: boolean
         includeSilentAudio: boolean
         bgmVolume: number
         dialogueVolume: number
@@ -618,7 +631,9 @@ const api: ElectronApi & {
       ipcRenderer.invoke('media:discardSheetDraft', filePath),
     checkFfmpeg: () => ipcRenderer.invoke('media:checkFfmpeg'),
     exportPreflight: (storyId: string) =>
-      ipcRenderer.invoke('media:exportPreflight', storyId)
+      ipcRenderer.invoke('media:exportPreflight', storyId),
+    previewTts: (payload: Record<string, unknown>) =>
+      ipcRenderer.invoke('media:previewTts', payload)
   },
   project: {
     exportBackup: (storyId: string) => ipcRenderer.invoke('project:exportBackup', storyId),

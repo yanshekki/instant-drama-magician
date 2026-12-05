@@ -2,7 +2,7 @@
 
 > **Language:** [English](./README.md) · [中文](./README-ZH.md)
 
-Product version **1.11.4** · Vendor **YSK Limited** · Contact **[email@ysk.hk](mailto:email@ysk.hk)**
+Product version **2.1.0** · Vendor **YSK Limited** · Contact **[email@ysk.hk](mailto:email@ysk.hk)**
 
 **Convention:** files **without** `-ZH` are English; files **with** `-ZH` are Chinese. Each pair must cover the same topics and facts.
 
@@ -37,10 +37,11 @@ Product version **1.11.4** · Vendor **YSK Limited** · Contact **[email@ysk.hk]
 
 | Fact | Value |
 |------|--------|
-| App version | `1.11.4` (`package.json`) |
-| IPC / CLI channels | **190** (shared `registerAllHandlers`) |
+| App version | `2.1.0` (`package.json`) |
+| IPC / CLI channels | **195** (shared `registerAllHandlers`) |
 | Legal copy version | `LEGAL_VERSION` **1.0.0** (`src/domain/legal.ts`) |
-| Default LLM | Grok Gateway `http://127.0.0.1:3847/v1` |
+| Default LLM | Grok Gateway `http://127.0.0.1:3847/v1` (+ **24** chat / **15** image / **14** video / **5** TTS presets) |
+| Director workspace | 3-in-1: Storyboard (`/storyboard` default) · Flow (`/timeline-v2`) · Track (`/timeline`) |
 | AI clip duration | **6 or 10** seconds only (Grok-style video) |
 | FFmpeg | **Bundled** via `ffmpeg-static`; override with `FFMPEG_PATH` |
 | Packaged userData (Linux) | `~/.config/instant-drama-magician/` |

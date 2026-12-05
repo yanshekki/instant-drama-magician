@@ -1,5 +1,5 @@
 import { errorMessageOf, multiActionBoundNote } from '../../domain/residualLabels'
-import { copyFileSync, existsSync, mkdirSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type { PrismaClient } from '../../types/prisma'
@@ -503,10 +503,29 @@ export class GenerationService {
         opts?.onAudit?.(auditGrokVoicesDropped({ entryId }))
       }
 
+      let finalClipMediaPath = result.outputPath
+      try {
+        if (existsSync(result.outputPath)) {
+          const recorded = this.store.recordClipTake(storyId, entryId, {
+            sourcePath: result.outputPath,
+            provider: String(
+              this.settings.videoProvider === 'same-as-llm'
+                ? this.settings.llmProvider
+                : this.settings.videoProvider
+            ),
+            model: this.settings.videoModel || this.settings.model,
+            durationSec: seconds
+          })
+          finalClipMediaPath = recorded.take.path
+        }
+      } catch {
+        /* best-effort take archive */
+      }
+
       await this.prisma.timelineEntry.update({
         where: { id: entryId },
         data: {
-          mediaPath: result.outputPath,
+          mediaPath: finalClipMediaPath,
           mediaStatus: 'READY',
           mediaError: null,
           videoJobId: result.jobId ?? null
@@ -890,6 +909,11 @@ export class GenerationService {
     options?: Partial<{
       exportProfile: 'balanced' | 'fast'
       burnSubtitles: boolean
+      subtitleStyle: 'classic' | 'viral-9-16' | 'comic' | 'minimal'
+      aspectOverride: 'keep' | '9:16' | '16:9'
+      colorLut: import('../../domain/colorGrading').ColorLutId
+      filmGrain: import('../../domain/colorGrading').FilmGrainLevel
+      bakeShotSfx: boolean
       includeSilentAudio: boolean
       bgmVolume: number
       dialogueVolume: number
@@ -919,6 +943,11 @@ export class GenerationService {
     const exp = defaultExportFinalOptions({
       exportProfile: options?.exportProfile ?? this.settings.exportProfile,
       burnSubtitles: options?.burnSubtitles ?? this.settings.burnSubtitles,
+      subtitleStyle: options?.subtitleStyle,
+      aspectOverride: options?.aspectOverride,
+      colorLut: options?.colorLut,
+      filmGrain: options?.filmGrain,
+      bakeShotSfx: options?.bakeShotSfx,
       includeSilentAudio:
         options?.includeSilentAudio ?? this.settings.includeSilentAudio,
       bgmVolume: options?.bgmVolume ?? this.settings.bgmVolume,
@@ -954,6 +983,10 @@ export class GenerationService {
         const { CompositeTtsProvider } = await import(
           '../../infrastructure/audio/TtsProvider'
         )
+        const {
+          resolveBeatSpeakerVoice,
+          resolveTtsCredentials
+        } = await import('../../domain/characterVoice')
         const tts = new CompositeTtsProvider(
           this.settings.ttsHttpUrl,
           this.settings.apiKey
@@ -967,12 +1000,32 @@ export class GenerationService {
               )
             )
             if (!spokenText.trim()) continue
-            const out = this.store.ttsPath(storyId, e.id)
+            const hydrated = hydrateTimelineBindings(e)
+            const speaker = resolveBeatSpeakerVoice({
+              characterId: hydrated.characterId,
+              characterIds: hydrated.characterIds,
+              characters: story.characters,
+              fallbackVoice: this.settings.ttsVoice,
+              fallbackHttpUrl: this.settings.ttsHttpUrl
+            })
+            const creds = resolveTtsCredentials(speaker.provider, this.settings)
+            const ext =
+              speaker.provider === 'system-local' ||
+              speaker.provider === 'custom-http'
+                ? '.wav'
+                : '.mp3'
+            const out = this.store.ttsPath(storyId, e.id, ext)
             try {
               const spoken = await tts.speak({
                 text: spokenText,
                 outputPath: out,
-                voice: this.settings.ttsVoice
+                voice: speaker.voiceId,
+                provider: speaker.provider,
+                model: speaker.model,
+                speed: speaker.speed,
+                emotion: speaker.emotion,
+                apiKey: creds.apiKey,
+                endpointUrl: creds.endpointUrl
               })
               if (spoken.outputPath && existsSync(spoken.outputPath)) {
                 dialogueAudioPaths.push({
@@ -993,6 +1046,40 @@ export class GenerationService {
       }
     }
 
+    // Synthesize & mix per-shot procedural cinema SFX / ambience when attached
+    if (exp.bakeShotSfx !== false && !fromComics) {
+      try {
+        const { readShotStudioMeta } = await import('../../domain/cinemaRig')
+        const { isSfxCueId, synthesizeSfxWavBytes } = await import(
+          '../../domain/pacingAndSfx'
+        )
+        for (const e of story.timeline) {
+          const meta = readShotStudioMeta(
+            (e as { beatContentJson?: string | null }).beatContentJson
+          )
+          if (!isSfxCueId(meta.sfxCueId)) continue
+          const dur = Math.max(0.6, e.endTime - e.startTime)
+          const sfxOut = this.store.ttsPath(storyId, `${e.id}_sfx`, '.wav')
+          mkdirSync(join(sfxOut, '..'), { recursive: true })
+          writeFileSync(sfxOut, Buffer.from(synthesizeSfxWavBytes(meta.sfxCueId, dur)))
+          if (existsSync(sfxOut)) {
+            dialogueAudioPaths.push({
+              path: sfxOut,
+              startSeconds: e.startTime,
+              endSeconds: e.endTime
+            })
+          }
+        }
+      } catch {
+        /* v8 ignore next — procedural SFX optional */
+        void 0
+      }
+    }
+
+    const effectiveAspect =
+      exp.aspectOverride === '9:16' || exp.aspectOverride === '16:9'
+        ? exp.aspectOverride
+        : this.settings.aspectRatio
     const fileName = `${safeTitle}_final_${Date.now()}.mp4`
     const workPath = await this.ffmpeg.exportFinal({
       outDir,
@@ -1001,6 +1088,15 @@ export class GenerationService {
       clips,
       srtContent: srt,
       burnSubtitles: exp.burnSubtitles,
+      ...(exp.subtitleStyle && exp.subtitleStyle !== 'classic'
+        ? { subtitleStyle: exp.subtitleStyle }
+        : {}),
+      ...(exp.colorLut && exp.colorLut !== 'none'
+        ? { colorLut: exp.colorLut }
+        : {}),
+      ...(exp.filmGrain && exp.filmGrain !== 'none'
+        ? { filmGrain: exp.filmGrain }
+        : {}),
       includeSilentAudio: exp.includeSilentAudio,
       profile: exp.exportProfile,
       bgmPath: this.settings.bgmPath,
@@ -1008,7 +1104,7 @@ export class GenerationService {
       dialogueVolume: exp.dialogueVolume,
       duckRatio: this.settings.duckRatio,
       dialogueAudioPaths,
-      aspectRatio: this.settings.aspectRatio,
+      aspectRatio: effectiveAspect,
       transitionMode: this.settings.transitionMode,
       transitionSec: this.settings.transitionSec,
       preserveClipAudio: this.settings.preserveClipAudio

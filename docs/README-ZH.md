@@ -2,7 +2,7 @@
 
 > **語言：** [English](./README.md) · [中文](./README-ZH.md)
 
-產品版本 **1.11.4** · 廠商 **YSK Limited** · 聯絡 **[email@ysk.hk](mailto:email@ysk.hk)**
+產品版本 **2.1.0** · 廠商 **YSK Limited** · 聯絡 **[email@ysk.hk](mailto:email@ysk.hk)**
 
 **命名規則：** 檔名**無** `-ZH` 為英文版；**有** `-ZH` 為中文版。每一對必須涵蓋相同主題與事實。
 
@@ -37,10 +37,11 @@
 
 | 項目 | 值 |
 |------|-----|
-| App 版本 | `1.11.4`（`package.json`） |
-| IPC／CLI channel | **190**（共用 `registerAllHandlers`） |
+| App 版本 | `2.1.0`（`package.json`） |
+| IPC／CLI channel | **195**（共用 `registerAllHandlers`） |
 | 法律文檔版本 | `LEGAL_VERSION` **1.0.0**（`src/domain/legal.ts`） |
-| 預設 LLM | Grok Gateway `http://127.0.0.1:3847/v1` |
+| 預設 LLM | Grok Gateway `http://127.0.0.1:3847/v1`（共支援 **24** 對話／**15** 影像／**14** 影片／**5** TTS 供應商預設） |
+| 導演工作檯 | 三合一：分鏡（`/storyboard` 預設） · 流程（`/timeline-v2`） · 軌道（`/timeline`） |
 | AI clip 時長 | **僅 6 或 10** 秒（Grok 風格影片） |
 | FFmpeg | 經 **`ffmpeg-static`** 打包；可用 `FFMPEG_PATH` 覆寫 |
 | 安裝版 userData（Linux） | `~/.config/instant-drama-magician/` |

@@ -21,8 +21,8 @@ export const pageHeaderActionsClass = [
 
 /** Shared header chrome: one row from sm up (title left, tools right). */
 export const pageHeaderClass = [
-  'flex shrink-0 flex-col gap-2 border-b border-ink-800',
-  'px-3 py-3 sm:px-6 sm:py-3.5 md:px-8',
+  'flex shrink-0 flex-col gap-2 border-b border-ink-800/80 bg-ink-950/65 backdrop-blur-md',
+  'px-3 py-3 sm:px-6 sm:py-4 md:px-8',
   'sm:flex-row sm:items-center sm:justify-between sm:gap-4'
 ].join(' ')
 
@@ -38,7 +38,7 @@ export function PageHeader({
   return (
     <header className={pageHeaderClass}>
       <div className="min-w-0 flex-1">
-        <h1 className="text-lg font-semibold tracking-tight text-ink-50 sm:text-xl md:text-2xl">
+        <h1 className="text-lg font-extrabold tracking-tight text-ink-50 sm:text-xl md:text-2xl">
           {title}
         </h1>
         {subtitle ? (

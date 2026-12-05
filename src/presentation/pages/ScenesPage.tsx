@@ -948,14 +948,22 @@ export function ScenesPage(): JSX.Element {
           {loading ? (
             <p className="text-sm text-ink-400">{t('common.loading')}</p>
           ) : items.length === 0 ? (
-            <div className="mx-auto max-w-md py-16 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-800 text-2xl">
-                🏛
-              </div>
-              <p className="text-ink-300">{t('scenes.noScenes')}</p>
-              <div className="mt-6 flex justify-center gap-2">
-                <Button onClick={openCreate}>{t('scenes.new')}</Button>
-              </div>
+            <div className="py-10">
+              <EmptyState
+                icon={
+                  <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                    <path
+                      d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Zm0 7 4-3.5 3.5 3 2.5-2 4 3"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                }
+                message={t('scenes.noScenes')}
+                action={<Button onClick={openCreate}>{t('scenes.new')}</Button>}
+              />
             </div>
           ) : (
             <>
@@ -1018,15 +1026,26 @@ export function ScenesPage(): JSX.Element {
                           ) : (
                             <button
                               type="button"
-                              className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-600"
+                              className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-950 via-ink-900/90 to-brand-950/35 text-ink-500 transition hover:text-mint-300"
                               onClick={() => openEdit(s)}
                             >
-                              <span className="text-3xl opacity-40">🏛</span>
+                              <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 opacity-60" aria-hidden>
+                                <path
+                                  d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Zm0 7 4-3.5 3.5 3 2.5-2 4 3"
+                                  stroke="currentColor"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
                               <span className="text-xs">
                                 {t('scenes.noPhotos')}
                               </span>
                             </button>
                           )}
+                          {cover ? (
+                            <div className="idm-scrim-tile pointer-events-none absolute inset-x-0 bottom-0 h-10" />
+                          ) : null}
                           {count > 0 && (
                             <span className={libraryMediaBadgeClass}>
                               {count} {t('characters.photos')}
@@ -1036,17 +1055,17 @@ export function ScenesPage(): JSX.Element {
                         <div className={libraryBodyClass}>
                           <div className="flex min-h-[1.25rem] flex-wrap items-center gap-1.5">
                             {s.sceneNumber != null && (
-                              <span className="rounded-full bg-brand-900/50 px-2 py-0.5 text-[10px] font-medium text-brand-300">
+                              <span className="rounded-full border border-brand-500/35 bg-brand-950/65 px-2 py-0.5 text-[10px] font-medium text-brand-200">
                                 #{s.sceneNumber}
                               </span>
                             )}
-                            <span className="rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-ink-400">
+                            <span className="rounded-full border border-ink-700/80 bg-ink-950/70 px-2 py-0.5 text-[10px] text-ink-300">
                               {t(`scenes.status.${s.status}`, {
                                 defaultValue: s.status
                               })}
                             </span>
                             {s.locationType && (
-                              <span className="rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-ink-400">
+                              <span className="rounded-full border border-ink-700/80 bg-ink-950/70 px-2 py-0.5 text-[10px] text-ink-300">
                                 {tSceneLocationType(t, s.locationType)}
                               </span>
                             )}

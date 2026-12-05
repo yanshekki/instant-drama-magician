@@ -143,9 +143,18 @@
     "main": "メインナビゲーション",
     "timelineTrack": "トラック",
     "timelineBoard": "フロー",
-    "timelineViewHint": "同じタイムライン、2つの表示",
+    "timelineViewHint": "同一タイムライン・3つの表示（絵コンテ・ノード・トラック）",
     "comics": "漫画",
-    "keyArt": "キーアート"
+    "keyArt": "キーアート",
+    "toggleSidebar": "サイドバーを開閉",
+    "activeStory": "選択中の作品",
+    "group": {
+      "studio": "スタジオ拠点",
+      "bible": "ビジュアル設定資料",
+      "production": "制作デスク",
+      "system": "システム"
+    },
+    "timelineStoryboard": "絵コンテグリッド"
   },
   "editor": {
     "galleryToggle": "ギャラリー／参考",
@@ -1245,7 +1254,9 @@
         "still": "スチルサンプリング",
         "video": "動画サンプリング"
       }
-    }
+    },
+    "preFlightPending": "生成予定：残り {{clips}} カット（計 {{seconds}} 秒）",
+    "pacingWarning": "台詞過多の注意：カット {{clips}}"
   },
   "pipeline": {
     "script": "スクリプトの作成",
@@ -1297,7 +1308,9 @@
       "stub": "スタブ プレースホルダ (オフライン)",
       "seedance": "シーダンス (ヴォルセンジン・アーク)",
       "seedream": "シードドリーム(ボルセンジン・アーク)",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "Kling AI（快手 可霊）",
+      "fal": "fal.ai マルチモーダル基盤"
     },
     "imageProvider": "画像プロバイダー",
     "videoProvider": "ビデオプロバイダー",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "[チャット モデル] タブのエンドポイントとキーを再利用します。",
       "stub": "実際のビデオ API をスキップし、プレースホルダー クリップを出力します (オフライン / デバッグ)",
-      "seedance": "ByteDance Seedance ビデオ · Ark API キー · OpenAI /videos ではありません",
-      "seedream": "ByteDance Seedream イメージ - Ark キーを Seedance と共有できます",
+      "seedance": "ByteDance Seedance 2.5／2.0 動画生成 · Volcengine Ark キー対応",
+      "seedream": "ByteDance Seedream 5.0 画像生成 · Seedance と Ark キー共有可",
       "stableDiffusion": "Local A1111 / Forge / SD.Next (/sdapi/v1) or Stability Platform (api.stability.ai)",
-      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video"
+      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video",
+      "kling": "Kuaishou Kling 4.0／3.0 公式テキスト／画像から動画生成 API",
+      "fal": "fal.ai ハブ · FLUX、Nano Banana、Kling、Veo 3、Wan、Seedance 対応"
     },
     "imageModel": "画像モデルID",
-    "imageModelHint": "Ark コンソールからの Seedream エンドポイント モデル ID (例: doubao-seedream-4-0)",
+    "imageModelHint": "空欄の場合はプロバイダ最適モデルを自動選択。上の推奨モデルをクリックして指定も可能です（例：gemini-2.5-flash-image、gpt-image-1.5）。",
     "sdHint": "Start WebUI with --api (default http://127.0.0.1:7860). Forge and SD.Next use the same /sdapi/v1. For Stability Platform paste https://api.stability.ai and an sk- key. Leave the key empty for a local WebUI.",
     "sdModelHint": "WebUI checkpoint title (empty = currently loaded). Stability: sd3.5-large, sd3.5-medium, sd3.5-large-turbo.",
     "sdCheckpointPlaceholder": "checkpoint or sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI video workflow (API JSON)",
     "sdComfyWorkflowHint": "Paste API-format graph. Placeholders use double braces: PROMPT, NEGATIVE, WIDTH, HEIGHT, STEPS, CFG, CKPT, FRAMES, FPS, IMAGE.",
     "videoModel": "ビデオモデルID",
-    "videoModelHint": "Ark コンソールからの Seedance エンドポイント モデル ID (例: doubao-seedance-1-0-pro)",
+    "videoModelHint": "空欄の場合はプロバイダ最適モデルを自動選択。上の推奨モデルをクリックして指定も可能です（例：veo-3.1-generate-preview、doubao-seedance-2-0-260128、kling-v4）。",
     "seedanceBaseHint": "中国のデフォルト ark.cn-beijing.volces.com;海外ではBytePlus ModelArkベースを使用できます。",
     "channelPartialCaps": "このプロバイダーにはネイティブの画像/ビデオ API が不足している可能性があります。エンドポイントが OpenAI 互換の /images または /videos を実装している場合にのみ使用します。",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "Google ジェミニ",
       "ollama": "オラマ",
       "lmstudio": "LMスタジオ",
-      "custom": "カスタムエンドポイント"
+      "custom": "カスタムエンドポイント",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "Volcengine Ark（Doubao／Seed）",
+      "dashscope": "Alibaba Bailian（Qwen／Wan）",
+      "zhipu": "Zhipu AI（GLM／CogVideoX）",
+      "minimax": "MiniMax（M4／Hailuo 海螺）",
+      "siliconflow": "SiliconFlow",
+      "cerebras": "Cerebras",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM／SGLang ローカル"
     },
     "llmPresetHint": {
       "grokGateway": "ローカル :3847 · チャット / 画像 / ビデオ · gk_live_ キー",
-      "openai": "公式API・sk-key・text-first",
-      "openrouter": "マルチモデルハブ・クロードはこのルート経由",
-      "xai": "xAIクラウド・api.x.ai",
+      "openai": "公式 API · GPT-6／GPT-4.1 対話 · GPT Image 1.5 画像 · Sora 2 動画",
+      "openrouter": "マルチモデル統合 · Claude、Gemini、GPT、DeepSeek + 画像生成",
+      "xai": "xAI 公式クラウド · Grok 4.7 対話 · Grok Imagine 画像・動画",
       "kimi": "ムーンショット キミ · チャット / スクリプト · ネイティブ画像/ビデオ生成なし · platform.kimi.ai",
       "groq": "高速なオープンモデル推論",
       "deepseek": "強力なコストパフォーマンスモデル",
       "mistral": "人気の EU オープン/商用モデル",
-      "together": "ホストされたオープンウェイトモデル",
-      "googleOpenai": "Gemini OpenAI 互換エンドポイント",
+      "together": "オープンモデル基盤 · Llama／Qwen／DeepSeek + FLUX 画像",
+      "googleOpenai": "公式 Gemini API · Gemini 3.8／4 対話 · Nano Banana & Imagen 4 · Veo 3.1 動画",
       "ollama": "無料のローカル・キーはオプション",
       "lmstudio": "ローカル GUI · デフォルト:1234",
-      "custom": "OpenAI 互換のベース URL (Azure を含む)"
+      "custom": "OpenAI 互換のベース URL (Azure を含む)",
+      "anthropic": "公式 Claude 5.5 Sonnet／Opus · 脚本・セリフ執筆に最適",
+      "volcengine": "ByteDance Ark · Doubao Seed 2.1 · Seedream 5.0 画像 · Seedance 2.5／2.0 動画",
+      "dashscope": "Alibaba 百煉 · Qwen 4 Max 対話 · Qwen-Image · Wan 3.0／2.7 動画",
+      "zhipu": "BigModel · GLM-5.4 対話 · CogView-4 画像 · CogVideoX-3 動画",
+      "minimax": "MiniMax M4 対話 · image-01 画像 · Hailuo H3／2.3 動画",
+      "siliconflow": "高速オープンモデル基盤 · DeepSeek／Qwen4 · FLUX 画像 · Wan 動画",
+      "cerebras": "超高速ウェハースケール Llama・Qwen 推論",
+      "fireworks": "高速オープンモデル推論 + FLUX 画像生成",
+      "perplexity": "Web 検索連動 Sonar Pro 対話・リサーチ",
+      "sambanova": "高速 RDU クラウド推論（Llama／DeepSeek／Qwen）",
+      "vllm": "ローカル vLLM／SGLang サーバー（:8000 · キー省略可）"
     },
     "capabilities": "能力",
     "capChat": "チャット",
@@ -1442,7 +1479,7 @@
     "videoMode": "ビデオモード (オート/http/スタブ)",
     "videoDefaultsHint": "すべてのフィールドにはデフォルトがあります。空の値または破損した値は自動的にバックフィルされます。リセットするには「ビデオのデフォルトを適用」を使用します。",
     "applyVideoDefaults": "ビデオのデフォルトを適用する",
-    "defaultMaxClipSeconds": "デフォルトのクリップの長さ (秒単位) (Grok は 6 または 10 のみをサポートします)",
+    "defaultMaxClipSeconds": "標準クリップ秒数（5／6／8／10／15 秒）",
     "defaultMaxClipSecondsHint": "タイムラインクリップは6秒または10秒にスナップします",
     "videoPollMs": "ビデオポーリング間隔 (ミリ秒)",
     "videoTimeoutSec": "ビデオのタイムアウト (秒)",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "テキスト／メディアのレシピが固定されています。",
     "promptRecipeAsk": "次の改善／生成で選択ダイアログが出ます。",
     "promptRecipeReset": "固定レシピを忘れる",
-    "promptRecipeResetOk": "レシピ記憶を消しました。次回また尋ねます。"
+    "promptRecipeResetOk": "レシピ記憶を消しました。次回また尋ねます。",
+    "suggestedModelsLabel": "推奨モデル（クリックで適用）："
   },
   "ai": {
     "status": "AIのステータス",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "先にスチルを生成してください。",
     "photoBookNeedStill": "先にフォトブックのスチルを1枚以上生成してください。",
     "photoBookNeedClip": "先に各ショットのクリップを生成してから結合してください。",
-    "photoBookShotIdRequired": "フォトブックのショットが必要です。"
+    "photoBookShotIdRequired": "フォトブックのショットが必要です。",
+    "imageDownloadFailed": "生成された画像のダウンロードに失敗しました。"
   },
   "onboarding": {
     "welcome": "インスタントドラママジシャンへようこそ",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "最終フィルムを書き出し",
     "dialogHint": "今回の書き出し設定です。前回の選択は次回に覚えますが、設定画面にはありません。",
-    "confirmExport": "書き出し開始"
+    "confirmExport": "書き出し開始",
+    "quickPack916": "📱 9:16 縦型ショートドラマパック（強調字幕）",
+    "quickPack169": "🎬 16:9 シネマ横型パック（映画字幕）",
+    "aspectOverrideLabel": "絵コンテグリッド — 9:16 / 16:9",
+    "aspectKeep": "同一タイムライン・3つの表示（絵コンテ・ノード・トラック）",
+    "subtitleStyleLabel": "📱 9:16 縦型ショートドラマパック（強調字幕）",
+    "subtitleStyle": {
+      "classic": "🎬 16:9 シネマ横型パック（映画字幕）",
+      "viral916": "📱 9:16 縦型ショートドラマパック（強調字幕）",
+      "comic": "絵コンテグリッド · Manga",
+      "minimal": "絵コンテグリッド · Minimal"
+    }
   },
   "videoPrep": {
     "title": "ビデオの準備: 静止画 + プロのプロンプト",
@@ -2674,5 +2724,261 @@
     "noCharacters": "キャラクターがありません。",
     "shotStyle": "この点の画風",
     "shotStyleBook": "冊に合わせる"
+  },
+  "studioHub": {
+    "badge": "AI ショートドラマ＆モーションコミック制作台",
+    "headlineLead": "一行の着想から完成された",
+    "headlineAccent": "AI ショートドラマへ",
+    "subtitle": "キャラクターの顔と衣装を固定し、背景・小道具・演技指導を統合。連続カット動画、アニメ漫画、キーアートを一つの空間で制作。",
+    "trackGroupLabel": "制作トラック",
+    "trackLiveLabel": "シネマ実写風ショートドラマ",
+    "trackLiveDesc": "実写キャスト固定、映画照明、6秒／10秒の連続カット生成",
+    "trackComicLabel": "アニメ・モーションコミック",
+    "trackComicDesc": "アニメ設定画、コマ割り漫画ページ、ページ動画化",
+    "promptPlaceholder": "ストーリーの着想を入力（例：深夜の地下鉄ホームで配達員が古い真鍮の鍵を拾う…）",
+    "pipelineSteps": "1. キャラ設計 → 2. 章と構成 → 3. 連続絵コンテ → 4. 本編書き出し",
+    "launchCta": "制作を始める",
+    "openBoard": "ボードを開く"
+  },
+  "composer": {
+    "catAll": "すべて",
+    "catCamera": "カメラワーク",
+    "catPalette": "色彩・照明",
+    "catVoice": "声・口パク制御",
+    "role": {
+      "identity": "外見固定",
+      "spatial": "空間構図",
+      "motion": "動作指示",
+      "continuity": "前カット継続",
+      "style": "画風質感"
+    },
+    "insertAllRefs": "全 @Image の役割を挿入",
+    "noRefChips": "有効な @Image 参照画像がありません",
+    "slashTrigger": "カメラ · 色彩 · 演技",
+    "slashMenuAria": "スラッシュ演出ヘルパー",
+    "slashSearchPlaceholder": "/push や色彩を検索…",
+    "slash": {
+      "pushIn": "スロー・プッシュイン",
+      "orbit": "パララックス回り込み",
+      "dollyZoom": "ドリーズーム",
+      "tracking": "ローアングル追従",
+      "handheld": "緊迫感のある手持ち撮影",
+      "locked": "三脚フィックス構図",
+      "cyberMint": "黒曜ネオンミント配色",
+      "noirAmber": "ネオノワール雨と暖色灯",
+      "goldenDusk": "夕暮れ逆光シネマ",
+      "celAnime": "高コントラストアニメ塗",
+      "whisper": "[ささやき] 吐息混じりの小声",
+      "urgent": "[緊迫] 早口で切迫した台詞",
+      "pause": "[間] 1.5秒のリアクションの間",
+      "listenerStill": "聞き手の口を閉じる（口パク混線防止）"
+    }
+  },
+  "voice": {
+    "cardTitle": "キャラクター専用ボイスバンク",
+    "cardHint": "キャラクター専用ボイスバンク — TTS",
+    "enableCharacterVoice": "キャラクター専用ボイスバンク",
+    "providerLabel": "キャラクター専用ボイスバンク (API)",
+    "presetVoiceLabel": "キャラクター専用ボイスバンク #1",
+    "customVoiceIdOption": "キャラクター専用ボイスバンク ID…",
+    "voiceIdLabel": "キャラクター専用ボイスバンク ID",
+    "speedLabel": "0.5x–2.0x",
+    "emotionLabel": "キャラクター専用ボイスバンク · Tone",
+    "samplePlaceholder": "🔊 ボイス試聴…",
+    "previewBtn": "🔊 ボイス試聴",
+    "defaultSampleLine": "{{name}}",
+    "provider": {
+      "systemLocal": "キャラクター専用ボイスバンク (OS)",
+      "openai": "OpenAI TTS (gpt-4o-mini-tts)",
+      "minimax": "MiniMax Speech-02 HD",
+      "siliconflow": "SiliconFlow CosyVoice2",
+      "elevenlabs": "ElevenLabs v2",
+      "customHttp": "HTTP TTS"
+    },
+    "emotion": {
+      "neutral": "🔊 ボイス試聴 · 1",
+      "happy": "🔊 ボイス試聴 · 2",
+      "sad": "🔊 ボイス試聴 · 3",
+      "angry": "🔊 ボイス試聴 · 4",
+      "fearful": "🔊 ボイス試聴 · 5",
+      "calm": "🔊 ボイス試聴 · 6"
+    }
+  },
+  "takes": {
+    "modalTitle": "マルチテイク保管庫＆A/B比較",
+    "modalHint": "マルチテイク保管庫＆A/B比較 — A/B",
+    "syncPlay": "▶ A / B",
+    "emptyState": "マルチテイク保管庫＆A/B比較 (0)",
+    "activeBadge": "✓ A/B",
+    "loadingPreview": "…",
+    "pinBtn": "✓ マルチテイク保管庫＆A/B比較",
+    "pinnedToast": "✓ マルチテイク保管庫＆A/B比較",
+    "compareChip": "🎞️ A/B"
+  },
+  "storyboard": {
+    "pageTitle": "絵コンテグリッド",
+    "pageSubtitle": "絵コンテグリッド · 映画カラーLUT＆カラーパレット",
+    "pageSubtitleShort": "絵コンテグリッド · A/B",
+    "emptyNoStoryHint": "AI監督コパイロット",
+    "addShot": "+ 絵コンテグリッド",
+    "batchGenerate": "⚡ 絵コンテグリッド",
+    "emptyShotsTitle": "絵コンテグリッド (0)",
+    "emptyShotsHint": "AI監督コパイロット",
+    "seamTooltip": "絵コンテグリッド 🔗",
+    "seamLocked": "🔗 ✓",
+    "seamText": "⛓️",
+    "statusReady": "✓",
+    "statusGenerating": "…",
+    "statusStill": "🖼️ ✓",
+    "statusDraft": "○",
+    "noFrameYet": "🖼️ / 🎬",
+    "hideVideo": "⏹",
+    "playVideo": "▶",
+    "openInNodeBoard": "↗",
+    "dialoguePlaceholder": "…",
+    "genStillBtn": "🖼️",
+    "genVideoBtn": "🎬",
+    "speakTooltip": "🔊 ボイス試聴",
+    "noDialogueToSpeak": "🔊 ボイス試聴"
+  },
+  "copilot": {
+    "drawerTitle": "AI監督コパイロット",
+    "drawerSubtitle": "AI監督コパイロット · 絵コンテグリッド",
+    "openBtn": "✨ AI監督コパイロット",
+    "triggerShort": "✨ AI監督コパイロット",
+    "analyzeCta": "✨ AI監督コパイロット",
+    "tabBreakdown": "✨ AI監督コパイロット 1",
+    "tabRevise": "🎬 AI監督コパイロット 2",
+    "scriptInputLabel": "AI監督コパイロット",
+    "scriptPlaceholder": "…",
+    "targetShotsLabel": "# Shots",
+    "aspectLabel": "9:16 / 16:9",
+    "analyzeBtn": "✨ AI監督コパイロット",
+    "approveBtn": "🚀 AI監督コパイロット",
+    "needScript": "AI監督コパイロット",
+    "populatedSuccess": "✓ 絵コンテグリッド",
+    "needStoryForRevise": "絵コンテグリッド",
+    "reviseInputLabel": "AI監督コパイロット",
+    "revisePlaceholder": "…",
+    "proposeReviseBtn": "🎬 AI監督コパイロット",
+    "applyReviseBtn": "✓ ({{count}})",
+    "revisedSuccess": "✓ ({{count}})"
+  },
+  "bento": {
+    "overallTitle": "絵コンテグリッド %",
+    "shotsUnit": "#",
+    "quickExport": "MP4",
+    "castLock": "キャラクター専用ボイスバンク",
+    "voiceBoundSub": "🔊 {{count}}",
+    "storyboardStills": "🖼️",
+    "readyLabel": "✓",
+    "videoClips": "🎬",
+    "renderedLabel": "✓",
+    "runtime": "⏱",
+    "linesLabel": "💬"
+  },
+  "cmdk": {
+    "dialogTitle": "⌘K · AI監督コパイロット",
+    "triggerTooltip": "⌘K",
+    "sidebarTrigger": "⌘K…",
+    "searchPlaceholder": "⌘K · 絵コンテグリッド…",
+    "noResults": "—",
+    "openCopilot": "✨ AI監督コパイロット",
+    "openCopilotSub": "絵コンテグリッド",
+    "goStoryboard": "🎞️ 絵コンテグリッド",
+    "goNodeBoard": "🕸️ Nodes",
+    "goTrack": "✂️ NLE",
+    "setAspect916": "📱 9:16 縦型ショートドラマパック（強調字幕）",
+    "setAspect169": "🎬 16:9 シネマ横型パック（映画字幕）",
+    "themeDark": "🌙 Dark",
+    "themeLight": "☀️ Light",
+    "switchStoryPrefix": "🎞️ ",
+    "switchProviderPrefix": "🤖 "
+  },
+  "rig": {
+    "modalTitle": "シネマカメラ＆光学レンズコンソール",
+    "modalSubtitle": "シネマカメラ＆光学レンズコンソール · ARRI / Cooke",
+    "motionSectionLabel": "シネマカメラ＆光学レンズコンソール · Motion",
+    "bodySectionLabel": "シネマカメラ＆光学レンズコンソール · Sensor",
+    "focalSectionLabel": "16mm–135mm",
+    "apertureSectionLabel": "f/1.4–f/11",
+    "compiledPreviewLabel": "シネマカメラ＆光学レンズコンソール · Prompt",
+    "clearBtn": "×",
+    "applyBtn": "✓ シネマカメラ＆光学レンズコンソール",
+    "chipDefault": "🎥",
+    "savedToast": "✓ シネマカメラ＆光学レンズコンソール",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35",
+      "kodak35mm": "Kodak Vision3 35mm",
+      "anamorphicScope": "Cooke 2.39:1",
+      "vintageVhs": "90s MiniDV"
+    },
+    "motion": {
+      "static": "Static",
+      "dollyIn": "Dolly In",
+      "crashZoom": "Crash Zoom",
+      "orbit360": "360° Orbit",
+      "craneUp": "Crane Up",
+      "handheld": "Handheld",
+      "snorricam": "SnorriCam",
+      "whipPan": "Whip Pan"
+    }
+  },
+  "lut": {
+    "stripTitle": "映画カラーLUT＆カラーパレット",
+    "exportLabel": "映画カラーLUT＆カラーパレット (MP4)",
+    "grainLabel": "35mm",
+    "none": "Rec.709",
+    "kodak2383": "Kodak 2383",
+    "tealOrange": "Teal & Orange",
+    "wongNeon": "Neon 2046",
+    "cyberpunk": "Cyberpunk",
+    "makotoAnime": "Anime Sky",
+    "silverNoir": "Noir B&W",
+    "xianxiaMist": "Celadon Mist",
+    "grain": {
+      "none": "0",
+      "subtle": "1",
+      "classic-35mm": "35mm"
+    }
+  },
+  "pacing": {
+    "panelTitle": "🔥 3s · 絵コンテグリッド",
+    "hookBadge": "🔥 3s",
+    "cliffhangerBadge": "⚡",
+    "verdictNeedsHook": "🔥 #1",
+    "verdictNeedsClimax": "⚡",
+    "verdictStrong": "✓ 100%",
+    "hideToggle": "▾",
+    "showToggle": "▸"
+  },
+  "sfx": {
+    "auditionBarLabel": "🔊 SFX:",
+    "noneOption": "+ SFX",
+    "bakeExportToggle": "🔊 SFX (MP4)",
+    "rainNight": "🌧️ Rain",
+    "subBoom": "⚡ Boom",
+    "heartbeat": "💓 Pulse",
+    "whoosh": "🌬️ Whoosh",
+    "suspenseRiser": "🔔 Riser",
+    "cyberHum": "🌃 Hum"
+  },
+  "screening": {
+    "modalTitle": "全画面アニマティック試写室",
+    "openBtn": "🎬 全画面アニマティック試写室",
+    "safeZone916": "📱 9:16",
+    "thirdsGrid": "📐 3×3",
+    "scopeBars": "🎬 2.39:1",
+    "pauseBtn": "⏸",
+    "playBtn": "▶",
+    "restartBtn": "↺"
+  },
+  "pitch": {
+    "modalTitle": "企画ピッチデック＆香盤表出力",
+    "modalHint": "企画ピッチデック＆香盤表出力 · HTML",
+    "openBtn": "📋 企画ピッチデック＆香盤表出力",
+    "downloadHtmlBtn": "⬇ HTML · 企画ピッチデック＆香盤表出力",
+    "castHeading": "キャラクター専用ボイスバンク",
+    "shotsHeading": "絵コンテグリッド"
   }
 }

@@ -883,6 +883,32 @@ export const CORE_CHANNELS: ChannelSpec[] = [
     channel: 'webServer:stop',
     description: 'webServer: stop',
     argsHint: '[{...}]'
+  },
+  {
+    channel: 'media:previewTts',
+    description: 'Synthesize short TTS voice preview audio clip',
+    argsHint: '[{text, provider?, voiceId?, model?, speed?, emotion?}]'
+  },
+  {
+    channel: 'stories:directorCopilot',
+    description: 'AI Director Copilot script breakdown or batch shot revision',
+    argsHint: '[{mode, storyId?, scriptText?, instruction?, locale?}]'
+  },
+  {
+    channel: 'timeline:listTakes',
+    description: 'List non-destructive video takes for a timeline shot',
+    argsHint: '["storyId", "entryId"]'
+  },
+  {
+    channel: 'timeline:selectTake',
+    description: 'Pin a video take as active on a timeline shot',
+    argsHint: '["storyId", "entryId", "takeId"]'
+  },
+  {
+    channel: 'timeline:deleteTake',
+    description: 'Delete one archived video take from a timeline shot',
+    argsHint: '["storyId", "entryId", "takeId"]',
+    destructive: true
   }
 ]
 
@@ -966,6 +992,7 @@ export const DESKTOP_CHANNEL_NAMES: string[] = [
   'media:openClip',
   'media:pickBgm',
   'media:pickRefImage',
+  'media:previewTts',
   'media:saveAs',
   'media:toPreviewUrl',
   'project:exportBackup',
@@ -1038,6 +1065,7 @@ export const DESKTOP_CHANNEL_NAMES: string[] = [
   'stories:commitCover',
   'stories:create',
   'stories:delete',
+  'stories:directorCopilot',
   'stories:generateCover',
   'stories:get',
   'stories:linkCharacter',
@@ -1057,9 +1085,12 @@ export const DESKTOP_CHANNEL_NAMES: string[] = [
   'timeline:clearEntryStill',
   'timeline:create',
   'timeline:delete',
+  'timeline:deleteTake',
   'timeline:getAdvancedPrep',
   'timeline:list',
+  'timeline:listTakes',
   'timeline:reorder',
+  'timeline:selectTake',
   'timeline:setCastPrep',
   'timeline:setMedia',
   'timeline:update',

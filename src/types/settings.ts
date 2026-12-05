@@ -68,20 +68,23 @@ export {
   isColorSchemePref
 } from '../domain/colorScheme'
 
-/** Image channel may share LLM endpoint or use its own (incl. Seedream / 方舟). */
+/** Image channel may share LLM endpoint or use its own (incl. Seedream / fal.ai / SD). */
 export type ImageProviderMode =
   | 'same-as-llm'
   | LlmProviderPreset
   | 'seedream'
+  | 'fal'
   | 'stable-diffusion'
 /**
- * Video channel: inherit chat, stub placeholders, OpenAI-compatible preset, or Seedance.
+ * Video channel: inherit chat, stub placeholders, OpenAI-compatible/cloud preset, Seedance, Kling, fal.ai, or SD.
  */
 export type VideoProviderMode =
   | 'same-as-llm'
   | 'stub'
   | LlmProviderPreset
   | 'seedance'
+  | 'kling'
+  | 'fal'
   | 'stable-diffusion'
 
 export interface AppSettings {
@@ -443,9 +446,8 @@ export function mergeSettings(partial?: Partial<AppSettings> | null): AppSetting
   merged.videoTimeoutSec = clampVideoTimeoutSec(merged.videoTimeoutSec)
   if (
     !merged.defaultMaxClipSeconds ||
-    ![6, 10].includes(merged.defaultMaxClipSeconds)
+    ![5, 6, 8, 10, 15].includes(merged.defaultMaxClipSeconds)
   ) {
-    // Grok video only supports 6 or 10 seconds
     merged.defaultMaxClipSeconds =
       merged.defaultMaxClipSeconds && merged.defaultMaxClipSeconds >= 8
         ? 10

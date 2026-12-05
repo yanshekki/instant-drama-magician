@@ -728,4 +728,181 @@ describe('GrokCliClient', () => {
     vi.unstubAllGlobals()
   })
 
+  it('routes cloud video flavors, local key-optional chat, gemini/fal image & strict retries', async () => {
+    // 1. CloudAsyncVideoProvider selected for google-openai / kling / volcengine->seedance
+    const gClient = client({
+      llmProvider: 'google-openai',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      videoProvider: 'same-as-llm'
+    })
+    expect(gClient.videoProvider.id).toBe('google-veo')
+
+    const vClient = client({
+      llmProvider: 'volcengine',
+      baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+      videoProvider: 'same-as-llm'
+    })
+    expect(vClient.videoProvider.id).toContain('seedance')
+
+    const kClient = client({
+      videoProvider: 'kling',
+      videoBaseUrl: 'https://api-singapore.klingai.com',
+      videoApiKey: 'kling-key'
+    })
+    expect(kClient.videoProvider.id).toBe('kling')
+
+    // 2. Local key-optional LLM (ollama) works without apiKey
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/models')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [{ id: 'qwen3:14b' }] })
+          }
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            model: 'qwen3:14b',
+            choices: [{ message: { content: 'OK' } }]
+          }),
+          text: async () => ''
+        }
+      })
+    )
+    const localOllama = client({
+      llmProvider: 'ollama',
+      baseUrl: 'http://127.0.0.1:11434/v1',
+      apiKey: ''
+    })
+    expect((await localOllama.probeChat()).available).toBe(true)
+    expect((await localOllama.testChat()).ok).toBe(true)
+
+    // 3. Gemini native image generate + edit + probe
+    dir = mkdtempSync(join(tmpdir(), 'idm-cloud-img-'))
+    const refFile = join(dir, 'ref.png')
+    writeFileSync(refFile, 'pngbytes')
+    const vision = await import('../../domain/chatVision')
+    vi.spyOn(vision, 'loadImageBytesForAi').mockReturnValue({
+      bytes: Buffer.from([1, 2, 3]),
+      mime: 'image/png',
+      resized: false,
+      width: 10,
+      height: 10
+    } as never)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [{ inlineData: { data: 'GEMB64', mimeType: 'image/png' } }]
+              }
+            }
+          ]
+        }),
+        text: async () => ''
+      }))
+    )
+    const gemImg = client({
+      imageProvider: 'google-openai',
+      imageBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      imageModel: 'gemini-2.5-flash-image',
+      imageApiKey: 'gkey'
+    })
+    expect((await gemImg.probeImage()).available).toBe(true)
+    expect((await gemImg.generateImage({ prompt: 'hero' })).b64).toBe('GEMB64')
+    expect(
+      (await gemImg.editImage({ prompt: 'hero edit', imagePath: refFile })).b64
+    ).toBe('GEMB64')
+
+    // 4. fal.ai image generate + edit + probe
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('cdn.fal.media')) {
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'image/png' }),
+            arrayBuffer: async () => new Uint8Array([9, 8, 7]).buffer
+          }
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ images: [{ url: 'https://cdn.fal.media/out.png' }] }),
+          text: async () => ''
+        }
+      })
+    )
+    const falImg = client({
+      imageProvider: 'fal',
+      imageBaseUrl: 'https://fal.run',
+      imageModel: 'fal-ai/flux-pro/v1.1-ultra',
+      imageApiKey: 'fal-key'
+    })
+    expect((await falImg.probeImage()).available).toBe(true)
+    expect((await falImg.generateImage({ prompt: 'fal hero' })).b64).toBe(
+      Buffer.from([9, 8, 7]).toString('base64')
+    )
+    expect(
+      (await falImg.editImage({ prompt: 'fal edit', imagePath: refFile })).b64
+    ).toBe(Buffer.from([9, 8, 7]).toString('base64'))
+
+    // 5. Strict 400 retry on generateImage + URL download + editImage 404 fallback
+    let genCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/images/edits')) {
+          return { ok: false, status: 404, text: async () => 'no edits endpoint' }
+        }
+        if (String(url).includes('cdn.provider.example')) {
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'image/jpeg' }),
+            arrayBuffer: async () => new Uint8Array([4, 5, 6]).buffer
+          }
+        }
+        genCalls++
+        if (genCalls === 1) {
+          return {
+            ok: false,
+            status: 400,
+            text: async () => 'Unknown parameter: response_format'
+          }
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [{ url: 'https://cdn.provider.example/a.jpg' }]
+          })
+        }
+      })
+    )
+    const strictClient = client({
+      imageProvider: 'openai',
+      imageBaseUrl: 'https://api.openai.com/v1',
+      imageModel: 'gpt-image-1.5',
+      imageApiKey: 'sk-test'
+    })
+    const fb = await strictClient.editImage({
+      prompt: 'fallback edit',
+      imagePath: refFile
+    })
+    expect(genCalls).toBe(2)
+    expect(fb.b64).toBe(Buffer.from([4, 5, 6]).toString('base64'))
+    expect(fb.mime).toBe('image/jpeg')
+  })
+
 })

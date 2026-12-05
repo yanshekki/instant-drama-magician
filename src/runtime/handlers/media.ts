@@ -81,6 +81,11 @@ reg(
       options?: Partial<{
         exportProfile: 'balanced' | 'fast'
         burnSubtitles: boolean
+        subtitleStyle: 'classic' | 'viral-9-16' | 'comic' | 'minimal'
+        aspectOverride: 'keep' | '9:16' | '16:9'
+        colorLut: import('../../domain/colorGrading').ColorLutId
+        filmGrain: import('../../domain/colorGrading').FilmGrainLevel
+        bakeShotSfx: boolean
         includeSilentAudio: boolean
         bgmVolume: number
         dialogueVolume: number
@@ -264,6 +269,58 @@ reg(
 reg(
   'media:exportPreflight',
   (async ( storyId: string) => generation().exportPreflight(storyId))
+)
+
+reg(
+  'media:previewTts',
+  (
+    async (payload: {
+      text: string
+      provider?: string
+      voiceId?: string
+      model?: string
+      speed?: number
+      emotion?: string
+    }) => {
+      const text = typeof payload?.text === 'string' ? payload.text.trim() : ''
+      if (!text) {
+        throw new AppError('VALIDATION', 'errors.ttsUnavailable')
+      }
+      const {
+        coerceTtsProviderId,
+        resolveTtsCredentials
+      } = await import('../../domain/characterVoice')
+      const { CompositeTtsProvider } = await import(
+        '../../infrastructure/audio/TtsProvider'
+      )
+      const provider = coerceTtsProviderId(payload.provider)
+      const curSettings = settingsStore.load()
+      const creds = resolveTtsCredentials(provider, curSettings)
+      const previewDir = join(mediaRoot(), '_tts_preview')
+      mkdirSync(previewDir, { recursive: true })
+      const ext =
+        provider === 'system-local' || provider === 'custom-http'
+          ? '.wav'
+          : '.mp3'
+      const outPath = join(previewDir, `preview_${Date.now()}${ext}`)
+      const tts = new CompositeTtsProvider(
+        curSettings.ttsHttpUrl,
+        creds.apiKey || curSettings.apiKey
+      )
+      const spoken = await tts.speak({
+        text: text.slice(0, 600),
+        outputPath: outPath,
+        voice: payload.voiceId?.trim() || curSettings.ttsVoice || 'Sin-ji',
+        provider,
+        model: payload.model,
+        speed: payload.speed,
+        emotion: payload.emotion,
+        apiKey: creds.apiKey,
+        endpointUrl: creds.endpointUrl
+      })
+      return { filePath: spoken.outputPath, provider }
+    }
+  )
 )
 
 reg(

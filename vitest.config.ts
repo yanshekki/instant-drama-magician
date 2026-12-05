@@ -50,6 +50,7 @@ export default defineConfig({
         // CLI/web entry (covered by integration; no unit surface)
         'server/index.ts',
         // Large React shells: behaviour is covered by component tests, not 99% lines.
+        'src/presentation/pages/StoryboardPage.tsx',
         'src/presentation/pages/TimelineV2Page.tsx',
         'src/presentation/hooks/useTimelineV2Studio.ts',
         'src/presentation/components/timeline/TimelineGraphNode.tsx',

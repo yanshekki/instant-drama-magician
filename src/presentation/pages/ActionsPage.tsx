@@ -615,14 +615,22 @@ export function ActionsPage(): JSX.Element {
             {loading ? (
               <p className="text-sm text-ink-400">{t('common.loading')}</p>
             ) : items.length === 0 ? (
-              <div className="mx-auto max-w-md py-16 text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-800 text-2xl">
-                  🎬
-                </div>
-                <p className="text-ink-300">{t('actions.empty')}</p>
-                <div className="mt-6 flex justify-center">
-                  <Button onClick={openNew}>{t('actions.new')}</Button>
-                </div>
+              <div className="py-10">
+                <EmptyState
+                  icon={
+                    <svg viewBox="0 0 20 20" fill="none" className="h-6 w-6" aria-hidden>
+                      <path
+                        d="M11.5 3.5 5.5 11h4l-1 5.5 6-7.5h-4l1-5.5Z"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  }
+                  message={t('actions.empty')}
+                  action={<Button onClick={openNew}>{t('actions.new')}</Button>}
+                />
               </div>
             ) : (
               <>
@@ -664,15 +672,26 @@ export function ActionsPage(): JSX.Element {
                             ) : (
                               <button
                                 type="button"
-                                className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink-600"
+                                className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-ink-950 via-ink-900/90 to-brand-950/35 text-ink-500 transition hover:text-mint-300"
                                 onClick={() => openEdit(a)}
                               >
-                                <span className="text-3xl opacity-40">🎬</span>
+                                <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 opacity-60" aria-hidden>
+                                  <path
+                                    d="M11.5 3.5 5.5 11h4l-1 5.5 6-7.5h-4l1-5.5Z"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
                                 <span className="text-xs">
                                   {t('actions.noPhotos')}
                                 </span>
                               </button>
                             )}
+                            {cover ? (
+                              <div className="idm-scrim-tile pointer-events-none absolute inset-x-0 bottom-0 h-10" />
+                            ) : null}
                             {count > 0 && (
                               <span className={libraryMediaBadgeClass}>
                                 {count} {t('characters.photos')}
@@ -1472,7 +1491,7 @@ export function actionsMotionNotesChip(
     <span
       className={
         badge
-          ? 'rounded-full bg-ink-800 px-2 py-0.5 text-[10px] text-ink-400'
+          ? 'rounded-full border border-ink-700/80 bg-ink-950/70 px-2.5 py-0.5 text-[10px] text-ink-300'
           : 'hidden'
       }
     >

@@ -103,7 +103,7 @@ Cross-build: mac installers need a Mac. Use `--force` only when you know the too
 
 ## Discovery & invoke
 
-Electron, Web, and CLI share **`registerAllHandlers`** — **190** channels.
+Electron, Web, and CLI share **`registerAllHandlers`** — **195** channels.
 
 ```bash
 instant-drama doctor --json
@@ -133,15 +133,21 @@ instant-drama media check-ffmpeg --json
 
 Namespaces include: `actions` `activity` `ai` `app` `chapters` `characters` `comics` `costumes` `desktopNotify` `diagnostics` `gateway` `generation` `keyArt` `media` `mediaGen` `project` `props` `scenes` `settings` `shell` `souls` `spatial` `stories` `support` `timeline` `updates` `videoPrep` `webServer`.
 
-## Recent API surface (1.11.4)
+## Recent API surface (2.1.0)
 
 Desktop, Web, and CLI share one registry. Prefer **domain sugar** or `invoke`.
+
+**Studio Pro & Director Workspace (2.0.0–2.1.0)** add **five** channels — **195** total:
+- `stories:directorCopilot` — `⌘J` AI Director Copilot (`mode: "breakdown"` for script-to-episode breakdown, `mode: "revise"` for batch shot revision)
+- `media:previewTts` — synthesize a Character Voice Bank preview sample across System OS / OpenAI / ElevenLabs / Fish Audio / MiniMax Speech-02
+- `timeline:listTakes`, `timeline:selectTake`, `timeline:deleteTake` — non-destructive Multi-Take Vault (`<entryId>_takes.json`) and A/B take pinning
+- `media:exportFinal` accepts `colorLut` (`kodak-2383`, `teal-orange`, `cyberpunk`, `wong-neon`, `a24-mute`, `silver-noir`, `golden-hour`, `none`), `filmGrain` (`none`, `subtle`, `classic-35mm`), `subtitleStyle` (`classic`, `viral-9-16`, `comic`, `minimal`), `bakeShotSfx`, and `aspectOverride` (`keep`, `9:16`, `16:9`).
 
 **1.8.0 field kits** add **no new channel**. The desktop advanced builder compiles into existing text columns. Selection IDs persist under `profileJson` on character / scene / prop / action create-or-update (`appearanceKit`, `costumeKit`, `voiceKit`, `mannerismKit`, `locationKit`, `setDressingKit`, `cameraKit`, `propLookKit`, `motionKit`, `hardRulesKit`). Costume-library look + story style / hard rules are apply-only (no kit bag). Image / video handlers still consume the assembled text. `channels describe characters:update` stays the contract.
 
 **Character photo book** adds **one** channel (`characters:renderPhotoBook`). Stills use existing `mediaGen:*` (`kind=character-photoshoot`). GUI film uses `kind=character-photoshoot-clip` (same MediaGen video steps as intros: extract → polish director prompt → skip still → `videoPrep:confirm`), then `concatOnly` to stitch **the current album**. Clip extract uses that album’s stills as the pixel edit base (identity refs stay vision-only). Permanent albums live in `profileJson.photoBook.albums` (legacy top-level `shots` migrate into `album_default`; not identity `refGalleryJson`). GUI picks the camera template on the photo-book editor and can change it again in the MediaGen video shell. Timeline beats and key-art shots store `cameraTemplateId` the same way (`timeline:update` / `keyArt:updateShot`). MediaGen stills (`timeline-still`, `key-art`, `story-cover`, `character-photoshoot`) and video kinds accept payload `introTemplateId` on `mediaGen:extract`. CLI `ai-clips` still takes `introTemplateId`; optional `albumId` selects which album to stitch.
 
-**Spatial package (1.11.4)** adds **five** channels (`spatial:compileBeat`, `spatial:importPackage`, `spatial:attachRef`, `spatial:blenderStatus`, `spatial:generateMesh`) — **190** total. Clay / playblast stills lock blocking for storyboard stills, then existing I2V. Optional textured-plane glTF is a stage proxy, not beauty render. Blender is a CLI client — see [blender.md](./blender.md). Do not list every channel here; use `channels describe`.
+**Spatial package (1.11.4)** added **five** channels (`spatial:compileBeat`, `spatial:importPackage`, `spatial:attachRef`, `spatial:blenderStatus`, `spatial:generateMesh`). Clay / playblast stills lock blocking for storyboard stills, then existing I2V. Optional textured-plane glTF is a stage proxy, not beauty render. Blender is a CLI client — see [blender.md](./blender.md). Do not list every channel here; use `channels describe`.
 
 **Ten-locale PromptCatalog** — sheet / plate / swap / geometry / quality locks and packs are native in all UI languages (Hong Kong written Chinese is the source register). `mediaGen:extract` passes `payload.locale`. No extra channel.
 
@@ -171,7 +177,10 @@ Desktop, Web, and CLI share one registry. Prefer **domain sugar** or `invoke`.
 | `chapters:list` / `create` / `update` / `delete` / `reorder` | Story chapter bodies | `instant-drama chapters list --args '["S"]' --json` |
 | `chapters:aiFill` / `aiPolish` | Generate or polish chapter text | `instant-drama chapters ai-fill --args '[{"storyId":"S","idea":"…"}]' --json` |
 | `chapters:generateCast` | Preview or apply cast extracted from chapters | `instant-drama chapters generate-cast --args '[{"storyId":"S","preview":true}]' --json` |
-| `media:exportFinal` | Timeline film, or `{ clipSource: "comics" }` for pages that already have video | `instant-drama media export-final --args '["S",{"clipSource":"comics"}]' --json` |
+| `stories:directorCopilot` | Script-to-episode breakdown or batch shot revision | `instant-drama stories director-copilot --args '[{"mode":"breakdown","scriptText":"…","locale":"zh-HK"}]' --json` |
+| `timeline:listTakes` / `selectTake` / `deleteTake` | Multi-Take Vault (`<entryId>_takes.json`) | `instant-drama timeline list-takes --args '["S","E"]' --json` |
+| `media:previewTts` | Character Voice Bank TTS sample | `instant-drama media preview-tts --args '[{"text":"Hello","provider":"openai","voice":"alloy"}]' --json` |
+| `media:exportFinal` | Timeline film (with `colorLut`, `filmGrain`, `subtitleStyle`, `bakeShotSfx`, `aspectOverride`), or `{ clipSource: "comics" }` for pages that already have video | `instant-drama media export-final --args '["S",{"colorLut":"cyberpunk","filmGrain":"classic-35mm","subtitleStyle":"viral-9-16"}]' --json` |
 | `desktopNotify:show` | OS completion notification | `instant-drama desktopNotify show --args '[{"title":"T","body":"B"}]' --json` |
 | `timeline:getAdvancedPrep` | Advanced studio snapshot | `instant-drama timeline get-advanced-prep --args '["S"]' --json` |
 | `timeline:setCastPrep` | Persist cast lock prep | `instant-drama timeline set-cast-prep --args '[{...}]' --json` |
@@ -201,7 +210,7 @@ instant-drama channels describe costumes:appendTryOnStill --json
 bash scripts/cli-smoke.sh
 # or manually:
 npm run instant-drama -- version
-npm run instant-drama -- doctor --json          # expect channelCount 189
+npm run instant-drama -- doctor --json          # expect channelCount 195
 npm run instant-drama -- channels list --filter mediaGen --json
 npm run instant-drama -- channels describe mediaGen:extract --json
 npm run instant-drama -- channels describe costumes:appendTryOnStill --json
@@ -247,7 +256,7 @@ Failure: `{ "ok": false, "error": { "code", "message" } }`
 | Capability | Status |
 |------------|--------|
 | Shared `registerAllHandlers` | ✅ Electron + web + CLI |
-| Channel count | **190** |
+| Channel count | **195** |
 | `instant-drama invoke` | ✅ any channel |
 | Domain sugar | ✅ all namespaces |
 | OpenAI tool schema | ✅ |

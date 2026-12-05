@@ -20,11 +20,13 @@ export function Button({
 }): JSX.Element {
   const styles: Record<string, string> = {
     primary:
-      'bg-brand-600 text-white shadow-theme-sm hover:bg-brand-500 disabled:bg-brand-800 disabled:text-white/80',
+      'idm-cta-fusion text-white font-semibold shadow-theme-sm transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:hover:scale-100',
     secondary:
-      'border border-ink-700 bg-ink-900 text-ink-100 shadow-theme-sm hover:border-ink-600 hover:bg-ink-800',
-    danger: 'bg-rose-600 text-white shadow-theme-sm hover:bg-rose-500',
-    ghost: 'text-ink-400 hover:bg-ink-800 hover:text-ink-50'
+      'border border-ink-700/80 bg-ink-900/80 text-ink-100 shadow-theme-sm backdrop-blur-md hover:border-mint-400/45 hover:bg-ink-800/90 hover:text-ink-50',
+    danger:
+      'bg-rose-600 text-white shadow-theme-sm hover:bg-rose-500 active:scale-[0.99]',
+    ghost:
+      'text-ink-400 hover:bg-ink-800/75 hover:text-ink-50'
   }
   return (
     <button
@@ -32,7 +34,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={[
-        'inline-flex h-10 min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 py-0 text-sm font-medium leading-none transition disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-10 min-h-10 items-center justify-center gap-1.5 rounded-full px-4 py-0 text-sm font-medium leading-none transition disabled:cursor-not-allowed disabled:opacity-50',
         styles[variant],
         loading ? 'opacity-80' : '',
         className
@@ -54,7 +56,7 @@ export function Input({
   return (
     <input
       className={[
-        'w-full rounded-lg border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-50 shadow-inner shadow-theme-sm placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+        'w-full rounded-xl border border-ink-700/80 bg-ink-900/85 px-3.5 py-2 text-sm text-ink-50 shadow-inner shadow-theme-sm backdrop-blur-sm placeholder:text-ink-500 focus:border-mint-400/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25',
         className
       ].join(' ')}
       {...props}
@@ -87,7 +89,7 @@ export function Textarea({
   return (
     <textarea
       className={[
-        'w-full resize-y rounded-lg border border-ink-700 bg-ink-900 px-3 py-2.5 text-sm leading-relaxed text-ink-50 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+        'w-full resize-y rounded-xl border border-ink-700/80 bg-ink-900/85 px-3.5 py-2.5 text-sm leading-relaxed text-ink-50 backdrop-blur-sm placeholder:text-ink-500 focus:border-mint-400/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25',
         sizes[size] ?? sizes.md,
         className
       ].join(' ')}
@@ -98,7 +100,7 @@ export function Textarea({
 
 export function Label({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <label className="mb-1 block text-xs font-medium text-ink-400">
+    <label className="mb-1.5 block text-xs font-medium tracking-wide text-ink-400">
       {children}
     </label>
   )
@@ -114,7 +116,7 @@ export function Card({
   return (
     <div
       className={[
-        'rounded-xl border border-ink-700 bg-ink-900 p-4 shadow-theme-sm',
+        'rounded-2xl border border-ink-800/90 bg-ink-900/75 p-4 shadow-theme-sm backdrop-blur-md transition-colors hover:border-ink-700/90',
         className
       ].join(' ')}
     >
@@ -123,10 +125,47 @@ export function Card({
   )
 }
 
-export function EmptyState({ message }: { message: string }): JSX.Element {
+export function EmptyState({
+  message,
+  icon,
+  action,
+  className = ''
+}: {
+  message: string
+  icon?: ReactNode
+  action?: ReactNode
+  className?: string
+}): JSX.Element {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-ink-700 px-6 py-16 text-center text-sm text-ink-400">
-      {message}
+    <div
+      className={[
+        'mx-auto flex w-full max-w-lg flex-col items-center justify-center rounded-3xl border border-ink-800/90 bg-ink-900/65 px-6 py-12 text-center shadow-glass-panel backdrop-blur-xl sm:px-10 sm:py-14',
+        className
+      ].join(' ')}
+    >
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-mint-400/30 bg-gradient-to-br from-brand-950/90 to-mint-950/55 text-xl text-mint-300 shadow-glow-fusion">
+        {icon ?? (
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-6 w-6"
+            aria-hidden
+          >
+            <path
+              d="M10 3.5l1.7 3.7 3.8.5-2.8 2.7.7 3.8L10 12.4l-3.4 1.8.7-3.8-2.8-2.7 3.8-.5L10 3.5Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </div>
+      <p className="max-w-md text-sm leading-relaxed text-ink-300">{message}</p>
+      {action ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          {action}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -139,7 +178,7 @@ export function Select({
   return (
     <select
       className={[
-        'h-10 min-h-10 w-full rounded-lg border border-ink-700 bg-ink-900 px-3 py-0 text-sm text-ink-50 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+        'h-10 min-h-10 w-full rounded-full border border-ink-700/80 bg-ink-900/85 px-3.5 py-0 text-sm text-ink-50 backdrop-blur-sm focus:border-mint-400/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25',
         className
       ].join(' ')}
       {...props}

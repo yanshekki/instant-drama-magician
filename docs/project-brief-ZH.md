@@ -6,14 +6,16 @@
 **Tagline：** AI 專業短劇生成桌面工具  
 **類型：** 跨平台 Electron 桌面應用  
 
-> ### 現況註記（v1.11.4）
+> ### 現況註記（v2.1.0）
 >
 > | 項目 | 目前 |
 > |------|------|
-> | 版本 | **1.11.4** |
-> | 頁面 | Stories（章節＋多選劇情焦點） · Characters · **Costumes** · Scenes · Props · **Comics** · **劇照** · Timeline（軌道＋流程圖） · Activity · Settings |
-> | i18n | **10** 種語系；完成後作業系統通知；系統／導演提示詞十語正文（PromptCatalog + packs）；香港／中國大陸書面語；**攝影集**＋鏡頭範本；**進階碼板 chrome** |
-> | CLI／Web | 完整 **190** channel 共用 runtime |
+> | 版本 | **2.1.0** |
+> | 頁面 | Stories（章節＋多選劇情焦點＋Bento 就緒度面板） · Characters（＋角色專屬聲線庫） · **Costumes** · Scenes · Props · **Actions** · **三合一導演工作檯**（**分鏡 `/storyboard`** · **流程 `/timeline-v2`** · **軌道 `/timeline`**） · **Comics** · **劇照** · Activity · Settings（＋ `⌘K` 全局指令面板 & `⌘J` AI 導演助手） |
+> | Studio Pro（`v2.1.0`） | 光學攝影機參數艙 · 全螢幕動態分鏡試映室（9:16 安全框） · 8 款電影級 LUT ＋ 35mm 顆粒 · 黃金 3 秒張力曲線 ＋ 程序化 WAV 音效 · A/B 多版本片庫 · 導演提案書 HTML/PDF |
+> | 供應商矩陣 | **24** 款對話模型 · **15** 款影像 · **14** 款影片 · **5** 款 TTS 引擎 |
+> | i18n | **10** 種語系（`2,792` 鍵）；完成後作業系統通知；系統／導演提示詞十語正文（PromptCatalog + packs）；香港／中國大陸書面語；**攝影集**＋鏡頭範本；**進階碼板 chrome** |
+> | CLI／Web | 完整 **195** channel 共用 runtime |
 > | 聯絡 | **email@ysk.hk** · YSK Limited |
 > | 用戶說明 | [../README-ZH.md](../README-ZH.md) · [../README.md](../README.md) |
 > | 文件總覽 | [README-ZH.md](./README-ZH.md) |
@@ -48,12 +50,13 @@ Clean Architecture + 分層：Presentation · Application · Domain · Infrastru
 2. Characters（soul.md／SoulMD Hub）  
 3. Scenes  
 4. Props  
-5. Timeline  
+5. **三合一導演工作檯**：分鏡（`/storyboard`）、流程（`/timeline-v2`）、軌道（`/timeline`）  
 6. **Costumes**（已出貨）  
-7. **Comics**（已出貨）  
-8. **Key art／劇照**（已出貨）  
-9. **Activity**（已出貨）  
-10. **Settings**（已出貨）  
+7. **Actions**（已出貨）  
+8. **Comics**（已出貨）  
+9. **Key art／劇照**（已出貨）  
+10. **Activity**（已出貨）  
+11. **Settings**（已出貨）  
 
 ## 相關
 

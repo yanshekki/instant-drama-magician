@@ -6,14 +6,16 @@
 **Tagline:** AI professional short-drama desktop tool  
 **Type:** Cross-platform Electron desktop application  
 
-> ### Status note (v1.11.4)
+> ### Status note (v2.1.0)
 >
 > | Item | Current |
 > |------|---------|
-> | Version | **1.11.4** |
-> | Pages | Stories (chapters + multi-select plot beats) · Characters · **Costumes** · Scenes · Props · **Comics** · **Key art** · Timeline (track + pipeline board) · Activity · Settings |
-> | i18n | **10** locales; OS completion notifications; native system / director prompts (PromptCatalog + packs); HK / Mainland written Chinese; **photo book** + camera templates; **advanced field-kit chrome** |
-> | CLI / Web | Full **190**-channel shared runtime |
+> | Version | **2.1.0** |
+> | Pages | Stories (chapters + multi-select plot beats + Bento Readiness HUD) · Characters (+ Character Voice Bank) · **Costumes** · Scenes · Props · **Actions** · **3-in-1 Director Workspace** (**Storyboard `/storyboard`** · **Flow `/timeline-v2`** · **Track `/timeline`**) · **Comics** · **Key art** · Activity · Settings (+ `⌘K` Command Palette & `⌘J` AI Director Copilot) |
+> | Studio Pro (`v2.1.0`) | Optical Camera Rig Console · Full-Screen Animatic Screening Room (9:16 safe-zone) · 8 Cinema LUTs + 35mm Film Grain · Golden 3s Tension Curve + Procedural WAV SFX · Multi-Take A/B Vault · Showrunner Pitch Deck HTML/PDF |
+> | Providers | **24** Chat/LLM · **15** Image · **14** Video · **5** TTS engines |
+> | i18n | **10** locales (`2,792` keys); OS completion notifications; native system / director prompts (PromptCatalog + packs); HK / Mainland written Chinese; **photo book** + camera templates; **advanced field-kit chrome** |
+> | CLI / Web | Full **195**-channel shared runtime |
 > | Contact | **email@ysk.hk** · YSK Limited |
 > | User guides | [../README.md](../README.md) · [../README-ZH.md](../README-ZH.md) |
 > | Docs index | [README.md](./README.md) |
@@ -48,12 +50,13 @@ Shared `registerAllHandlers` powers Electron IPC, Web `/api/invoke`, and CLI `in
 2. Characters (soul.md / SoulMD Hub)  
 3. Scenes  
 4. Props  
-5. Timeline  
+5. **3-in-1 Director Workspace**: Storyboard (`/storyboard`), Flow (`/timeline-v2`), Track (`/timeline`)  
 6. **Costumes** (shipped)  
-7. **Comics** (shipped)  
-8. **Key art** (shipped)  
-9. **Activity** (shipped)  
-10. **Settings** (shipped)  
+7. **Actions** (shipped)  
+8. **Comics** (shipped)  
+9. **Key art** (shipped)  
+10. **Activity** (shipped)  
+11. **Settings** (shipped)  
 
 ## Related
 

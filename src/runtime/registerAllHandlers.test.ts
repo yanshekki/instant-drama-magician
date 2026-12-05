@@ -29,7 +29,7 @@ describe('registerAllHandlers', () => {
         getMainWindow: () => null
       }
       registerAllHandlers((ch, fn) => handlers.set(ch, fn), host)
-      expect(handlers.size).toBe(190)
+      expect(handlers.size).toBe(195)
       expect(handlers.has('stories:list')).toBe(true)
       expect(handlers.has('generation:run')).toBe(true)
       expect(handlers.has('spatial:compileBeat')).toBe(true)

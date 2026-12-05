@@ -3,7 +3,7 @@
 <p align="center">
   <strong>From one idea to a finished short drama — on your desk.</strong><br>
   <a href="./README.md">English</a> · <a href="./README-ZH.md">中文</a>
-  · <strong>v1.11.5</strong> · MIT
+  · <strong>v2.1.0</strong> · MIT
   · <a href="https://ysk.hk/products/instant-drama">Product page</a>
   · <a href="https://ysk.hk">YSK Limited</a>
   · <a href="mailto:email@ysk.hk">email@ysk.hk</a>
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#install--run"><img src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows%20%7C%20macOS-1f6feb?style=flat-square" alt="Desktop"></a>
-  <a href="#cli-instant-drama"><img src="https://img.shields.io/badge/CLI-190%20channels-238636?style=flat-square" alt="CLI"></a>
+  <a href="#cli-instant-drama"><img src="https://img.shields.io/badge/CLI-195%20channels-238636?style=flat-square" alt="CLI"></a>
   <a href="#ui-languages"><img src="https://img.shields.io/badge/UI-10%20languages-6e40c9?style=flat-square" alt="Languages"></a>
   <img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT">
 </p>
@@ -38,8 +38,11 @@ Lock a cast. Board every beat. Then work the **same story** three ways: a **time
 
 | Desktop | Remote | CLI |
 |---|---|---|
-| Linux · Windows · macOS (Electron) | Same project in the browser | `instant-drama` — **190** channels, same as the app |
+| Linux · Windows · macOS (Electron) | Same project in the browser | `instant-drama` — **195** channels, same as the app |
 
+- **3-in-1 Director Workspace (`v2.1.0`)** — switch seamlessly between **Storyboard Grid (`/storyboard`)**, **Flow Graph (`/timeline-v2`)**, and **Classic Track (`/timeline`)**, plus **`⌘K` Command Palette**, **`⌘J` AI Director Copilot** (script breakdown & batch shot revision), and **Story Readiness Bento HUD**  
+- **Studio Pro Cinema Suite (`v2.1.0`)** — **Optical Camera Rig Console** (`ARRI Alexa 35` / `35mm Kodak` / `Cooke Anamorphic` / `16–85mm` / `f/1.4–f/11` + SMPTE `24fps` timecode), **Full-Screen Animatic Screening Room** (with 9:16 TikTok/Reels/Shorts safe-zone overlay), **8 Cinema Color Grading LUTs + 35mm Film Grain** (live CSS + FFmpeg bake-in), **Golden 3s Tension Curve + Procedural 16-bit PCM WAV SFX**, **Multi-Take Vault & Side-by-Side A/B Compare**, and **Showrunner Pitch Deck / Call-Sheet HTML Exporter**  
+- **Multi-Provider AI Ecosystem** — **24** Chat/LLM presets, **15** Image providers, **14** Video providers (Grok, Seedance, Sora 2, Veo 3.1, Kling, Runway Gen-4, Luma Ray 2, Hailuo, Wan 2.6, CogVideoX, SiliconFlow, fal.ai, ComfyUI…), and **5** Character Voice Bank TTS engines (System OS, OpenAI, ElevenLabs, Fish Audio, MiniMax Speech-02) + **9:16 Viral Subtitles**  
 - **Identity lock** — multi-angle character bibles, costumes, scenes, props, and motion boards  
 - **Photo book** — albums of scene / prop / action stills, then slideshow or AI clips (`characters:renderPhotoBook`)  
 - **Chapters first** — write the story, then pick chapters and beats when you fill cast, scenes, or props  
@@ -214,14 +217,15 @@ Local Grok Gateway by default, plus cloud and local LLM / image / video cards.
 | **Actions** | Global **motion-direction** library: multi-panel instruction boards (2–6 panels), **advanced motion / camera / hard-rule kits**, art styles, external refs, cast refs, **vision AI fill**, multi-gallery |
 | **MediaGen shell** | Unified materials → multi-vision polish → still / video (`mediaGen:extract` · `polish` · `generateImage`); used by library pages and timeline refine |
 | **Gallery UI** | Shared **EntityGalleryPanel**: large preview, zoom/save/cover/remove/intro, multi-thumb strip (preview vs identity-lock multi-select) |
-| **Timeline** | Condition lanes (shot + refs), snap/pack, work area, live compiled prompt, bind character / scene / prop / **action**, 6s/10s duration; **pipeline board** shows load → prompt → still → video |
+| **Storyboard & Timeline (3-in-1)** | **Storyboard Grid (`/storyboard`)** default view, **Flow Graph (`/timeline-v2`)**, and **Classic Track (`/timeline`)**; condition lanes (shot + refs), snap/pack, work area, live compiled prompt, bind character / scene / prop / **action**, 6s/10s duration; **Multi-Take Vault (`timeline:listTakes` · `selectTake` · `deleteTake`)** with **Side-by-Side A/B Compare** |
+| **Studio Pro Cinema (`v2.1.0`)** | **Optical Camera Rig Console** (camera body, 16–85mm focal length, aperture, motion, SMPTE 24fps timecode), **Animatic Screening Room** (Ken Burns + 9:16 safe-zone overlay), **Cinema Color Grading LUTs & 35mm Film Grain** (5-swatch DNA + FFmpeg bake-in), **Golden 3s Tension Curve & Procedural WAV SFX**, **Showrunner Pitch Deck HTML/PDF Exporter**, **`⌘J` AI Director Copilot** (`stories:directorCopilot`), **`⌘K` Command Palette**, and **Story Readiness Bento HUD** |
 | **Comics** | Turn beats into full pages (even grids + manga layouts), 9:16 / 1:1 / 16:9, page vs short-drama video schemes, versioned page videos, export a film of pages that already have video |
 | **Key art** | Story publicity stills: cover / poster / still / promo / social / headshot / bust / lineup; four make methods; versioned PNGs; optional **set as story cover** |
 | **Advanced prep** | Cast lock → storyboard stills (**end-frame continuity**, prev keyframe edit base, multi-ref polish) → video; per-cell **Refine still / Refine to video** (MediaGen) |
-| **Audio / subtitles** | Optional TTS mix, burn-in dialogue subs, xfade / ducking, aspect-aware export |
+| **Audio / subtitles** | **Character Voice Bank** + 5 TTS engines (System OS / OpenAI / ElevenLabs / Fish Audio / MiniMax Speech-02 + `media:previewTts`), **4 Subtitle Styles** (`classic` / `viral-9-16` / `comic` / `minimal`), procedural shot SFX mix, xfade / BGM ducking, **9:16 Shorts & 16:9 Cinema quick export packs** |
 | **Activity log** | Generation / export / update events (JSONL) for debugging |
-| **Settings** | LLM / image / video providers, **OS completion notifications**, diagnostics, FFmpeg, web server, auto-update, support report, legal terms |
-| **CLI `instant-drama`** | Local headless or remote invoke; build/open desktop app; OpenClaw / Hermes agents (**190** IPC channels) |
+| **Settings** | **24** LLM / **15** image / **14** video / **5** TTS providers, **OS completion notifications**, diagnostics, FFmpeg, web server, auto-update, support report, legal terms |
+| **CLI `instant-drama`** | Local headless or remote invoke; build/open desktop app; OpenClaw / Hermes agents (**195** IPC channels) |
 | **Web remote** | In-app web server or standalone `instant-drama server`; browser uses the same data |
 | **i18n** | 10 UI languages (incl. zh-HK written Chinese, zh-CN Mainland written Chinese, Arabic RTL); **recipe picker** before LLM improve/generate; MediaGen chrome localized; **PromptCatalog + packs native** (no English paste) |
 | **Auto-update** | Packaged builds via GitHub Releases (electron-updater) |
@@ -230,7 +234,7 @@ Local Grok Gateway by default, plus cloud and local LLM / image / video cards.
 
 ## Desktop app details
 
-Sidebar: **Stories · Characters · Costumes · Scenes · Props · Actions · Comics · Key art · Timeline · Activity · Settings**.
+Sidebar: **Stories · Characters · Costumes · Scenes · Props · Actions · Director Workspace (Storyboard `/storyboard` · Flow `/timeline-v2` · Track `/timeline`) · Comics · Key art · Activity · Settings** (plus **`⌘K` Command Palette** & **`⌘J` AI Director Copilot**).
 
 ### Stories
 
@@ -316,17 +320,25 @@ Sidebar: **Stories · Characters · Costumes · Scenes · Props · Actions · Co
 - Versioned stills in a grid; set primary; delete only when you choose  
 - **Set as story cover** writes `Story.coverPath` — never automatic  
 
-### Timeline (main production desk)
+### Director Workspace: Storyboard · Flow · Track (`v2.1.0`)
 
-- Select current story; **Play** / **Undo** / **Redo**  
-- **Generate** batch; **Export** final; **Export history**  
-- Total duration, ready count, video mode, AI clips **6s or 10s only**  
+- **3-in-1 View Switcher**: **Storyboard Grid (`/storyboard`, default)**, **Flow Graph (`/timeline-v2`)**, and **Classic Track (`/timeline`)** sharing the same story beats  
+- **AI Director Copilot (`⌘J`)**: paste raw novel/script text for instant **Script-to-Episode Breakdown** (auto-creates characters, scenes, props & beats), or describe **Batch Shot Revisions** with diff preview  
+- **Studio Pro Cinema Toolbar**:
+  - **Optical Camera Rig Console** — choose camera body (`ARRI Alexa 35`, `35mm Kodak`, `Cooke Anamorphic`, `Vintage VHS`), prime lens (`16 / 24 / 35 / 50 / 85mm`), aperture (`f/1.4–f/11`), motion (`dolly-in`, `orbit-arc`, `crane-up`, `crash-zoom`…), and SMPTE `HH:MM:SS:FF` 24fps timecode  
+  - **Full-Screen Animatic Screening Room** — watch storyboard stills with Ken Burns camera motion, dialogue subtitles, live LUT color grading, and **9:16 TikTok / Reels / Shorts safe-zone overlay** before spending video credits  
+  - **Cinema Color Grading Strip** — 8 LUT presets (`Kodak 2383`, `Teal & Orange`, `Cyberpunk Neon`, `Wong Kar-Wai Neon`, `A24 Indie Mute`, `Silver Noir`, `Golden Hour`, `None`) + 5-swatch DNA + 35mm film grain (`none` / `subtle` / `classic-35mm`)  
+  - **Golden 3-Seconds Tension Curve & Procedural SFX** — short-drama hook score, interactive tension sparkline, and zero-dependency procedural 16-bit PCM WAV SFX (`rain-night`, `sub-boom`, `heartbeat`, `whoosh`, `suspense-riser`, `cyber-hum`)  
+  - **Showrunner Pitch Deck Exporter** — one-click standalone dark-mode print/PDF storyboard lookbook & call sheet  
+- **Multi-Take Vault & Side-by-Side A/B Compare**: non-destructive video take history (`<entryId>_takes.json`) with synchronized dual-player A/B comparison, pin active take, or prune unused takes  
+- Select current story; **Play** / **Undo** / **Redo**; **Generate** batch; **Export** final; **Export history**  
+- Total duration, ready count, video mode, AI clips **6s or 10s**  
 - Zoom, **Timeline snap**, snap grid, **Pack clips**, condition lanes and generation work area
 - Board view: **compiled prompt**, staged pipeline (load refs → prompt → still → video)  
 - **Clip editor**: bind character / scene / prop / **action**, duration, beat screenplay (`[MOOD]` / `[ATMO]` / `[DIALOGUE]`, etc.)  
-- Per clip: **Generate this clip** / **Regenerate** / **Continue video**  
+- Per clip: **Generate this clip** / **Regenerate** / **Continue video** / **A/B Takes** / **Camera Rig**  
 - Retry failures; cancel generation; retry-failed-only  
-- Export options: TTS, burn-in subtitles, xfade, BGM ducking, aspect ratio  
+- **Export Final Dialog**: 9:16 Shorts / 16:9 Cinema quick packs, Cinema LUT & 35mm grain bake-in, 4 subtitle presets (`classic`, `viral-9-16`, `comic`, `minimal`), Character Voice Bank TTS, procedural shot SFX mix, xfade, BGM ducking  
 
 ### Advanced prep
 
@@ -354,9 +366,10 @@ Best when you want continuity locked before video generation.
 
 | Block | Contents |
 |-------|----------|
-| **LLM** | OpenAI-compatible; default **Grok Gateway** (e.g. `http://127.0.0.1:3847`); also OpenAI / Custom / **Kimi (Moonshot)**, etc. |
-| **Image** | Same as LLM or independent base URL / key / model (incl. Ark **Seedream**) |
-| **Video** | `auto` / `http` / `stub`; **Seedance (Volcengine Ark)**, Grok `/v1/videos`, etc.; 6/10s; poll & timeout |
+| **LLM** | **24** OpenAI-compatible presets; default **Grok Gateway** (`http://127.0.0.1:3847`); OpenAI, Anthropic Claude, Google Gemini, OpenRouter, xAI, DeepSeek, Kimi, Qwen, Zhipu GLM, Doubao, MiniMax, Groq, SiliconFlow, Ollama, LM Studio, vLLM, Custom |
+| **Image** | **15** providers: Grok Gateway, OpenAI GPT Image, Google Imagen, BytePlus **Seedream**, fal.ai FLUX, Black Forest Labs, Recraft V3, Ideogram V3, Stability AI, SiliconFlow, Zhipu CogView-4, Wanx, xAI Aurora, ComfyUI, SD WebUI |
+| **Video** | **14** providers (`auto` / `http` / `stub`): Grok `/v1/videos`, **Seedance**, OpenAI **Sora 2**, Google **Veo 3.1**, **Kling**, **Runway Gen-4**, **Luma Ray 2**, **MiniMax Hailuo**, **Alibaba Wan**, **CogVideoX**, SiliconFlow, fal.ai, ComfyUI, Custom Async |
+| **Voice / TTS** | **5** Character Voice Bank engines: System OS (`say`/SAPI/`espeak`), OpenAI TTS, ElevenLabs Multilingual v2, Fish Audio, MiniMax Speech-02 |
 | **Diagnostics** | Test Chat, list models, connection status |
 | **FFmpeg** | Hard dependency; optional `FFMPEG_PATH` |
 | **Web server** | Enable browser remote, port, token, localhost / LAN |
@@ -413,9 +426,9 @@ Local builds land in `release/`; or download from GitHub Releases.
 
 ```bash
 # Linux example
-sudo dpkg -i release/instant-drama-magician_1.11.4_amd64.deb
+sudo dpkg -i release/instant-drama-magician_2.1.0_amd64.deb
 # or
-./release/InstantDrama\ Magician-1.0.0.AppImage
+./release/InstantDrama\ Magician-2.1.0.AppImage
 ```
 
 Or via CLI:
@@ -479,7 +492,7 @@ instant-drama version
 ```bash
 instant-drama update              # check npm registry for a newer version
 instant-drama update install --yes   # global install latest (with post-verify)
-instant-drama update install 1.11.4 --yes   # pin a version
+instant-drama update install 2.1.0 --yes   # pin a version
 ```
 
 `instant-drama doctor` also reports npm update status (skip with `IDM_SKIP_UPDATE=1`).
@@ -500,7 +513,7 @@ Typical usage after global install:
 ```bash
 instant-drama --local stories list --json
 instant-drama server start --port 8787
-instant-drama channels list --json          # ~190 channels
+instant-drama channels list --json          # 195 channels
 ```
 
 > **Note:** Global install provides the **CLI / headless / web-server** control plane (stories, cast, generation, export helpers, agent tools). Building or opening the **Electron desktop GUI** (`instant-drama build` / `instant-drama open`) still needs a full git clone with `npm install` (devDependencies such as Electron) and a local `release/` tree.
@@ -526,7 +539,7 @@ npm run instant-drama -- doctor --json
 ### Common commands
 
 ```bash
-# Diagnostics (channel count should be ~190)
+# Diagnostics (channel count is 195)
 instant-drama doctor --json
 instant-drama channels list --json
 
@@ -716,7 +729,7 @@ Full index + canonical facts: **[docs/README.md](./docs/README.md)** · **[docs/
 |---------|---------|--------|
 | [docs/README.md](./docs/README.md) | [docs/README-ZH.md](./docs/README-ZH.md) | Docs index + facts |
 | [docs/project-brief.md](./docs/project-brief.md) | [docs/project-brief-ZH.md](./docs/project-brief-ZH.md) | Product spec |
-| [docs/cli.md](./docs/cli.md) | [docs/cli-ZH.md](./docs/cli-ZH.md) | CLI (190 channels) |
+| [docs/cli.md](./docs/cli.md) | [docs/cli-ZH.md](./docs/cli-ZH.md) | CLI (195 channels) |
 | [docs/blender.md](./docs/blender.md) | [docs/blender-ZH.md](./docs/blender-ZH.md) | Blender spatial add-on |
 | [docs/agent-cli.md](./docs/agent-cli.md) | [docs/agent-cli-ZH.md](./docs/agent-cli-ZH.md) | Agents / OpenClaw |
 | [docs/self-host.md](./docs/self-host.md) | [docs/self-host-ZH.md](./docs/self-host-ZH.md) | Web remote |

@@ -2290,4 +2290,65 @@ describe('GenerationService', () => {
     expect(r.mediaPath).toBeTruthy()
   })
 
+  it('exportFinal bakes Cinema LUT, 35mm film grain, subtitle style, and procedural shot SFX', async () => {
+    const prisma = createMockPrisma()
+    const clipFile = join(dir, 'clip_sfx.mp4')
+    writeFileSync(clipFile, 'c')
+    ;(prisma.story.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(
+      storyIncludeShape({
+        timeline: [
+          {
+            id: 'e1',
+            order: 0,
+            startTime: 0,
+            endTime: 3,
+            characterId: null,
+            sceneId: null,
+            propId: null,
+            actionId: null,
+            dialogue: '測試對白',
+            beatContentJson: JSON.stringify({ sfxCueId: 'sub-boom' }),
+            mediaPath: clipFile,
+            mediaStatus: 'READY'
+          }
+        ]
+      })
+    )
+    ;(prisma.story.update as ReturnType<typeof vi.fn>).mockResolvedValue({})
+    const exportFinal = vi.fn(async (opts: { fileName: string; outDir: string }) => {
+      const p = join(opts.outDir, opts.fileName)
+      mkdirSync(opts.outDir, { recursive: true })
+      writeFileSync(p, 'final')
+      return p
+    })
+    const { svc } = makeSvc({
+      prisma,
+      ffmpeg: {
+        ensureAvailable: vi.fn().mockResolvedValue(undefined),
+        exportFinal
+      }
+    })
+    const r = await svc.exportFinal('s1', {
+      subtitleStyle: 'viral-9-16',
+      colorLut: 'cyberpunk',
+      filmGrain: 'classic-35mm',
+      bakeShotSfx: true,
+      aspectOverride: '9:16'
+    })
+    expect(r.outputPath).toBeTruthy()
+    expect(exportFinal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subtitleStyle: 'viral-9-16',
+        colorLut: 'cyberpunk',
+        filmGrain: 'classic-35mm',
+        aspectRatio: '9:16',
+        dialogueAudioPaths: expect.arrayContaining([
+          expect.objectContaining({
+            path: expect.stringContaining('_sfx.wav')
+          })
+        ])
+      })
+    )
+  })
+
 })

@@ -23,10 +23,14 @@ npm run test:ci          # CI 入口（coverage）
 | Presentation | `src/presentation/**/*.test.tsx`（happy-dom） |
 | Electron | `electron/*.contract.test.ts` |
 
-## 近期焦點（1.11.4）
+## 近期焦點（2.1.0）
 
 | 區域 | 測試（示例） |
 |------|----------------|
+| Studio Pro 影視級套件（`v2.1.0`） | `cinemaRig.test.ts`、`colorGrading.test.ts`、`pacingAndSfx.test.ts`、`pitchDeckHtml.test.ts`、`CinemaRigModal.test.tsx`、`CinemaLutStrip.test.tsx`、`PacingCurvePanel.test.tsx`、`AnimaticScreeningModal.test.tsx`、`PitchDeckModal.test.tsx` |
+| 三合一導演工作檯與 Copilot | `StoryboardPage.test.tsx`、`TimelineViewNav.test.tsx`、`timelinePagePref.test.ts`、`directorCopilot.test.ts`、`DirectorCopilotDrawer.test.tsx`、`commandPalette.test.ts`、`CommandPalette.test.tsx`、`storyReadiness.test.ts`、`StoryBentoHud.test.tsx` |
+| 多版本片庫與角色聲線庫 TTS | `clipTakes.test.ts`、`TakeCompareModal.test.tsx`、`characterVoice.test.ts`、`TtsProvider.test.ts`、`CharacterVoiceCard.test.tsx`、`ExportFinalDialog.test.tsx` |
+| 多供應商雲端 AI 適配器 | `cloudImageAdapters.test.ts`、`CloudAsyncVideoProvider.test.ts`、`openaiCompatible.test.ts`、`providerEndpoints.test.ts` |
 | 導演臺（條件軌） | `timelineLanes.test.ts`、`compiledTimelinePrompt.test.ts`、`timelineWorkflowExport.test.ts`、`timelineGraph.test.ts`、`useTimelineV2Studio.test.tsx`、`TimelineV2Page.test.tsx`、`KonvaTimeline.test.tsx` |
 | 走位台／空間交換包 | `spatialRef.test.ts`、`spatialPackage.test.ts`、`spatialPlayblast.test.ts`、`spatialMesh.test.ts`、`spatial.test.ts`、`TimelineShotStage.test.tsx`、`TimelineSpatialPanel.test.tsx` |
 | 故事章節＋劇情焦點 | `ChapterService.test.ts`、`ChapterCastService.test.ts`、`chapters.test.ts`、`plotFocus.test.ts`、`storyChapterPrompt.test.ts`、`StoryChaptersTab.test.tsx`、`PlotContextPicker.test.tsx`、`StoriesPage.test.tsx` |
@@ -61,18 +65,20 @@ npx vitest run src/runtime/handlers/mediaGen.test.ts \
 - 服務單元測試 mock Prisma  
 - 覆蓋率門檻在 `vitest.config.ts` 漸進提高  
 
-## 覆蓋現況
+## 覆蓋現況（`v2.1.0`）
 
 | 指標 | 狀態 |
 |------|------|
-| 模組 companion 測試 | 生產模組 **100%**（+ electron／server 入口） |
-| 行覆蓋（整體） | 漸進（整體約 22%；UI／handlers 為 smoke） |
-| Channel 註冊數 | **190/190** 契約 + 安全 invoke 矩陣 |
+| 模組 companion 測試 | 生產模組 **100%**（`458` 個測試組件） |
+| V8 行覆蓋／語句覆蓋 | **≥ 99.0% 硬門檻**（現達 **99.01%**；Functions **95.75%**、Branches **90.61%**） |
+| Channel 註冊數 | **195/195** 契約 + 安全 invoke 矩陣 |
+| 多語系對齊 | 10 語共 **2,792** 個鍵值（`missing=0`、`extra=0`） |
 
-## Channel 對齊
+## Channel 對齊與本地 CI
 
-`src/contract/channels.contract.test.ts` + `channelParity.test.ts` 確保 headless runtime 維持 **190** 個 IPC channel。  
-`channelInvoke.matrix.test.ts` 對安全無參 channel 做 invoke，不應 `NOT_FOUND`。
+`src/contract/channels.contract.test.ts` + `channelParity.test.ts` 確保 headless runtime 維持 **195** 個 IPC channel。  
+`channelInvoke.matrix.test.ts` 對安全無參 channel 做 invoke，不應 `NOT_FOUND`。  
+執行完整本地 CI：`npm run ci`（Node 25/26+ 請加 `NODE_OPTIONS="--no-experimental-webstorage" npm run ci`）。
 
 ## 相關
 

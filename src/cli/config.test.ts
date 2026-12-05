@@ -62,7 +62,11 @@ describe('cli config', () => {
     delete process.env.IDM_PROFILE
     const d = defaultDataDir()
     expect(d).toContain('instant-drama-magician')
-    expect(d).toContain(join(dir, 'cfg'))
+    if (process.platform === 'darwin') {
+      expect(d).toContain('Application Support')
+    } else {
+      expect(d).toContain(join(dir, 'cfg'))
+    }
   })
 
   it('defaultConfigPath uses XDG config + app id', () => {

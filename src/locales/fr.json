@@ -143,9 +143,18 @@
     "main": "Navigation principale",
     "timelineTrack": "Piste",
     "timelineBoard": "Flux",
-    "timelineViewHint": "Même timeline, deux affichages",
+    "timelineViewHint": "Une chronologie, trois vues (Grille · Nœuds · Piste)",
     "comics": "BD",
-    "keyArt": "Art clé"
+    "keyArt": "Art clé",
+    "toggleSidebar": "Réduire ou déployer la barre",
+    "activeStory": "Série active",
+    "group": {
+      "studio": "Accueil Studio",
+      "bible": "Bible visuelle",
+      "production": "Plateaux de réalisation",
+      "system": "Système"
+    },
+    "timelineStoryboard": "Scénarimage"
   },
   "editor": {
     "galleryToggle": "Galerie / références",
@@ -1245,7 +1254,9 @@
         "still": "Échantillonnage image",
         "video": "Échantillonnage vidéo"
       }
-    }
+    },
+    "preFlightPending": "Pré-vol : {{clips}} en attente ({{seconds}}s)",
+    "pacingWarning": "Dialogue trop long sur {{clips}}"
   },
   "pipeline": {
     "script": "Écriture du scénario",
@@ -1297,7 +1308,9 @@
       "stub": "Espaces réservés de stub (hors ligne)",
       "seedance": "Seedance (Arche du moteur volcanique)",
       "seedream": "Seedream (Arche du moteur volcanique)",
-      "stableDiffusion": "Stable Diffusion"
+      "stableDiffusion": "Stable Diffusion",
+      "kling": "Kling AI (Kuaishou)",
+      "fal": "fal.ai Hub Multimodal"
     },
     "imageProvider": "Fournisseur d'images",
     "videoProvider": "Fournisseur vidéo",
@@ -1341,13 +1354,15 @@
     "channelPresetHint": {
       "sameAsLlm": "Réutilisez le point de terminaison et la clé de l'onglet Modèle de conversation",
       "stub": "Ignorer les vraies API vidéo et émettre des clips fictifs (hors ligne/débogage)",
-      "seedance": "Vidéo ByteDance Seedance · Clé API Ark · pas OpenAI /videos",
-      "seedream": "Les images ByteDance Seedream · peuvent partager la clé Ark avec Seedance",
+      "seedance": "Vidéo ByteDance Seedance 2.5 / 2.0 · clé Volcengine Ark",
+      "seedream": "Images ByteDance Seedream 5.0 · partage la clé Ark",
       "stableDiffusion": "Local A1111 / Forge / SD.Next (/sdapi/v1) or Stability Platform (api.stability.ai)",
-      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video"
+      "stableDiffusionVideo": "Local AnimateDiff or SD.Next /sdapi/v1/video, or Stability SVD image-to-video",
+      "kling": "API officielle Kling 4.0 / 3.0 texte et image vers vidéo",
+      "fal": "Hub fal.ai · FLUX 1.1 Ultra, Nano Banana, Kling, Veo 3, Wan & Seedance"
     },
     "imageModel": "ID du modèle d'image",
-    "imageModelHint": "ID du modèle de point de terminaison Seedream à partir de la console Ark (par exemple, dobao-seedream-4-0)",
+    "imageModelHint": "Laissez vide pour le modèle par défaut ou cliquez sur une suggestion (ex. gemini-2.5-flash-image, gpt-image-1.5, doubao-seedream-5-0).",
     "sdHint": "Start WebUI with --api (default http://127.0.0.1:7860). Forge and SD.Next use the same /sdapi/v1. For Stability Platform paste https://api.stability.ai and an sk- key. Leave the key empty for a local WebUI.",
     "sdModelHint": "WebUI checkpoint title (empty = currently loaded). Stability: sd3.5-large, sd3.5-medium, sd3.5-large-turbo.",
     "sdCheckpointPlaceholder": "checkpoint or sd3.5-large",
@@ -1366,7 +1381,7 @@
     "sdComfyWorkflow": "ComfyUI video workflow (API JSON)",
     "sdComfyWorkflowHint": "Paste API-format graph. Placeholders use double braces: PROMPT, NEGATIVE, WIDTH, HEIGHT, STEPS, CFG, CKPT, FRAMES, FPS, IMAGE.",
     "videoModel": "ID du modèle vidéo",
-    "videoModelHint": "Identifiant du modèle de point de terminaison Seedance à partir de la console Ark (par exemple, dobao-seedance-1-0-pro)",
+    "videoModelHint": "Laissez vide pour le modèle par défaut ou cliquez sur une suggestion (ex. veo-3.1-generate-preview, doubao-seedance-2-0-260128, kling-v4).",
     "seedanceBaseHint": "Chine par défaut ark.cn-beijing.volces.com ; à l'étranger peut utiliser la base BytePlus ModelArk.",
     "channelPartialCaps": "Ce fournisseur peut manquer d’API image/vidéo natives. À utiliser uniquement si le point de terminaison implémente /images ou /videos compatibles OpenAI.",
     "llmPreset": {
@@ -1382,22 +1397,44 @@
       "googleOpenai": "Google Gémeaux",
       "ollama": "Ollama",
       "lmstudio": "Studio LM",
-      "custom": "Point de terminaison personnalisé"
+      "custom": "Point de terminaison personnalisé",
+      "anthropic": "Anthropic Claude",
+      "volcengine": "Volcengine Ark (Doubao)",
+      "dashscope": "Alibaba Bailian (Qwen / Wan)",
+      "zhipu": "Zhipu AI (GLM / CogVideoX)",
+      "minimax": "MiniMax (M4 / Hailuo)",
+      "siliconflow": "SiliconFlow",
+      "cerebras": "Cerebras",
+      "fireworks": "Fireworks AI",
+      "perplexity": "Perplexity Sonar",
+      "sambanova": "SambaNova",
+      "vllm": "vLLM / SGLang"
     },
     "llmPresetHint": {
       "grokGateway": "Local :3847 · chat / image / vidéo · clé gk_live_",
-      "openai": "API officielle · clé sk · texte en premier",
-      "openrouter": "Hub multimodèle · Claude via cet itinéraire",
-      "xai": "nuage xAI · api.x.ai",
+      "openai": "API officielle · chat GPT-6 / GPT-4.1 · GPT Image 1.5 · vidéo Sora 2",
+      "openrouter": "Hub multi-modèles · Claude, Gemini, GPT, DeepSeek + /images",
+      "xai": "Cloud officiel xAI · chat Grok 4.7 · image et vidéo Grok Imagine",
       "kimi": "Moonshot Kimi · chat / scripts · pas de génération d'image/vidéo native · platform.kimi.ai",
       "groq": "Inférence rapide en modèle ouvert",
       "deepseek": "Des modèles solides et rentables",
       "mistral": "Modèles ouverts/commerciaux populaires dans l’UE",
-      "together": "Modèles hébergés à poids ouvert",
-      "googleOpenai": "Point de terminaison compatible Gemini OpenAI",
+      "together": "Modèles ouverts hébergés · Llama / Qwen / DeepSeek + FLUX",
+      "googleOpenai": "API Gemini · chat Gemini 3.8 / 4 · Nano Banana & Imagen 4 · vidéo Veo 3.1",
       "ollama": "Local gratuit · clé en option",
       "lmstudio": "Interface graphique locale · par défaut : 1234",
-      "custom": "Toute URL de base compatible OpenAI (y compris Azure)"
+      "custom": "Toute URL de base compatible OpenAI (y compris Azure)",
+      "anthropic": "Claude 5.5 Sonnet / Opus officiel · idéal pour scénarios et dialogues",
+      "volcengine": "ByteDance Ark · Doubao Seed 2.1 · Seedream 5.0 · vidéo Seedance 2.5 / 2.0",
+      "dashscope": "Alibaba Studio · Qwen 4 Max · Qwen-Image · vidéo Wan 3.0 / 2.7",
+      "zhipu": "BigModel · chat GLM-5.4 · CogView-4 · vidéo CogVideoX-3",
+      "minimax": "Chat MiniMax M4 · image-01 · vidéo Hailuo H3 / 2.3",
+      "siliconflow": "Cloud ouvert rapide · DeepSeek / Qwen4 · FLUX · vidéo Wan",
+      "cerebras": "Inférence ultra-rapide Llama et Qwen",
+      "fireworks": "Inférence rapide + génération d’images FLUX",
+      "perplexity": "Chat Sonar Pro enrichi par recherche web",
+      "sambanova": "Inférence RDU haute vitesse (Llama, DeepSeek, Qwen)",
+      "vllm": "Serveur local vLLM / SGLang (:8000 · clé optionnelle)"
     },
     "capabilities": "Capacités",
     "capChat": "Discussion",
@@ -1442,7 +1479,7 @@
     "videoMode": "Mode vidéo (auto/http/stub)",
     "videoDefaultsHint": "Chaque champ a une valeur par défaut ; les valeurs vides ou corrompues sont automatiquement remplies. Utilisez « Appliquer les paramètres vidéo par défaut » pour réinitialiser.",
     "applyVideoDefaults": "Appliquer les paramètres vidéo par défaut",
-    "defaultMaxClipSeconds": "Durée du clip par défaut en secondes (Grok prend en charge 6 ou 10 uniquement)",
+    "defaultMaxClipSeconds": "Durée par défaut des plans (5 / 6 / 8 / 10 / 15 s)",
     "defaultMaxClipSecondsHint": "Les clips de la chronologie s'alignent sur 6 ou 10 secondes",
     "videoPollMs": "Intervalle d'interrogation vidéo (ms)",
     "videoTimeoutSec": "Délai d'expiration de la vidéo (secondes)",
@@ -1668,7 +1705,8 @@
     "promptRecipePinned": "Une recette est figée pour le texte et/ou le média.",
     "promptRecipeAsk": "Le sélecteur réapparaîtra à la prochaine amélioration.",
     "promptRecipeReset": "Oublier les recettes figées",
-    "promptRecipeResetOk": "Mémoire effacée. On vous redemandera."
+    "promptRecipeResetOk": "Mémoire effacée. On vous redemandera.",
+    "suggestedModelsLabel": "Modèles recommandés :"
   },
   "ai": {
     "status": "Statut de l'IA",
@@ -1943,7 +1981,8 @@
     "keyArtNeedImage": "Génère d’abord l’image.",
     "photoBookNeedStill": "Générez d’abord au moins un photogramme de l’album.",
     "photoBookNeedClip": "Générez d’abord chaque clip de l’album, puis assemblez.",
-    "photoBookShotIdRequired": "Un plan de l’album photo est requis."
+    "photoBookShotIdRequired": "Un plan de l’album photo est requis.",
+    "imageDownloadFailed": "Échec du téléchargement de l’image générée."
   },
   "onboarding": {
     "welcome": "Bienvenue chez InstantDrama Magicien",
@@ -2004,7 +2043,18 @@
   "export": {
     "dialogTitle": "Exporter le film final",
     "dialogHint": "Choisissez les options pour cet export. Les derniers choix sont mémorisés — pas dans les Réglages.",
-    "confirmExport": "Exporter maintenant"
+    "confirmExport": "Exporter maintenant",
+    "quickPack916": "📱 Pack 9:16 Drame Vertical (Sous-titres vifs)",
+    "quickPack169": "🎬 Pack 16:9 Cinéma Horizontal (Classique)",
+    "aspectOverrideLabel": "Format d’image exporté",
+    "aspectKeep": "Suivre le projet",
+    "subtitleStyleLabel": "Style visuel des sous-titres",
+    "subtitleStyle": {
+      "classic": "Cinéma classique blanc",
+      "viral916": "Vertical 9:16 contour jaune vif",
+      "comic": "Manga dynamique ombré",
+      "minimal": "Éditorial épuré"
+    }
   },
   "videoPrep": {
     "title": "Préparation vidéo : image fixe + invite professionnelle",
@@ -2674,5 +2724,261 @@
     "noCharacters": "Aucun personnage pour le moment.",
     "shotStyle": "Style de cette image",
     "shotStyleBook": "Comme l’album"
+  },
+  "studioHub": {
+    "badge": "Studio IA Court-métrage & BD animée",
+    "headlineLead": "D’une idée à un véritable",
+    "headlineAccent": "Court-métrage IA",
+    "subtitle": "Verrouillez les visages, créez vos décors et produisez des épisodes continus, des planches animées ou des affiches.",
+    "trackGroupLabel": "Piste de création",
+    "trackLiveLabel": "Drame cinématographique réel",
+    "trackLiveDesc": "Casting photoréaliste, lumière cinéma et plans continus 6s/10s",
+    "trackComicLabel": "BD animée & Anime",
+    "trackComicDesc": "Feuilles de personnages anime, cases manga et animation",
+    "promptPlaceholder": "Décrivez votre idée en une phrase — ex. Sous la pluie nocturne, un coursier trouve une clé en laiton dans le métro…",
+    "pipelineSteps": "1. Casting → 2. Chapitres → 3. Storyboard → 4. Export final",
+    "launchCta": "Commencer à créer",
+    "openBoard": "Ouvrir le canevas"
+  },
+  "composer": {
+    "catAll": "Tout",
+    "catCamera": "Caméra",
+    "catPalette": "Palette",
+    "catVoice": "Voix & lèvres",
+    "role": {
+      "identity": "Identité",
+      "spatial": "Décor",
+      "motion": "Mouvement",
+      "continuity": "Continuité",
+      "style": "Style"
+    },
+    "insertAllRefs": "Insérer tous les rôles @Image",
+    "noRefChips": "Aucune image @Image sélectionnée",
+    "slashTrigger": "Caméra · Palette · Voix",
+    "slashMenuAria": "Commandes rapides slash",
+    "slashSearchPlaceholder": "Filtrer /push, /noir…",
+    "slash": {
+      "pushIn": "Travelling avant lent",
+      "orbit": "Orbite parallaxe",
+      "dollyZoom": "Dolly zoom Vertigo",
+      "tracking": "Suivi contre-plongée",
+      "handheld": "Caméra épaule tendue",
+      "locked": "Cadre fixe sur pied",
+      "cyberMint": "Obsidienne & menthe néon",
+      "noirAmber": "Néo-noir pluie & ambre",
+      "goldenDusk": "Contre-jour crépuscule",
+      "celAnime": "Cel-shading anime vif",
+      "whisper": "[chuchotement] Voix proche",
+      "urgent": "[urgent] Débit rapide",
+      "pause": "[pause] Temps de réaction",
+      "listenerStill": "Bouche fermée pour l’écoute"
+    }
+  },
+  "voice": {
+    "cardTitle": "Banque vocale du personnage (TTS)",
+    "cardHint": "Les écoutes et l’export final utilisent automatiquement la voix liée à ce personnage.",
+    "enableCharacterVoice": "Activer la voix dédiée",
+    "providerLabel": "Fournisseur vocal",
+    "presetVoiceLabel": "Timbre prédéfini",
+    "customVoiceIdOption": "ID de voix personnalisé…",
+    "voiceIdLabel": "ID vocal / clonage",
+    "speedLabel": "Débit (0.5x–2.0x)",
+    "emotionLabel": "Émotion / Ton",
+    "samplePlaceholder": "Saisissez une réplique pour écouter le timbre…",
+    "previewBtn": "🔊 Écouter la voix",
+    "defaultSampleLine": "Bonjour, je suis {{name}}, prêt pour le tournage.",
+    "provider": {
+      "systemLocal": "Voix système locale (sans clé)",
+      "openai": "Synthèse OpenAI (gpt-4o-mini-tts)",
+      "minimax": "MiniMax Hailuo Voix (Speech-02 HD)",
+      "siliconflow": "SiliconFlow (CosyVoice2 / Fish)",
+      "elevenlabs": "ElevenLabs Multilingue v2",
+      "customHttp": "Point HTTP TTS personnalisé"
+    },
+    "emotion": {
+      "neutral": "Neutre",
+      "happy": "Joyeux",
+      "sad": "Mélancolique",
+      "angry": "Intense",
+      "fearful": "Tendu",
+      "calm": "Posé"
+    }
+  },
+  "takes": {
+    "modalTitle": "Coffre Multi-Prises & Comparaison A/B",
+    "modalHint": "Chaque génération vidéo est archivée sans écraser les prises précédentes.",
+    "syncPlay": "▶ Lecture synchro A / B",
+    "emptyState": "Aucune prise vidéo générée pour ce plan.",
+    "activeBadge": "Prise retenue ✓",
+    "loadingPreview": "Chargement de l’aperçu…",
+    "pinBtn": "Retenir cette prise",
+    "pinnedToast": "Prise définie comme version active",
+    "compareChip": "🎞️ Prises A/B"
+  },
+  "storyboard": {
+    "pageTitle": "Grille de Scénarimage",
+    "pageSubtitle": "Vue d’ensemble cinéma avec continuité d’image, écoute vocale et multi-prises.",
+    "pageSubtitleShort": "Scénarimage · Continuité · Voix & Prises",
+    "emptyNoStoryHint": "Créez un projet ou ouvrez le Copilote IA pour découper un scénario.",
+    "addShot": "Ajouter un plan",
+    "batchGenerate": "⚡ Générer tous les plans",
+    "emptyShotsTitle": "Aucun plan dans le scénarimage",
+    "emptyShotsHint": "Collez un texte dans le Copilote IA pour générer personnages, décors et plans.",
+    "seamTooltip": "Verrouille la dernière image du plan précédent pour la continuité",
+    "seamLocked": "🔗 Raccord verrouillé",
+    "seamText": "⛓️ Continuité texte",
+    "statusReady": "Prêt",
+    "statusGenerating": "Calcul",
+    "statusStill": "Image prête",
+    "statusDraft": "Brouillon",
+    "noFrameYet": "Cliquez sur Image ou Vidéo ci-dessous",
+    "hideVideo": "⏹ Fermer lecteur",
+    "playVideo": "▶ Lire le plan",
+    "openInNodeBoard": "Nœuds ↗",
+    "dialoguePlaceholder": "Dialogue, action ou [mouvement caméra]…",
+    "genStillBtn": "🖼️ Image",
+    "genVideoBtn": "🎬 Vidéo",
+    "speakTooltip": "Écouter la réplique avec la voix du personnage",
+    "noDialogueToSpeak": "Ajoutez d’abord une réplique pour écouter"
+  },
+  "copilot": {
+    "drawerTitle": "Copilote Réalisateur IA",
+    "drawerSubtitle": "Découpage scénario en 1 clic · Révision groupée",
+    "openBtn": "✨ Copilote IA",
+    "triggerShort": "✨ Découpage IA",
+    "analyzeCta": "✨ Découper le scénario par IA",
+    "tabBreakdown": "✨ Assistant découpage",
+    "tabRevise": "🎬 Révision groupée",
+    "scriptInputLabel": "Collez chapitre, synopsis ou dialogues",
+    "scriptPlaceholder": "Ex. : Sous la pluie néon, la détective pousse la porte…",
+    "targetShotsLabel": "Nombre de plans",
+    "aspectLabel": "Format cible",
+    "analyzeBtn": "✨ Découper l’épisode en plans",
+    "approveBtn": "🚀 Valider et créer distribution · décors · plans",
+    "needScript": "Veuillez d’abord saisir un scénario",
+    "populatedSuccess": "Distribution, décors et plans créés !",
+    "needStoryForRevise": "Sélectionnez d’abord une histoire",
+    "reviseInputLabel": "Indiquez comment modifier les plans actuels",
+    "revisePlaceholder": "Ex. : Passer les plans 2 à 4 en gros plans sous la pluie…",
+    "proposeReviseBtn": "🎬 Prévisualiser les retouches",
+    "applyReviseBtn": "✓ Appliquer tout ({{count}})",
+    "revisedSuccess": "{{count}} plans mis à jour !"
+  },
+  "bento": {
+    "overallTitle": "État d’avancement",
+    "shotsUnit": "plans",
+    "quickExport": "Exporter le film",
+    "castLock": "Distribution & Voix",
+    "voiceBoundSub": "{{count}} voix liées",
+    "storyboardStills": "Images clés",
+    "readyLabel": "prêtes",
+    "videoClips": "Plans vidéo",
+    "renderedLabel": "rendus",
+    "runtime": "Durée & Format",
+    "linesLabel": "répliques"
+  },
+  "cmdk": {
+    "dialogTitle": "Palette de commandes",
+    "triggerTooltip": "Navigation rapide et commandes (⌘K)",
+    "sidebarTrigger": "Accès rapide / Commandes…",
+    "searchPlaceholder": "Aller vers une page, changer d’histoire, ouvrir le Copilote IA…",
+    "noResults": "Aucune commande correspondante",
+    "openCopilot": "Ouvrir le Copilote Réalisateur IA",
+    "openCopilotSub": "Découpage scénario · Révision groupée",
+    "goStoryboard": "Ouvrir la Grille de Scénarimage",
+    "goNodeBoard": "Ouvrir le Canevas Nodal",
+    "goTrack": "Ouvrir la Chronologie Multipiste",
+    "setAspect916": "Format du projet : 9:16 Drame Vertical",
+    "setAspect169": "Format du projet : 16:9 Cinéma Horizontal",
+    "themeDark": "Thème : Chambre Noire Obsidienne",
+    "themeLight": "Thème : Clair Éditorial",
+    "switchStoryPrefix": "Ouvrir le scénarimage : ",
+    "switchProviderPrefix": "Changer le modèle de discussion : "
+  },
+  "rig": {
+    "modalTitle": "Console Caméra & Optique Cinéma",
+    "modalSubtitle": "Capteur, focale fixe, ouverture bokeh et trajectoire mécanique.",
+    "motionSectionLabel": "Trajectoire mécanique de caméra",
+    "bodySectionLabel": "Boîtier caméra et pellicule",
+    "focalSectionLabel": "Focale d’objectif fixe",
+    "apertureSectionLabel": "Ouverture et profondeur de champ",
+    "compiledPreviewLabel": "Aperçu de la directive optique compilée",
+    "clearBtn": "Effacer le verrou caméra",
+    "applyBtn": "✓ Verrouiller l’optique du plan",
+    "chipDefault": "Optique",
+    "savedToast": "Paramètres caméra enregistrés",
+    "body": {
+      "arriAlexa": "ARRI Alexa 35 Cinéma Numérique",
+      "kodak35mm": "Pellicule Kodak Vision3 35mm",
+      "anamorphicScope": "Optique Anamorphique Cooke 2.39:1",
+      "vintageVhs": "Caméscope MiniDV années 90"
+    },
+    "motion": {
+      "static": "Plan fixe sur pied",
+      "dollyIn": "Travelling avant doux",
+      "crashZoom": "Zoom coup de poing",
+      "orbit360": "Orbite parallaxe 360°",
+      "craneUp": "Grue ascendante",
+      "handheld": "Caméra épaule",
+      "snorricam": "Harnais SnorriCam",
+      "whipPan": "Panoramique filé"
+    }
+  },
+  "lut": {
+    "stripTitle": "Étalonnage LUT Cinéma & Nuancier ADN",
+    "exportLabel": "LUT Cinéma (gravée dans le MP4)",
+    "grainLabel": "Grain pellicule",
+    "none": "Rec.709 Neutre",
+    "kodak2383": "Pellicule chaude Kodak 2383",
+    "tealOrange": "Sarcelle & Orange Blockbuster",
+    "wongNeon": "Néon émeraude Wong Kar-Wai",
+    "cyberpunk": "Halation Cyberpunk",
+    "makotoAnime": "Azur limpide Anime",
+    "silverNoir": "Noir & Blanc Argentique",
+    "xianxiaMist": "Brume céladon à l’encre",
+    "grain": {
+      "none": "Aucun",
+      "subtle": "Grain subtil",
+      "classic-35mm": "Pellicule 35mm"
+    }
+  },
+  "pacing": {
+    "panelTitle": "Accroche 3 secondes & Courbe de tension dramatique",
+    "hookBadge": "Accroche 3s",
+    "cliffhangerBadge": "Suspense final",
+    "verdictNeedsHook": "Conseil : Ajoutez un zoom vif ou un impact grave au plan #1",
+    "verdictNeedsClimax": "Conseil : Renforcez le conflit dans le dernier tiers",
+    "verdictStrong": "Rythme maîtrisé : ouverture captivante et progression nette ✓",
+    "hideToggle": "▾ Masquer la courbe de tension",
+    "showToggle": "▸ Afficher la courbe de tension"
+  },
+  "sfx": {
+    "auditionBarLabel": "Écouter les bruitages cinéma intégrés :",
+    "noneOption": "+ Bruitage SFX",
+    "bakeExportToggle": "Mixer les bruitages et ambiances dans le film",
+    "rainNight": "Averse nocturne",
+    "subBoom": "Impact infra-basse",
+    "heartbeat": "Battement de cœur tendu",
+    "whoosh": "Souffle de transition",
+    "suspenseRiser": "Montée de suspense",
+    "cyberHum": "Bourdonnement néon cyber"
+  },
+  "screening": {
+    "modalTitle": "Salle de Projection Animatique",
+    "openBtn": "🎬 Salle de projection",
+    "safeZone916": "📱 Zone sûre 9:16",
+    "thirdsGrid": "📐 Grille des tiers",
+    "scopeBars": "🎬 Barres 2.39:1",
+    "pauseBtn": "⏸ Pause",
+    "playBtn": "▶ Lecture",
+    "restartBtn": "↺ Rejouer"
+  },
+  "pitch": {
+    "modalTitle": "Dossier de Présentation & Feuille de Service",
+    "modalHint": "Bible visuelle, nuancier, distribution et découpage optique exportables en HTML autonome.",
+    "openBtn": "📋 Dossier Pitch",
+    "downloadHtmlBtn": "⬇ Exporter le dossier HTML",
+    "castHeading": "Distribution & Personnages",
+    "shotsHeading": "Feuille de Découpage Caméra"
   }
 }

@@ -29,13 +29,13 @@ export function TimelineGraphWires({
             key={edge.id}
             d={d}
             fill="none"
-            className="stroke-ink-600"
+            className="stroke-ink-500 opacity-85"
             style={
               edge.kind
                 ? { stroke: TIMELINE_GRAPH_WIRE_COLOR[edge.kind] }
                 : undefined
             }
-            strokeWidth={1.75}
+            strokeWidth={2}
             strokeLinecap="round"
           />
         )

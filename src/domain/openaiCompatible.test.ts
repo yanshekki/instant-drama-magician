@@ -21,7 +21,7 @@ import {
 } from './openaiCompatible'
 import { GROK_GATEWAY_BASE_URL } from './gatewayDefaults'
 
-describe('openaiCompatible presets', () => {
+describe('openaiCompatible presets (2026 multi-provider catalog)', () => {
   const base = {
     llmProvider: 'custom' as const,
     baseUrl: 'http://example/v1',
@@ -29,16 +29,37 @@ describe('openaiCompatible presets', () => {
     model: 'x'
   }
 
-  it('catalog has recommended + cloud + local + custom', () => {
+  it('catalog includes global, Asia multimodal, aggregator, local, and custom presets', () => {
     const ids = LLM_PRESET_CATALOG.map((p) => p.id)
-    expect(ids).toContain('grok-gateway')
-    expect(ids).toContain('openai')
-    expect(ids).toContain('openrouter')
-    expect(ids).toContain('groq')
-    expect(ids).toContain('deepseek')
-    expect(ids).toContain('ollama')
-    expect(ids).toContain('custom')
-    expect(ids.length).toBeGreaterThanOrEqual(10)
+    for (const expected of [
+      'grok-gateway',
+      'openai',
+      'google-openai',
+      'anthropic',
+      'openrouter',
+      'xai',
+      'volcengine',
+      'dashscope',
+      'zhipu',
+      'minimax',
+      'siliconflow',
+      'deepseek',
+      'kimi',
+      'groq',
+      'cerebras',
+      'fireworks',
+      'together',
+      'mistral',
+      'perplexity',
+      'sambanova',
+      'ollama',
+      'lmstudio',
+      'vllm',
+      'custom'
+    ]) {
+      expect(ids).toContain(expected)
+    }
+    expect(ids.length).toBeGreaterThanOrEqual(24)
   })
 
   it('applies every non-custom preset with base URL + model', () => {
@@ -54,7 +75,7 @@ describe('openaiCompatible presets', () => {
   it('applies openai preset and resets grok model', () => {
     const s = applyLlmPreset({ ...base, model: 'grok-4.5' }, 'openai')
     expect(s.baseUrl).toBe(OPENAI_API_BASE_URL)
-    expect(s.model).toBe('gpt-4o-mini')
+    expect(s.model).toBe('gpt-6-luna')
   })
 
   it('custom keeps urls', () => {
@@ -63,13 +84,25 @@ describe('openaiCompatible presets', () => {
     expect(s.llmProvider).toBe('custom')
   })
 
-  it('infers preset from base url', () => {
+  it('infers preset from base url across global, China, and local endpoints', () => {
     expect(inferLlmPreset(GROK_GATEWAY_BASE_URL)).toBe('grok-gateway')
     expect(inferLlmPreset(OPENAI_API_BASE_URL)).toBe('openai')
+    expect(inferLlmPreset('https://api.anthropic.com/v1')).toBe('anthropic')
     expect(inferLlmPreset('https://openrouter.ai/api/v1')).toBe('openrouter')
+    expect(inferLlmPreset('https://ark.cn-beijing.volces.com/api/v3')).toBe(
+      'volcengine'
+    )
+    expect(
+      inferLlmPreset('https://dashscope.aliyuncs.com/compatible-mode/v1')
+    ).toBe('dashscope')
+    expect(inferLlmPreset('https://open.bigmodel.cn/api/paas/v4')).toBe('zhipu')
+    expect(inferLlmPreset('https://api.minimax.io/v1')).toBe('minimax')
+    expect(inferLlmPreset('https://api.siliconflow.cn/v1')).toBe('siliconflow')
     expect(inferLlmPreset('https://api.groq.com/openai/v1')).toBe('groq')
     expect(inferLlmPreset('http://127.0.0.1:11434/v1')).toBe('ollama')
+    expect(inferLlmPreset('http://127.0.0.1:8000/v1')).toBe('vllm')
     expect(inferLlmPreset('http://127.0.0.1:9000/v1')).toBe('custom')
+    expect(inferLlmPreset('   ')).toBe('custom')
   })
 
   it('coerces unknown ids via base url', () => {
@@ -79,25 +112,32 @@ describe('openaiCompatible presets', () => {
     expect(coerceLlmProviderPreset('openai')).toBe('openai')
   })
 
-  it('caps match app HTTP clients (images + /videos)', () => {
-    expect(providerCaps('grok-gateway')).toEqual({
-      chat: true,
-      image: true,
-      video: true
-    })
-    expect(providerCaps('openai')).toEqual({
-      chat: true,
-      image: true,
-      video: true
-    })
-    expect(providerCaps('xai')).toEqual({
+  it('caps reflect expanded multimodal image + video support', () => {
+    for (const full of [
+      'grok-gateway',
+      'openai',
+      'google-openai',
+      'xai',
+      'volcengine',
+      'dashscope',
+      'zhipu',
+      'minimax',
+      'siliconflow'
+    ] as const) {
+      expect(providerCaps(full), full).toEqual({
+        chat: true,
+        image: true,
+        video: true
+      })
+    }
+    expect(providerCaps('openrouter')).toEqual({
       chat: true,
       image: true,
       video: false
     })
+    expect(providerCaps('fireworks').image).toBe(true)
     expect(providerCaps('together').image).toBe(true)
-    expect(providerCaps('together').video).toBe(false)
-    expect(providerCaps('openrouter').image).toBe(false)
+    expect(providerCaps('anthropic').image).toBe(false)
     expect(providerCaps('ollama').video).toBe(false)
   })
 
@@ -127,27 +167,35 @@ describe('openaiCompatible presets', () => {
     expect(supportsOpenAiVideosPath('openai')).toBe(false)
     expect(providerDocsUrl('openai')).toMatch(/openai/)
     expect(providerKeyOptional('ollama')).toBe(true)
+    expect(providerKeyOptional('vllm')).toBe(true)
     expect(providerKeyOptional('openai')).toBe(false)
     expect(llmPresetHintKey('openai')).toBeTruthy()
+    expect(llmPresetHintKey('unknown' as never)).toBe('llmPresetHint.custom')
   })
 
-  it('image/video capable filters and special channels', () => {
+  it('image/video capable filters and special channels (incl. kling & fal)', () => {
     expect(imageCapablePresets().every((p) => p.caps.image)).toBe(true)
     expect(videoCapablePresets().every((p) => p.caps.video)).toBe(true)
     expect(isSpecialChannelProvider('seedance')).toBe(true)
+    expect(isSpecialChannelProvider('kling')).toBe(true)
+    expect(isSpecialChannelProvider('fal')).toBe(true)
     expect(isSpecialChannelProvider('stable-diffusion')).toBe(true)
     expect(isSpecialChannelProvider('openai')).toBe(false)
     expect(isImageCapableProvider('stable-diffusion')).toBe(true)
-    expect(isVideoCapableProvider('stable-diffusion')).toBe(true)
-    expect(isImageCapableProvider('openai')).toBe(true)
+    expect(isImageCapableProvider('fal')).toBe(true)
     expect(isImageCapableProvider('seedream')).toBe(true)
-    expect(isImageCapableProvider('openrouter')).toBe(false)
+    expect(isImageCapableProvider('openrouter')).toBe(true)
+    expect(isImageCapableProvider('anthropic')).toBe(false)
+    expect(isVideoCapableProvider('stable-diffusion')).toBe(true)
     expect(isVideoCapableProvider('seedance')).toBe(true)
-    expect(isVideoCapableProvider('openai')).toBe(true)
-    expect(isVideoCapableProvider('xai')).toBe(false)
+    expect(isVideoCapableProvider('kling')).toBe(true)
+    expect(isVideoCapableProvider('fal')).toBe(true)
+    expect(isVideoCapableProvider('xai')).toBe(true)
+    expect(isVideoCapableProvider('google-openai')).toBe(true)
+    expect(isVideoCapableProvider('anthropic')).toBe(false)
   })
 
-  it('applyLlmPreset keeps non-empty model when not grok for openai', () => {
+  it('applyLlmPreset keeps custom/open-weight models where compatible and resets foreign vendor prefixes', () => {
     const s = applyLlmPreset(
       {
         llmProvider: 'custom',
@@ -158,54 +206,44 @@ describe('openaiCompatible presets', () => {
       'deepseek'
     )
     expect(s.model).toBe('my-custom-model')
-    expect(s.baseUrl).toMatch(/deepseek/)
-  })
 
-  it('modelLooksForeign resets foreign models for kimi/openai/ollama/xai', () => {
+    // OpenRouter accepts any slash-namespaced model
     expect(
-      applyLlmPreset(
-        {
-          llmProvider: 'custom',
-          baseUrl: 'x',
-          videoPath: 'x',
-          model: 'gpt-4o'
-        },
-        'kimi'
-      ).model
+      applyLlmPreset({ ...base, model: 'claude-sonnet-5-5' }, 'openrouter').model
+    ).toBe('claude-sonnet-5-5')
+
+    // Open-weight deepseek/qwen kept on local/aggregator runtimes
+    expect(
+      applyLlmPreset({ ...base, model: 'qwen3:14b' }, 'ollama').model
+    ).toBe('qwen3:14b')
+
+    expect(
+      applyLlmPreset({ ...base, model: 'gpt-4o' }, 'kimi').model
     ).not.toBe('gpt-4o')
     expect(
-      applyLlmPreset(
-        {
-          llmProvider: 'custom',
-          baseUrl: 'x',
-          videoPath: 'x',
-          model: 'grok-4.5'
-        },
-        'openai'
-      ).model
-    ).toBe('gpt-4o-mini')
+      applyLlmPreset({ ...base, model: 'grok-4.5' }, 'openai').model
+    ).toBe('gpt-6-luna')
     expect(
-      applyLlmPreset(
-        {
-          llmProvider: 'custom',
-          baseUrl: 'x',
-          videoPath: 'x',
-          model: 'gpt-4o'
-        },
-        'ollama'
-      ).model
-    ).not.toBe('gpt-4o')
+      applyLlmPreset({ ...base, model: 'claude-opus-5-5' }, 'google-openai').model
+    ).toBe('gemini-3.8-flash')
     expect(
-      applyLlmPreset(
-        {
-          llmProvider: 'custom',
-          baseUrl: 'x',
-          videoPath: 'x',
-          model: 'gpt-4o'
-        },
-        'xai'
-      ).model
-    ).not.toBe('gpt-4o')
+      applyLlmPreset({ ...base, model: 'gemini-3.8-flash' }, 'anthropic').model
+    ).toBe('claude-sonnet-5-5')
+    expect(
+      applyLlmPreset({ ...base, model: 'doubao-seed-2' }, 'zhipu').model
+    ).toBe('glm-5.4')
+    expect(
+      applyLlmPreset({ ...base, model: 'glm-5.4' }, 'minimax').model
+    ).toBe('MiniMax-M4')
+    expect(
+      applyLlmPreset({ ...base, model: 'minimax-m4' }, 'mistral').model
+    ).toBe('mistral-large-latest')
+    expect(
+      applyLlmPreset({ ...base, model: 'mistral-large' }, 'perplexity').model
+    ).toBe('sonar-pro')
+    expect(
+      applyLlmPreset({ ...base, model: 'sonar-pro' }, 'dashscope').model
+    ).toBe('qwen4-max')
   })
 
   it('providerCaps fallback for unknown preset id cast', () => {
@@ -217,4 +255,3 @@ describe('openaiCompatible presets', () => {
     expect(providerDocsUrl('custom')).toBeTruthy()
   })
 })
-

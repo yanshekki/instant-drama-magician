@@ -9,15 +9,25 @@ import {
   applyLlmPreset,
   BYTEPLUS_ARK_BASE_URL,
   coerceLlmProviderPreset,
+  DEFAULT_FAL_IMAGE_MODEL,
+  DEFAULT_FAL_VIDEO_MODEL,
+  DEFAULT_KLING_MODEL,
   DEFAULT_SEEDANCE_MODEL,
   DEFAULT_SEEDREAM_MODEL,
+  FAL_IMAGE_BASE_URL,
+  FAL_VIDEO_BASE_URL,
   getLlmPresetDef,
   imageCapablePresets,
   isLlmProviderPreset,
+  KLING_BASE_URL,
   videoCapablePresets,
   VOLC_ARK_BASE_URL,
   type LlmProviderPreset
 } from './openaiCompatible'
+import {
+  resolveDefaultImageModel,
+  resolveDefaultVideoModel
+} from './modelSuggestions'
 import { SD_WEBUI_DEFAULT_BASE } from './stableDiffusion'
 import type {
   AppSettings,
@@ -60,14 +70,23 @@ export function resolveChatEndpoint(s: AppSettings): ResolvedEndpoint {
 
 export function resolveImageEndpoint(s: AppSettings): ResolvedEndpoint {
   const chat = resolveChatEndpoint(s)
+  const chatPreset = coerceLlmProviderPreset(s.llmProvider, chat.baseUrl)
   if (!s.imageProvider || s.imageProvider === 'same-as-llm') {
-    return chat
+    return {
+      baseUrl: chat.baseUrl,
+      apiKey: chat.apiKey,
+      model:
+        s.imageModel?.trim() ||
+        resolveDefaultImageModel({
+          imageProvider: 'same-as-llm',
+          llmProvider: chatPreset,
+          chatModel: chat.model
+        })
+    }
   }
   if (s.imageProvider === 'seedream') {
     return {
-      baseUrl: stripSlash(
-        s.imageBaseUrl?.trim() || VOLC_ARK_BASE_URL
-      ),
+      baseUrl: stripSlash(s.imageBaseUrl?.trim() || VOLC_ARK_BASE_URL),
       apiKey: s.imageApiKey?.trim() || s.apiKey || '',
       model:
         s.imageModel?.trim() ||
@@ -76,11 +95,16 @@ export function resolveImageEndpoint(s: AppSettings): ResolvedEndpoint {
           : DEFAULT_SEEDREAM_MODEL)
     }
   }
+  if (s.imageProvider === 'fal') {
+    return {
+      baseUrl: stripSlash(s.imageBaseUrl?.trim() || FAL_IMAGE_BASE_URL),
+      apiKey: s.imageApiKey?.trim() || s.apiKey || '',
+      model: s.imageModel?.trim() || DEFAULT_FAL_IMAGE_MODEL
+    }
+  }
   if (s.imageProvider === 'stable-diffusion') {
     return {
-      baseUrl: stripSlash(
-        s.imageBaseUrl?.trim() || SD_WEBUI_DEFAULT_BASE
-      ),
+      baseUrl: stripSlash(s.imageBaseUrl?.trim() || SD_WEBUI_DEFAULT_BASE),
       apiKey: s.imageApiKey?.trim() || '',
       model: s.imageModel?.trim() || ''
     }
@@ -90,7 +114,6 @@ export function resolveImageEndpoint(s: AppSettings): ResolvedEndpoint {
   const applied = applyLlmPreset(
     {
       llmProvider: preset,
-      // Leave empty so outer fallback can hit def / chat for custom+blank base
       baseUrl: s.imageBaseUrl?.trim() || '',
       videoPath: s.videoPath,
       model: s.model
@@ -109,7 +132,13 @@ export function resolveImageEndpoint(s: AppSettings): ResolvedEndpoint {
   return {
     baseUrl: stripSlash(base),
     apiKey: key ?? '',
-    model: s.imageModel?.trim() || chat.model
+    model:
+      s.imageModel?.trim() ||
+      resolveDefaultImageModel({
+        imageProvider: preset,
+        llmProvider: chatPreset,
+        chatModel: chat.model
+      })
   }
 }
 
@@ -121,14 +150,16 @@ function videoPathForPreset(
   const b = stripSlash(base)
   const ex = explicit?.trim()
   if (preset === 'grok-gateway') {
-    // Keep override only when it still targets the gateway base / default path
     if (ex && (ex === GROK_GATEWAY_VIDEO_PATH || ex.startsWith(b))) {
       return ex
     }
     return GROK_GATEWAY_VIDEO_PATH
   }
-  // Ignore leftover gateway default path when switching to another preset
-  if (ex && ex !== GROK_GATEWAY_VIDEO_PATH && (ex.startsWith(b) || ex.startsWith(`${b}/`))) {
+  if (
+    ex &&
+    ex !== GROK_GATEWAY_VIDEO_PATH &&
+    (ex.startsWith(b) || ex.startsWith(`${b}/`))
+  ) {
     return ex
   }
   return `${b}/videos`
@@ -142,13 +173,13 @@ function videoModeForPreset(
   if (preset === 'grok-gateway') {
     return requested === 'http' ? 'http' : requested === 'auto' ? 'auto' : 'auto'
   }
-  // Non-gateway OpenAI-compat: prefer HTTP video client when not stub
   if (requested === 'auto' || !requested) return 'http'
   return requested
 }
 
 export function resolveVideoEndpoint(s: AppSettings): ResolvedVideoEndpoint {
   const chat = resolveChatEndpoint(s)
+  const chatPreset = coerceLlmProviderPreset(s.llmProvider, chat.baseUrl)
   const vp = (s.videoProvider || 'same-as-llm') as VideoProviderMode
 
   if (vp === 'stub') {
@@ -185,8 +216,27 @@ export function resolveVideoEndpoint(s: AppSettings): ResolvedVideoEndpoint {
           ? s.model
           : DEFAULT_SEEDANCE_MODEL),
       mode: 'http',
-      // Marker path — SeedanceVideoProvider ignores OpenAI /videos shape
       videoPath: 'seedance://contents/generations/tasks'
+    }
+  }
+
+  if (vp === 'kling') {
+    return {
+      baseUrl: stripSlash(s.videoBaseUrl?.trim() || KLING_BASE_URL),
+      apiKey: s.videoApiKey?.trim() || s.apiKey || '',
+      model: s.videoModel?.trim() || DEFAULT_KLING_MODEL,
+      mode: 'http',
+      videoPath: 'kling://v1/videos'
+    }
+  }
+
+  if (vp === 'fal') {
+    return {
+      baseUrl: stripSlash(s.videoBaseUrl?.trim() || FAL_VIDEO_BASE_URL),
+      apiKey: s.videoApiKey?.trim() || s.apiKey || '',
+      model: s.videoModel?.trim() || DEFAULT_FAL_VIDEO_MODEL,
+      mode: 'http',
+      videoPath: 'fal://queue'
     }
   }
 
@@ -206,7 +256,13 @@ export function resolveVideoEndpoint(s: AppSettings): ResolvedVideoEndpoint {
     return {
       baseUrl: chat.baseUrl,
       apiKey: chat.apiKey,
-      model: chat.model,
+      model:
+        s.videoModel?.trim() ||
+        resolveDefaultVideoModel({
+          videoProvider: 'same-as-llm',
+          llmProvider: chatPreset,
+          chatModel: chat.model
+        }),
       mode,
       videoPath:
         s.videoPath?.trim() ||
@@ -216,13 +272,11 @@ export function resolveVideoEndpoint(s: AppSettings): ResolvedVideoEndpoint {
     }
   }
 
-  // Any LlmProviderPreset (including custom, grok-gateway, openai, …)
   const preset = coerceLlmProviderPreset(vp)
   const def = getLlmPresetDef(preset)
   const applied = applyLlmPreset(
     {
       llmProvider: preset,
-      // Leave empty so outer fallback can hit def / chat for custom+blank base
       baseUrl: s.videoBaseUrl?.trim() || '',
       videoPath: s.videoPath,
       model: s.model
@@ -239,7 +293,13 @@ export function resolveVideoEndpoint(s: AppSettings): ResolvedVideoEndpoint {
   return {
     baseUrl: base,
     apiKey: s.videoApiKey?.trim() || s.apiKey || '',
-    model: s.videoModel?.trim() || chat.model,
+    model:
+      s.videoModel?.trim() ||
+      resolveDefaultVideoModel({
+        videoProvider: preset,
+        llmProvider: chatPreset,
+        chatModel: chat.model
+      }),
     mode,
     videoPath: videoPathForPreset(preset, base, s.videoPath)
   }
@@ -251,12 +311,13 @@ export function channelPresetBaseUrl(
 ): string {
   if (id === 'same-as-llm' || id === 'stub') return ''
   if (id === 'seedance' || id === 'seedream') return VOLC_ARK_BASE_URL
+  if (id === 'kling') return KLING_BASE_URL
+  if (id === 'fal') return FAL_VIDEO_BASE_URL
   if (id === 'stable-diffusion') return SD_WEBUI_DEFAULT_BASE
   if (!isLlmProviderPreset(id)) return ''
   return getLlmPresetDef(id)?.baseUrl ?? ''
 }
 
-/** Prefer China Ark; intl users can switch base to BYTEPLUS. */
 export function arkDefaultBaseUrl(): string {
   return VOLC_ARK_BASE_URL
 }
@@ -265,7 +326,7 @@ export function arkIntlBaseUrl(): string {
   return BYTEPLUS_ARK_BASE_URL
 }
 
-/** Image tab: same-as-llm + Seedream + only providers with caps.image. */
+/** Image tab: same-as-llm + Seedream + fal.ai + SD + providers with caps.image. */
 export function imageProviderOptions(): ChannelOption[] {
   return [
     {
@@ -277,6 +338,12 @@ export function imageProviderOptions(): ChannelOption[] {
     {
       id: 'seedream',
       labelKey: 'seedream',
+      channelLabel: true,
+      group: 'channel'
+    },
+    {
+      id: 'fal',
+      labelKey: 'fal',
       channelLabel: true,
       group: 'channel'
     },
@@ -294,7 +361,7 @@ export function imageProviderOptions(): ChannelOption[] {
   ]
 }
 
-/** Video tab: same-as-llm + stub + Seedance + OpenAI-style /videos. */
+/** Video tab: same-as-llm + stub + Seedance + Kling + fal.ai + SD + video-capable presets. */
 export function videoProviderOptions(): ChannelOption[] {
   return [
     {
@@ -312,6 +379,18 @@ export function videoProviderOptions(): ChannelOption[] {
     {
       id: 'seedance',
       labelKey: 'seedance',
+      channelLabel: true,
+      group: 'channel'
+    },
+    {
+      id: 'kling',
+      labelKey: 'kling',
+      channelLabel: true,
+      group: 'channel'
+    },
+    {
+      id: 'fal',
+      labelKey: 'fal',
       channelLabel: true,
       group: 'channel'
     },

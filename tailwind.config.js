@@ -18,6 +18,7 @@ module.exports = {
     extend: {
       colors: {
         brand: cssScale('brand'),
+        mint: cssScale('mint'),
         ink: cssScale('ink'),
         emerald: cssScale('emerald'),
         amber: cssScale('amber'),
@@ -30,9 +31,11 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          'Plus Jakarta Sans',
           'Inter',
+          'Plus Jakarta Sans',
           'Noto Sans TC',
+          'PingFang HK',
+          'PingFang TC',
           'system-ui',
           '-apple-system',
           'sans-serif'
@@ -40,9 +43,13 @@ module.exports = {
       },
       boxShadow: {
         'theme-sm':
-          '0 1px 2px rgb(var(--shadow-rgb) / 0.06), 0 1px 3px rgb(var(--shadow-rgb) / 0.08)',
+          '0 1px 2px rgb(var(--shadow-rgb) / 0.08), 0 2px 8px rgb(var(--shadow-rgb) / 0.12)',
         'theme-md':
-          '0 4px 12px rgb(var(--shadow-rgb) / 0.1), 0 2px 4px rgb(var(--shadow-rgb) / 0.06)'
+          '0 8px 28px rgb(var(--shadow-rgb) / 0.22), 0 2px 8px rgb(var(--shadow-rgb) / 0.12)',
+        'glow-fusion':
+          '0 0 22px rgb(0 254 217 / 0.22), 0 4px 16px rgb(59 130 246 / 0.28)',
+        'glow-mint':
+          '0 0 20px rgb(0 254 217 / 0.32)'
       }
     }
   },

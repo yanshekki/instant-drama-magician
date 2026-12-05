@@ -36,6 +36,8 @@ import { Button, Label, Textarea } from './ui'
 import { LocalMediaImage } from './LocalMediaImage'
 import { IntroTemplatePicker } from './IntroTemplatePicker'
 import { ImageOptionPicker } from './ImageOptionPicker'
+import { ComposerAssistBar } from './ComposerAssistBar'
+import { buildComposerRefTags } from '../../domain/composerHelpers'
 import {
   DEFAULT_INTRO_VIDEO_TEMPLATE,
   mediaGenKindUsesCameraTemplate,
@@ -1073,6 +1075,7 @@ export function MediaGenPrepModal({
   const includedTextOnly = sections.filter(
     (s) => s.include && !s.imagePath?.trim()
   )
+  const composerRefTags = buildComposerRefTags(sections, editBaseSectionId)
 
   const stepIndex = shellPhaseToStepIndex(phase, mode)
   const kindKey = `mediaGen.kind.${request.kind}`
@@ -1199,31 +1202,41 @@ export function MediaGenPrepModal({
       aria-label={shellTitle}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex h-[100dvh] max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden border-0 border-ink-600 bg-ink-950 shadow-2xl sm:h-auto sm:max-h-[94vh] sm:rounded-2xl sm:border pb-[env(safe-area-inset-bottom,0px)]">
-        <header className="shrink-0 border-b border-ink-800 px-4 py-3">
+      <div
+        data-tour="mediagen-composer"
+        className="relative flex h-[100dvh] max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden border-0 border-ink-700/85 bg-ink-950/95 shadow-glow-fusion backdrop-blur-2xl sm:h-auto sm:max-h-[94vh] sm:rounded-3xl sm:border pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        <div
+          className="ysk-gradient-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-95"
+          aria-hidden
+        />
+        <header className="shrink-0 border-b border-ink-800/85 bg-ink-900/50 px-5 py-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                     mode === 'video'
-                      ? 'bg-violet-950/80 text-violet-200 ring-1 ring-violet-600/50'
-                      : 'bg-sky-950/80 text-sky-200 ring-1 ring-sky-600/50'
+                      ? 'bg-violet-950/85 text-violet-200 ring-1 ring-violet-500/50'
+                      : 'bg-mint-950/75 text-mint-200 ring-1 ring-mint-400/45'
                   }`}
                 >
                   {mode === 'video'
                     ? t('mediaGen.modePillVideo')
                     : t('mediaGen.modePillImage')}
                 </span>
-                <h2 className="text-base font-semibold text-ink-50">
+                <h2 className="text-base font-extrabold tracking-tight text-ink-50">
                   {shellTitle}
                 </h2>
+                <span className="rounded-full border border-ink-700/80 bg-ink-950/80 px-2.5 py-0.5 font-mono text-[10px] text-mint-300">
+                  @Image {includedImages}
+                </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-ink-500">{shellSubtitle}</p>
+              <p className="mt-0.5 text-[11px] text-ink-400">{shellSubtitle}</p>
             </div>
             <button
               type="button"
-              className="shrink-0 rounded-lg border border-ink-600 px-2.5 py-1 text-sm text-ink-200 hover:bg-ink-800 disabled:opacity-40"
+              className="shrink-0 rounded-full border border-ink-700/80 bg-ink-900/80 px-3 py-1 text-sm text-ink-200 transition hover:border-mint-400/50 hover:bg-ink-800 disabled:opacity-40"
               disabled={locked}
               onClick={onClose}
               aria-label={t('common.cancel')}
@@ -1231,7 +1244,7 @@ export function MediaGenPrepModal({
               ✕
             </button>
           </div>
-          <ol className="mt-3 flex gap-1.5 text-[10px] sm:gap-2 sm:text-[11px]">
+          <ol className="mt-3 flex gap-1.5 rounded-full border border-ink-800/80 bg-ink-950/80 p-1 text-[10px] sm:gap-2 sm:text-[11px]">
             {shellSteps.map((stepId, i) => {
               const label = t(`mediaGen.steps.${shellStepLabelKey(stepId)}`)
               const done = i < stepIndex
@@ -1239,12 +1252,12 @@ export function MediaGenPrepModal({
               return (
                 <li
                   key={stepId}
-                  className={`min-w-0 flex-1 rounded-lg border px-1 py-1.5 text-center sm:px-2 ${
+                  className={`min-w-0 flex-1 rounded-full px-1.5 py-1.5 text-center font-semibold transition-all sm:px-2.5 ${
                     current
-                      ? 'border-brand-500/60 bg-brand-950/40 text-brand-200'
+                      ? 'idm-cta-fusion text-white shadow-sm'
                       : done
-                        ? 'border-emerald-800/50 text-emerald-400/90'
-                        : 'border-ink-800 text-ink-600'
+                        ? 'bg-mint-950/50 text-mint-300 ring-1 ring-mint-500/30'
+                        : 'text-ink-500'
                   }`}
                 >
                   <span className="hidden sm:inline">
@@ -1496,13 +1509,22 @@ export function MediaGenPrepModal({
 
               <div>
                 <Label>{t('mediaGen.polishPromptImage')}</Label>
-                <p className="mb-1 text-[10px] text-ink-500">
+                <p className="mb-1.5 text-[10px] text-ink-500">
                   {mode === 'video'
                     ? t('mediaGen.keyframePromptHint')
                     : t('mediaGen.polishPromptImageHint')}
                 </p>
+                <ComposerAssistBar
+                  promptValue={polishedPrompt}
+                  onPromptChange={setPolishedPrompt}
+                  refTags={composerRefTags}
+                  mode={mode}
+                  locale={i18n.language}
+                  disabled={locked}
+                />
                 <Textarea
                   size="lg"
+                  data-tour="prompt"
                   className="mt-1 min-h-[min(32vh,16rem)] font-mono text-[12px]"
                   value={polishedPrompt}
                   onChange={(e) => setPolishedPrompt(e.target.value)}
@@ -1581,16 +1603,32 @@ export function MediaGenPrepModal({
                 ) : null}
                 <div>
                   <Label>{t('mediaGen.polishPromptVideo')}</Label>
-                  <p className="mb-1 text-[10px] text-ink-500">
+                  <p className="mb-1.5 text-[10px] text-ink-500">
                     {t('mediaGen.polishPromptVideoHint')}
                   </p>
                   {busy ? (
-                    <p className="mb-1 text-[11px] text-brand-600">
+                    <p className="mb-1 text-[11px] text-mint-300">
                       {t('mediaGen.phase.director')}
                     </p>
                   ) : null}
+                  <ComposerAssistBar
+                    promptValue={
+                      videoPrompt.trim() ||
+                      pickVideoDirectorPrompt(
+                        polishedPrompt,
+                        videoDirectorFallback,
+                        localeTag
+                      )
+                    }
+                    onPromptChange={setVideoPrompt}
+                    refTags={composerRefTags}
+                    mode="video"
+                    locale={i18n.language}
+                    disabled={busy}
+                  />
                   <Textarea
                     size="lg"
+                    data-tour="video-prompt"
                     className="mt-1 min-h-[8rem] font-mono text-[12px]"
                     disabled={busy}
                     value={
@@ -1624,16 +1662,33 @@ export function MediaGenPrepModal({
                 </div>
                 <div>
                   <Label>{t('mediaGen.duration')}</Label>
-                  <input
-                    type="number"
-                    min={4}
-                    max={15}
-                    className="mt-1 w-24 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-100"
-                    value={durationSeconds}
-                    onChange={(e) =>
-                      setDurationSeconds(Number(e.target.value) || 10)
-                    }
-                  />
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {[6, 10, 15].map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setDurationSeconds(sec)}
+                        className={[
+                          'rounded-full px-3 py-1 text-xs font-semibold transition',
+                          durationSeconds === sec
+                            ? 'idm-cta-fusion text-white'
+                            : 'border border-ink-700/80 bg-ink-900/80 text-ink-300 hover:border-mint-400/50 hover:text-ink-50'
+                        ].join(' ')}
+                      >
+                        {sec}s
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={4}
+                      max={15}
+                      className="w-20 rounded-full border border-ink-700/80 bg-ink-900/85 px-3 py-1 text-center text-sm text-ink-100"
+                      value={durationSeconds}
+                      onChange={(e) =>
+                        setDurationSeconds(Number(e.target.value) || 10)
+                      }
+                    />
+                  </div>
                 </div>
               </div>
             </div>
