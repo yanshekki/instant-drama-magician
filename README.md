@@ -19,9 +19,14 @@
 Lock a cast. Board every beat. Then work the **same story** three ways: a **timeline** of 6 / 10 second clips, a **comic book** of full pages you can still turn into film, or a **key-art desk** for covers, stills, promo frames, and hero headshots.
 
 <p align="center">
+  <img src="./src/assets/screen/22.png" alt="Storyboard Studio Pro — Bento readiness HUD, Kodak 2383 LUT swatches, Golden 3s tension curve, and optical rig shot cards" width="100%">
+</p>
+<p align="center"><em>Storyboard Grid (`v2.1.0`) — Bento readiness HUD, Cinema Color Grading LUTs, Golden 3s Tension Curve & SFX, and optical camera rig shot cards.</em></p>
+
+<p align="center">
   <img src="./src/assets/screen/7.png" alt="Timeline pipeline — character bible, scene, and props wired on one board" width="100%">
 </p>
-<p align="center"><em>Timeline — character bible, scene, and props on one board; the clip track stays underneath.</em></p>
+<p align="center"><em>Timeline Flow — character bible, scene, and props on one board; the clip track stays underneath.</em></p>
 
 <table>
   <tr>
@@ -75,7 +80,7 @@ Lock a cast. Board every beat. Then work the **same story** three ways: a **time
 
 ## UI screenshots
 
-From the running app (`src/assets/screen/`, v1.11.4). The heroes above are the **timeline**, **comics**, and **key-art** desks.
+From the running app (`src/assets/screen/`, v2.1.0). The heroes above are the **Storyboard Studio Pro**, **Timeline Flow**, **Comics**, and **Key-Art** desks.
 
 ### 1. Story management
 
@@ -199,9 +204,27 @@ Ten UI languages, light / dark / system, OS completion notifications.
 
 ### 21. Settings — providers
 
-Local Grok Gateway by default, plus cloud and local LLM / image / video cards.
+Local Grok Gateway by default, plus 24 cloud & local LLM, 15 image, and 14 video provider cards.
 
 ![Settings providers](./src/assets/screen/21.png)
+
+### 22. Storyboard Grid & Studio Pro Cinema (`v2.1.0`)
+
+Bento readiness HUD, 8 Cinema Color Grading LUTs with 5-swatch DNA, Golden 3-Seconds Tension Curve & procedural WAV SFX, SMPTE 24fps timecode, and optical camera rig shot cards.
+
+![Storyboard Grid Studio Pro](./src/assets/screen/22.png)
+
+### 23. Full-Screen Animatic Screening Room (`v2.1.0`)
+
+Pre-visualize the full episode with Ken Burns motion, dialogue subtitles, live LUT grading, and 9:16 TikTok / Reels / Shorts UI safe-zone overlay before rendering video.
+
+![Animatic Screening Room](./src/assets/screen/23.png)
+
+### 24. Optical Camera Rig Console (`v2.1.0`)
+
+Configure physical cinema sensor body (`ARRI Alexa 35`, `Kodak Vision3 35mm`, `Cooke Anamorphic 2x`, `90s MiniDV`), prime lens focal length (`16mm–135mm`), aperture bokeh (`f/1.4–f/11`), and mechanical camera motion per shot.
+
+![Optical Camera Rig Console](./src/assets/screen/24.png)
 
 ---
 

@@ -11,7 +11,7 @@ interface PageHeaderProps {
  * Fixed 40px controls match library toolbars so all pages feel consistent.
  */
 export const pageHeaderActionsClass = [
-  'flex w-full max-w-full shrink-0 flex-wrap items-center justify-stretch gap-2 sm:ml-auto sm:w-auto sm:justify-end',
+  'flex w-full max-w-full flex-wrap items-center justify-stretch gap-2 sm:ml-auto sm:w-auto sm:justify-end',
   /* Normalize nested Button / Select / native controls in the actions slot */
   '[&_button]:!h-10 [&_button]:!min-h-10 [&_button]:!min-w-0 [&_button]:!flex-1 sm:[&_button]:!flex-initial',
   '[&_button]:!px-3 [&_button]:!py-0 [&_button]:!text-sm [&_button]:!leading-none sm:[&_button]:!px-3.5',
@@ -23,7 +23,7 @@ export const pageHeaderActionsClass = [
 export const pageHeaderClass = [
   'flex shrink-0 flex-col gap-2 border-b border-ink-800/80 bg-ink-950/65 backdrop-blur-md',
   'px-3 py-3 sm:px-6 sm:py-4 md:px-8',
-  'sm:flex-row sm:items-center sm:justify-between sm:gap-4'
+  'sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4'
 ].join(' ')
 
 /**
@@ -37,7 +37,7 @@ export function PageHeader({
 }: PageHeaderProps): JSX.Element {
   return (
     <header className={pageHeaderClass}>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 sm:min-w-[14rem]">
         <h1 className="text-lg font-extrabold tracking-tight text-ink-50 sm:text-xl md:text-2xl">
           {title}
         </h1>
