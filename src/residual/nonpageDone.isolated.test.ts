@@ -168,17 +168,7 @@ describe('done isolated: gateway patch env catch + safeGctoac', () => {
         throw new Error('down')
       }) as never
     } as never)
-    writeThrow.v = true
-    // patch may catch
-    ;(
-      gw as unknown as { patchGctoacEnvFile: () => void }
-    ).patchGctoacEnvFile()
-    writeThrow.v = false
-    await (
-      gw as unknown as {
-        safeGctoac: (p: string, a: string[], t: number) => Promise<void>
-      }
-    ).safeGctoac('/bin/false', ['x'], 100)
+    expect(gw.resolveGctoacPath()).toBe('in-process')
     // resolveGrokBuildPath candidates when none exist
     existsAlways.v = false
     const p = gw.resolveGrokBuildPath()

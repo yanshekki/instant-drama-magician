@@ -3,7 +3,7 @@
 <p align="center">
   <strong>由一個構想，到完整短劇——在你的工作檯上完成。</strong><br>
   <a href="./README.md">English</a> · <a href="./README-ZH.md">中文</a>
-  · <strong>v2.1.0</strong> · MIT
+  · <strong>v2.2.0</strong> · MIT
   · <a href="https://ysk.hk/products/instant-drama">產品頁</a>
   · <a href="https://ysk.hk">YSK Limited</a>
   · <a href="mailto:email@ysk.hk">email@ysk.hk</a>
@@ -47,7 +47,8 @@
 
 - **三合一導演工作檯（`v2.1.0`）** — 自由切換 **分鏡網格（`/storyboard` 預設）**、**節點流程（`/timeline-v2`）** 與 **專業軌道（`/timeline`）**，內建 **`⌘K` 全局指令面板**、**`⌘J` AI 導演助手 Copilot**（一鍵拆解劇本與對話式批次改鏡）及 **Bento 故事就緒度總覽**  
 - **Studio Pro 影視級暗房套件（`v2.1.0`）** — **光學攝影機與鏡頭參數艙**（`ARRI Alexa 35`／`35mm Kodak`／`Cooke 變形寬銀幕`、`16–85mm` 定焦、`f/1.4–f/11` 光圈 + SMPTE `24fps` 時碼）、**全螢幕動態分鏡試映室**（連 9:16 TikTok／Reels／Shorts 安全框模擬）、**8 款電影級 LUT 調色台與 35mm 菲林顆粒**（即時預覽 + FFmpeg 燒錄）、**黃金 3 秒張力曲線與純 PCM WAV 程序化音效合成**、**非破壞性多版本片庫（A/B 雙鏡同步對比）**，以及 **導演提案書與拍攝通告單 HTML/PDF 匯出器**  
-- **全方位多模型供應商生態** — 支援 **24** 款對話模型預設、**15** 款影像供應商、**14** 款影片供應商（Grok、Seedance、Sora 2、Veo 3.1、Kling、Runway Gen-4、Luma Ray 2、MiniMax 海螺、萬相 Wan 2.6、CogVideoX、SiliconFlow、fal.ai、ComfyUI 等），以及 **5** 大角色專屬聲線庫 TTS 引擎（系統語音、OpenAI、ElevenLabs、Fish Audio、MiniMax Speech-02）＋ **9:16 爆款動態字幕**  
+- **雙 Ultra 訂閱零風險一鍵直連（`v2.2.0`）** — 主程序內建 `127.0.0.1` **Grok Ultra／SuperGrok** 一鍵 OAuth 與驗證碼直連橋接（徹底取代停更的 `gctoac`）、原生支援 **Hermes 本機訂閱 Proxy（`:8645`）**，以及 **Google AI Ultra** 每月免費額度三通道一鍵同步 ＋ **Google Antigravity（`agy`）** 導演 Skill 與 `⌘J` Subagent  
+- **全方位多模型供應商生態** — 支援 **25** 款對話模型預設、**15** 款影像供應商、**14** 款影片供應商（Grok、Seedance、Sora 2、Veo 3.1、Kling、Runway Gen-4、Luma Ray 2、MiniMax 海螺、萬相 Wan 2.6、CogVideoX、SiliconFlow、fal.ai、ComfyUI 等），以及 **5** 大角色專屬聲線庫 TTS 引擎（系統語音、OpenAI、ElevenLabs、Fish Audio、MiniMax Speech-02）＋ **9:16 爆款動態字幕**  
 - **身份鎖定** — 多角度角色聖經、戲服、場景、道具與動作板  
 - **攝影集** — 場景／道具／動作靜圖相冊，再幻燈或 AI 短片（`characters:renderPhotoBook`）  
 - **先寫章節** — 先寫正文，之後填角色／場景／道具時可勾選章節與劇情段落  

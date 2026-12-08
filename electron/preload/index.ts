@@ -492,7 +492,10 @@ const api: ElectronApi & {
   },
   gateway: {
     status: () => ipcRenderer.invoke('gateway:status'),
-    ensure: () => ipcRenderer.invoke('gateway:ensure'),
+    ensure: (payload?: Record<string, unknown>) =>
+      payload === undefined
+        ? ipcRenderer.invoke('gateway:ensure')
+        : ipcRenderer.invoke('gateway:ensure', payload),
     installHints: () => ipcRenderer.invoke('gateway:installHints'),
     openAdmin: (url?: string) => ipcRenderer.invoke('gateway:openAdmin', url)
   },

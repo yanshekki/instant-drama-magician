@@ -1,9 +1,17 @@
 /**
- * Professional status card for Grok local gateway:
- * check Grok Build → start gateway → auto key (hidden from user).
+ * Status & One-Click Subscription Connector card for built-in Grok Build Bridge:
+ * check `grok` CLI → sign in with Grok Ultra / SuperGrok OAuth (browser or device code) →
+ * start loopback `127.0.0.1` bridge (zero external gctoac) → optional Hermes Proxy switch.
  */
 import { useTranslation } from 'react-i18next'
 import { Button } from './ui'
+
+export type GrokDeviceAuthPrompt = {
+  status: 'pending' | 'authenticated' | 'failed'
+  verificationUrl: string | null
+  userCode: string | null
+  message: string
+}
 
 export type GrokSetupStatus = {
   state: string
@@ -11,24 +19,37 @@ export type GrokSetupStatus = {
   healthOk: boolean
   grokPath: string | null
   gctoacPath: string | null
+  grokAuthenticated?: boolean
+  hermesProxyOk?: boolean
   keyReady?: boolean
 }
 
-const GROK_INSTALL_CMD =
-  'curl -fsSL https://x.ai/cli/install.sh | bash'
+const GROK_INSTALL_CMD = 'curl -fsSL https://x.ai/cli/install.sh | bash'
 
 export function GrokGatewaySetupCard({
   status,
   busy,
+  deviceAuth,
   onRecheck,
   onCopyInstall,
-  onOpenInstallPage
+  onOpenInstallPage,
+  onLoginOauth,
+  onLoginDevice,
+  onLogout,
+  onConnectHermesProxy,
+  onOpenUrl
 }: {
   status: GrokSetupStatus | null
   busy: boolean
+  deviceAuth?: GrokDeviceAuthPrompt | null
   onRecheck: () => void
   onCopyInstall: (cmd: string) => void
   onOpenInstallPage: () => void
+  onLoginOauth?: () => void
+  onLoginDevice?: (restart?: boolean) => void
+  onLogout?: () => void
+  onConnectHermesProxy?: () => void
+  onOpenUrl?: (url: string) => void
 }): JSX.Element {
   const { t } = useTranslation()
   const state = busy
@@ -37,20 +58,23 @@ export function GrokGatewaySetupCard({
       ? 'ready'
       : status?.state === 'grok_build_missing'
         ? 'need_build'
-        : status?.state === 'gateway_missing'
-          ? 'need_package'
-          : status?.state === 'gateway_starting'
-            ? 'checking'
-            : status?.state === 'unhealthy' || status?.state === 'error'
-              ? 'unhealthy'
-              : 'checking'
+        : status?.state === 'grok_auth_missing'
+          ? 'need_auth'
+          : status?.state === 'gateway_missing'
+            ? 'need_package'
+            : status?.state === 'gateway_starting'
+              ? 'checking'
+              : status?.state === 'unhealthy' || status?.state === 'error'
+                ? 'unhealthy'
+                : 'checking'
 
   const grokOk = Boolean(status?.grokPath)
-  const gatewayOk =
-    Boolean(status?.healthOk) || status?.state === 'ready'
+  const authOk =
+    status?.grokAuthenticated === true ||
+    (status?.grokAuthenticated === undefined && state === 'ready')
+  const gatewayOk = Boolean(status?.healthOk) || status?.state === 'ready'
   const keyOk =
-    status?.keyReady === true ||
-    (gatewayOk && status?.state === 'ready')
+    status?.keyReady === true || (gatewayOk && status?.state === 'ready')
 
   return (
     <div
@@ -58,7 +82,9 @@ export function GrokGatewaySetupCard({
         'overflow-hidden rounded-xl border',
         state === 'ready'
           ? 'border-emerald-800/40 bg-gradient-to-br from-emerald-950/40 to-ink-950/60'
-          : state === 'need_build' || state === 'need_package'
+          : state === 'need_build' ||
+              state === 'need_auth' ||
+              state === 'need_package'
             ? 'border-amber-800/45 bg-gradient-to-br from-amber-950/35 to-ink-950/70'
             : 'border-ink-700/80 bg-ink-950/50'
       ].join(' ')}
@@ -76,11 +102,13 @@ export function GrokGatewaySetupCard({
               ? t('settings.grokSetupReadyBlurb')
               : state === 'need_build'
                 ? t('settings.grokSetupNeedBuildBlurb')
-                : state === 'need_package'
-                  ? t('settings.grokSetupNeedPackageBlurb')
-                  : state === 'unhealthy'
-                    ? t('settings.grokSetupUnhealthyBlurb')
-                    : t('settings.grokSetupCheckingBlurb')}
+                : state === 'need_auth'
+                  ? t('settings.grokSetupNeedAuthBlurb')
+                  : state === 'need_package'
+                    ? t('settings.grokSetupNeedPackageBlurb')
+                    : state === 'unhealthy'
+                      ? t('settings.grokSetupUnhealthyBlurb')
+                      : t('settings.grokSetupCheckingBlurb')}
           </p>
         </div>
         {busy && (
@@ -100,6 +128,16 @@ export function GrokGatewaySetupCard({
             grokOk
               ? t('settings.grokCheckBuildOk')
               : t('settings.grokCheckBuildMissing')
+          }
+        />
+        <CheckRow
+          done={grokOk && authOk}
+          pending={busy && grokOk && !authOk}
+          label={t('settings.grokCheckAuth')}
+          detail={
+            grokOk && authOk
+              ? t('settings.grokCheckAuthOk')
+              : t('settings.grokCheckAuthMissing')
           }
         />
         <CheckRow
@@ -164,6 +202,94 @@ export function GrokGatewaySetupCard({
         </div>
       )}
 
+      {grokOk && !authOk && (
+        <div className="space-y-3 border-t border-amber-900/40 bg-amber-950/20 px-4 py-3">
+          <p className="text-xs font-medium text-amber-100">
+            {t('settings.grokConnectSubscriptionTitle')}
+          </p>
+          <p className="text-[11px] leading-relaxed text-amber-100/75">
+            {t('settings.grokConnectSubscriptionHint')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {onLoginOauth && (
+              <Button
+                type="button"
+                loading={busy}
+                className="!text-xs"
+                onClick={onLoginOauth}
+              >
+                {t('settings.grokLoginOauthBtn')}
+              </Button>
+            )}
+            {onLoginDevice && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                className="!text-xs"
+                onClick={() => onLoginDevice(true)}
+              >
+                {t('settings.grokLoginDeviceBtn')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              className="!text-xs"
+              onClick={onRecheck}
+            >
+              {t('settings.grokRecheck')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {deviceAuth && deviceAuth.status === 'pending' && (
+        <div className="space-y-2 border-t border-brand-800/40 bg-brand-950/25 px-4 py-3">
+          <p className="text-xs font-semibold text-brand-200">
+            {t('settings.grokDeviceCodeTitle')}
+          </p>
+          {deviceAuth.userCode && (
+            <div className="flex items-center gap-2">
+              <code className="rounded-lg border border-brand-500/40 bg-ink-950 px-3 py-1.5 font-mono text-sm font-bold tracking-wider text-mint-200">
+                {deviceAuth.userCode}
+              </code>
+              <Button
+                type="button"
+                variant="secondary"
+                className="!px-2.5 !py-1 !text-xs"
+                onClick={() => onCopyInstall(deviceAuth.userCode!)}
+              >
+                {t('settings.grokCopyCodeBtn')}
+              </Button>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {deviceAuth.verificationUrl && onOpenUrl && (
+              <Button
+                type="button"
+                className="!text-xs"
+                onClick={() => onOpenUrl(deviceAuth.verificationUrl!)}
+              >
+                {t('settings.grokOpenVerifyUrlBtn')}
+              </Button>
+            )}
+            {onLoginDevice && (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={busy}
+                className="!text-xs"
+                onClick={() => onLoginDevice(false)}
+              >
+                {t('settings.grokVerifyDoneBtn')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       {(state === 'unhealthy' || state === 'need_package') && (
         <div className="flex flex-wrap gap-2 border-t border-ink-800/60 px-4 py-3">
           <Button
@@ -178,10 +304,51 @@ export function GrokGatewaySetupCard({
       )}
 
       {state === 'ready' && (
-        <div className="border-t border-emerald-900/30 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-900/30 px-4 py-2.5">
           <p className="text-[11px] text-emerald-200/80">
             {t('settings.gatewayReadyManaged')}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {onLoginOauth && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                className="!px-2.5 !py-1 !text-[11px]"
+                onClick={onLoginOauth}
+              >
+                {t('settings.grokReauthBtn')}
+              </Button>
+            )}
+            {onLogout && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                className="!px-2.5 !py-1 !text-[11px]"
+                onClick={onLogout}
+              >
+                {t('settings.grokLogoutBtn')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {status?.hermesProxyOk && onConnectHermesProxy && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-800/60 bg-ink-950/40 px-4 py-2">
+          <span className="text-[11px] text-ink-300">
+            {t('settings.hermesProxyDetectedHint')}
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            className="!px-2.5 !py-1 !text-[11px]"
+            onClick={onConnectHermesProxy}
+          >
+            {t('settings.connectHermesProxyBtn')}
+          </Button>
         </div>
       )}
     </div>
@@ -202,6 +369,10 @@ function StatusPill({ state }: { state: string }): JSX.Element {
     need_build: {
       cls: 'bg-amber-500/15 text-amber-200 ring-amber-500/30',
       label: t('settings.grokPillNeedBuild')
+    },
+    need_auth: {
+      cls: 'bg-amber-500/15 text-amber-200 ring-amber-500/30',
+      label: t('settings.grokPillNeedAuth')
     },
     need_package: {
       cls: 'bg-rose-500/15 text-rose-200 ring-rose-500/30',

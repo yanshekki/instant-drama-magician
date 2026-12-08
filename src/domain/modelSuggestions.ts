@@ -15,7 +15,8 @@ import {
 } from './openaiCompatible'
 
 export const CHAT_MODEL_SUGGESTIONS: Record<LlmProviderPreset, readonly string[]> = {
-  'grok-gateway': ['grok-4.7', 'grok-4.5', 'grok-4', 'grok-3-mini'],
+  'grok-gateway': ['grok-4.7', 'grok-4.7-build-fast', 'grok-4.6', 'grok-4.5'],
+  'hermes-proxy': ['grok-4.7', 'grok-4.5', 'gpt-6-luna', 'claude-sonnet-5-5'],
   openai: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-4.1', 'gpt-4o'],
   'google-openai': [
     'gemini-3.8-flash',
@@ -98,6 +99,7 @@ export const CHAT_MODEL_SUGGESTIONS: Record<LlmProviderPreset, readonly string[]
 
 const IMAGE_MODELS_BY_PROVIDER: Record<string, readonly string[]> = {
   'grok-gateway': ['grok-4.7', 'grok-imagine-image', 'grok-2-image'],
+  'hermes-proxy': ['grok-imagine-image', 'gpt-image-1.5'],
   openai: ['gpt-image-1.5', 'gpt-image-1', 'dall-e-3'],
   'google-openai': [
     'gemini-2.5-flash-image',

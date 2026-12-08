@@ -84,11 +84,22 @@ describe('DirectorCopilotDrawer', () => {
     // Empty script guard
     fireEvent.click(screen.getByRole('button', { name: /智能拆解|Break Down Episode/i }))
 
+    // Switch engine to Antigravity and back to default, then run with Antigravity
+    fireEvent.click(screen.getByRole('button', { name: /Google Antigravity/i }))
+    fireEvent.click(screen.getByRole('button', { name: /目前 LLM 通道|Active LLM Channel/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Google Antigravity/i }))
+
     const textarea = screen.getByRole('textbox')
     fireEvent.change(textarea, {
       target: { value: '女偵探阿琳推開古董鐘錶店木門。' }
     })
     fireEvent.click(screen.getByRole('button', { name: /智能拆解|Break Down Episode/i }))
+
+    await waitFor(() =>
+      expect(api.stories.directorCopilot).toHaveBeenCalledWith(
+        expect.objectContaining({ engine: 'antigravity', mode: 'breakdown' })
+      )
+    )
 
     await waitFor(() =>
       expect(screen.getByText('雨夜鐘錶店')).toBeTruthy()

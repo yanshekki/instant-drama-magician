@@ -585,6 +585,7 @@ reg(
       locale?: string
       targetBeats?: number
       aspectRatio?: string
+      engine?: 'default' | 'antigravity'
     }) => {
       const {
         buildBreakdownCopilotMessages,
@@ -595,6 +596,31 @@ reg(
       } = await import('../../domain/directorCopilot')
       const locale = String(payload?.locale || ctx.settings.uiLanguage || 'zh-HK')
       const aspect = String(payload?.aspectRatio || ctx.settings.aspectRatio || '16:9')
+      const useAntigravity = payload?.engine === 'antigravity'
+
+      const runCopilotMessages = async (
+        messages: Array<{ role: string; content: unknown }>
+      ): Promise<string> => {
+        if (useAntigravity) {
+          const { runAntigravityDirectorTask } = await import(
+            '../../infrastructure/gateway/AntigravitySubagentService'
+          )
+          const { whichOnPath } = await import(
+            '../../infrastructure/gateway/GrokGatewayService'
+          )
+          const prompt = messages
+            .map((m) => `[${m.role.toUpperCase()}]\n${chatContentText(m.content as never)}`)
+            .join('\n\n')
+          return runAntigravityDirectorTask({
+            prompt,
+            which: (cmd) => whichOnPath(cmd)
+          })
+        }
+        const resp = await ctx.aiClient.chat({
+          messages: messages as never
+        })
+        return chatContentText(resp.choices[0]?.message.content)
+      }
 
       if (payload?.mode === 'revise') {
         if (!payload.storyId) {
@@ -615,20 +641,20 @@ reg(
           return { mode: 'revise' as const, summary: '', patches: [] }
         }
         try {
-          const resp = await ctx.aiClient.chat({
-            messages: buildReviseCopilotMessages({
+          const raw = await runCopilotMessages(
+            buildReviseCopilotMessages({
               instruction,
               locale,
               entries
             })
-          })
-          const raw = chatContentText(resp.choices[0]?.message.content)
+          )
           const parsed = parseReviseCopilotResponse(
             raw,
             new Set(entries.map((e) => e.id))
           )
           return { mode: 'revise' as const, ...parsed }
-        } catch {
+        } catch (err) {
+          if (useAntigravity && err instanceof AppError) throw err
           return { mode: 'revise' as const, summary: '', patches: [] }
         }
       }
@@ -642,21 +668,21 @@ reg(
         }
       }
       try {
-        const resp = await ctx.aiClient.chat({
-          messages: buildBreakdownCopilotMessages({
+        const raw = await runCopilotMessages(
+          buildBreakdownCopilotMessages({
             scriptText,
             locale,
             targetBeats: payload?.targetBeats,
             aspectRatio: aspect
           })
-        })
-        const raw = chatContentText(resp.choices[0]?.message.content)
+        )
         return {
           mode: 'breakdown' as const,
           plan: parseBreakdownCopilotResponse(raw, scriptText),
           degraded: false
         }
-      } catch {
+      } catch (err) {
+        if (useAntigravity && err instanceof AppError) throw err
         return {
           mode: 'breakdown' as const,
           plan: buildFallbackBreakdownPlan(scriptText, payload?.targetBeats ?? 4),

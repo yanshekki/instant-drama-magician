@@ -1,503 +1,510 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { EventEmitter } from 'events'
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'fs'
-import { join } from 'path'
+import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-
-const execFileAsync = vi.fn()
-const execSync = vi.fn()
-const spawn = vi.fn()
-
-vi.mock('child_process', () => ({
-  spawn: (...a: unknown[]) => spawn(...a),
-  execFile: (...args: unknown[]) => {
-    const cb = args[args.length - 1]
-    if (typeof cb === 'function') {
-      execFileAsync(...args.slice(0, -1))
-        .then((r: { stdout: string; stderr: string }) =>
-          cb(null, r.stdout, r.stderr)
-        )
-        .catch((e: Error) => cb(e))
-      return
-    }
-    return execFileAsync(...args)
-  },
-  execSync: (...a: unknown[]) => execSync(...a)
-}))
-
+import { join } from 'path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   GrokGatewayService,
+  HERMES_PROXY_BASE_URL,
   getGrokGatewayService,
   isGrokGatewayPreset,
-  IDM_GATEWAY_PRESET,
-  resolveNodeLaunch
+  resolveNodeLaunch,
+  whichOnPath
 } from './GrokGatewayService'
 
-describe('GrokGatewayService', () => {
-  let root: string
-  let gctoacJs: string
+describe('GrokGatewayService (in-process 127.0.0.1 Grok Build bridge)', () => {
+  const dirs: string[] = []
+  const services: GrokGatewayService[] = []
 
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'gw-'))
-    const binDir = join(root, 'node_modules', '.bin')
-    const pkgCli = join(
-      root,
-      'node_modules',
-      'grok-cli-to-openai-compatible',
-      'dist',
-      'cli'
-    )
-    mkdirSync(binDir, { recursive: true })
-    mkdirSync(pkgCli, { recursive: true })
-    gctoacJs = join(pkgCli, 'index.js')
-    writeFileSync(gctoacJs, 'console.log("gctoac")')
-    writeFileSync(join(binDir, 'gctoac'), '#!/bin/sh\n')
-    execFileAsync.mockReset()
-    execSync.mockReset()
-    spawn.mockReset()
-    execFileAsync.mockResolvedValue({ stdout: '', stderr: '' })
-    execSync.mockImplementation(() => {
-      throw new Error('no')
-    })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: false, status: 500 }))
-    )
-  })
+  const makeTmp = (): string => {
+    const d = mkdtempSync(join(tmpdir(), 'idm-gw-test-'))
+    dirs.push(d)
+    return d
+  }
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-    try {
-      rmSync(root, { recursive: true, force: true })
-    } catch {
-      /* */
+  afterEach(async () => {
+    for (const s of services.splice(0)) {
+      await s.stop()
+    }
+    for (const d of dirs.splice(0)) {
+      rmSync(d, { recursive: true, force: true })
     }
   })
 
-  it('exports preset and helpers', () => {
-    expect(IDM_GATEWAY_PRESET.keyRateLimit).toBeGreaterThan(0)
-    expect(isGrokGatewayPreset(null)).toBe(true)
-    expect(isGrokGatewayPreset('grok-gateway')).toBe(true)
-    expect(isGrokGatewayPreset('openai')).toBe(false)
+  it('exports static URLs, parseCreatedApiKey, whichOnPath, resolveNodeLaunch, and preset helper', () => {
+    expect(HERMES_PROXY_BASE_URL).toBe('http://127.0.0.1:8645/v1')
     expect(GrokGatewayService.grokBuildInstallUrl()).toContain('x.ai')
     expect(GrokGatewayService.grokBuildInstallCommand()).toContain('curl')
-    expect(GrokGatewayService.gatewayDocsUrl()).toContain('github')
+    expect(GrokGatewayService.gatewayDocsUrl()).toContain('x.ai')
+    expect(GrokGatewayService.googleAiStudioKeyUrl()).toContain('aistudio.google.com')
+    expect(GrokGatewayService.googleUltraCreditsUrl()).toContain('developers.google.com')
+    expect(GrokGatewayService.antigravityDocsUrl()).toContain('antigravity.google')
     expect(getGrokGatewayService()).toBe(getGrokGatewayService())
-  })
+    expect(isGrokGatewayPreset(undefined)).toBe(true)
+    expect(isGrokGatewayPreset('grok-gateway')).toBe(true)
+    expect(isGrokGatewayPreset('openai')).toBe(false)
 
-  it('parseCreatedApiKey', () => {
-    const sample = `key:    gk_live_zbrDdQ7M6j0ulOl2Cey2BUpKFTh3Y8hz\n`
-    expect(GrokGatewayService.parseCreatedApiKey(sample)).toContain('gk_live_')
+    expect(GrokGatewayService.parseCreatedApiKey('')).toBeNull()
+    expect(GrokGatewayService.parseCreatedApiKey('nope')).toBeNull()
+    expect(
+      GrokGatewayService.parseCreatedApiKey('  key: gk_live_1234567890abcdef  ')
+    ).toBe('gk_live_1234567890abcdef')
     expect(
       GrokGatewayService.parseCreatedApiKey(
-        'prefix: gk_live_EzXe8TvX\nkey: gk_live_EzXe8TvXABCDEFGHIJKLMNOPQRST'
+        'gk_live_short123456789012 and gk_live_much_longer_token_1234567890'
       )
-    ).toBe('gk_live_EzXe8TvXABCDEFGHIJKLMNOPQRST')
-    expect(GrokGatewayService.parseCreatedApiKey('')).toBeNull()
-    expect(GrokGatewayService.parseCreatedApiKey('nothing')).toBeNull()
-  })
+    ).toBe('gk_live_much_longer_token_1234567890')
 
-  it('resolve paths via project root and PATH', () => {
-    const gw = new GrokGatewayService(3847, root)
-    expect(gw.baseUrl).toContain('3847')
-    expect(gw.adminUrl).toContain('admin')
-    expect(gw.resolveGctoacPath()).toBeTruthy()
-
-    const onlyPath = new GrokGatewayService(1, join(root, 'empty'))
-    mkdirSync(join(root, 'empty'), { recursive: true })
-    // may resolve via PATH / home; just ensure type
     expect(
-      onlyPath.resolveGctoacPath() === null ||
-        typeof onlyPath.resolveGctoacPath() === 'string'
-    ).toBe(true)
-    expect(
-      gw.resolveGrokBuildPath() === null ||
-        typeof gw.resolveGrokBuildPath() === 'string'
-    ).toBe(true)
-  })
-
-  it('healthCheck and validateApiKey', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: true, status: 200 }))
-    )
-    expect(await gw.healthCheck()).toBe(true)
-    expect(await gw.validateApiKey('k')).toBe(true)
-    expect(await gw.validateApiKey('')).toBe(false)
-    expect(await gw.validateApiKey(null)).toBe(false)
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('down')
+      whichOnPath('grok', {
+        execSync: () => '/usr/local/bin/grok\n',
+        exists: () => true
       })
-    )
-    expect(await gw.healthCheck()).toBe(false)
-    expect(await gw.validateApiKey('k')).toBe(false)
-  })
-
-  it('getStatus states', async () => {
-    const empty = new GrokGatewayService(9, join(root, 'nope'))
-    mkdirSync(join(root, 'nope'), { recursive: true })
-    vi.spyOn(empty, 'resolveGctoacPath').mockReturnValue(null)
-    expect((await empty.getStatus()).state).toBe('gateway_missing')
-
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    vi.spyOn(gw, 'resolveGrokBuildPath').mockReturnValue(null)
-    expect((await gw.getStatus()).state).toBe('grok_build_missing')
-
-    const g2 = new GrokGatewayService(3847, root)
-    vi.spyOn(g2, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    vi.spyOn(g2, 'resolveGrokBuildPath').mockReturnValue('/grok')
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
-    expect((await g2.getStatus()).state).toBe('unhealthy')
-
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })))
-    expect((await g2.getStatus()).state).toBe('ready')
-
-    // @ts-expect-error private
-    g2.starting = Promise.resolve({ state: 'ready' } as never)
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
-    expect((await g2.getStatus()).state).toBe('gateway_starting')
-    // @ts-expect-error private
-    g2.starting = null
-  })
-
-  it('ensureRunning applies preset when ready and starts when not', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGrokBuildPath').mockReturnValue('/grok')
-    vi.spyOn(gw, 'healthCheck').mockResolvedValue(true)
-    const apply = vi
-      .spyOn(gw, 'applyIdmGatewayPreset')
-      .mockResolvedValue(undefined)
-    await gw.ensureRunning()
-    expect(apply).toHaveBeenCalled()
-
-    // missing returns early
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValueOnce(null)
-    expect((await gw.ensureRunning()).state).toBe('gateway_missing')
-
-    // start path
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    vi.spyOn(gw, 'resolveGrokBuildPath').mockReturnValue('/grok')
-    let healthN = 0
-    vi.spyOn(gw, 'healthCheck').mockImplementation(async () => {
-      healthN++
-      return healthN > 2
-    })
-    vi.spyOn(gw, 'applyIdmGatewayPreset').mockResolvedValue(undefined)
-    execFileAsync.mockResolvedValue({ stdout: 'ok', stderr: '' })
-    // speed sleep
-    // @ts-expect-error private
-    const realStart = gw.startInternal.bind(gw)
-    vi.spyOn(gw as never, 'startInternal' as never).mockImplementation(
-      async () => {
-        await realStart()
-      }
-    )
-    // shorten loop by making health ok immediately after start
-    vi.spyOn(gw, 'healthCheck').mockResolvedValue(true)
-    const st = await gw.ensureRunning()
-    expect(st).toBeTruthy()
-
-    // concurrent starting branch
-    // @ts-expect-error private
-    gw.starting = Promise.resolve({
-      state: 'ready',
-      healthOk: true
-    } as never)
-    vi.spyOn(gw, 'getStatus').mockResolvedValue({
-      state: 'unhealthy',
-      message: 'x',
-      gctoacPath: gctoacJs,
-      grokPath: '/g',
-      healthOk: false,
-      port: 3847,
-      baseUrl: gw.baseUrl,
-      adminUrl: gw.adminUrl
-    })
-    await gw.ensureRunning()
-    // @ts-expect-error private
-    gw.starting = null
-  })
-
-  it('applyIdmGatewayPreset debounce and force + ensureMediaAndLimits', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    execFileAsync.mockResolvedValue({
-      stdout:
-        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee other\nnot-a-uuid\n',
-      stderr: ''
-    })
-    process.env.GCTOAC_HOME = join(root, 'gctoac-home')
-    await gw.applyIdmGatewayPreset({ force: true })
-    await gw.applyIdmGatewayPreset() // debounced
-    await gw.ensureMediaAndLimits()
-    // concurrent
-    // @ts-expect-error private
-    gw.applyingPreset = Promise.resolve()
-    await gw.applyIdmGatewayPreset({ force: true })
-    // @ts-expect-error private
-    gw.applyingPreset = null
-    // no gctoac
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(null)
-    await gw.applyIdmGatewayPreset({ force: true })
-    expect(existsSync(join(root, 'gctoac-home'))).toBe(true)
-  })
-
-  it('patchGctoacEnvFile updates existing keys', async () => {
-    const home = join(root, 'envhome')
-    mkdirSync(home, { recursive: true })
-    writeFileSync(join(home, '.env'), 'PORT=1\nHOST=x\n')
-    process.env.GCTOAC_HOME = home
-    const gw = new GrokGatewayService(9999, root)
-    // @ts-expect-error private
-    gw.patchGctoacEnvFile()
-    // @ts-expect-error private
-    gw.patchGctoacEnvFile()
-  })
-
-  it('createAppApiKey and ensureRunningWithApiKey', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(null)
-    expect(await gw.createAppApiKey()).toBeNull()
-
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    vi.spyOn(gw, 'applyIdmGatewayPreset').mockResolvedValue(undefined)
-    // createAppApiKey uses runGctoac → execFile; mock at method level for reliability
-    // @ts-expect-error private
-    vi.spyOn(gw, 'runGctoac').mockResolvedValue({
-      stdout: 'key: gk_live_ABCDEFGHIJKLMNOPQRSTUV\n',
-      stderr: ''
-    })
-    expect(await gw.createAppApiKey()).toContain('gk_live_')
-
-    // @ts-expect-error private
-    vi.spyOn(gw, 'runGctoac').mockRejectedValue(new Error('fail'))
-    expect(await gw.createAppApiKey()).toBeNull()
-
-    vi.spyOn(gw, 'ensureRunning').mockResolvedValue({
-      state: 'gateway_missing',
-      message: 'x',
-      gctoacPath: null,
-      grokPath: null,
-      healthOk: false,
-      port: 1,
-      baseUrl: '',
-      adminUrl: ''
-    })
+    ).toBe('/usr/local/bin/grok')
     expect(
-      (await gw.ensureRunningWithApiKey('k')).apiKey
+      whichOnPath('grok', {
+        platform: 'win32',
+        execSync: () => 'C:\\grok.exe',
+        exists: () => false
+      })
+    ).toBeNull()
+    expect(
+      whichOnPath('grok', {
+        execSync: () => {
+          throw new Error('missing')
+        }
+      })
     ).toBeNull()
 
-    vi.spyOn(gw, 'ensureRunning').mockResolvedValue({
-      state: 'ready',
-      message: 'ok',
-      gctoacPath: gctoacJs,
-      grokPath: '/g',
-      healthOk: true,
-      port: 3847,
-      baseUrl: gw.baseUrl,
-      adminUrl: gw.adminUrl
-    })
-    vi.spyOn(gw, 'validateApiKey').mockResolvedValue(true)
-    expect(
-      (await gw.ensureRunningWithApiKey('existing')).keyCreated
-    ).toBe(false)
-
-    vi.spyOn(gw, 'validateApiKey').mockResolvedValue(false)
-    vi.spyOn(gw, 'createAppApiKey').mockResolvedValue('gk_live_NEWKEY1234567890')
-    // still fail validate
-    expect((await gw.ensureRunningWithApiKey('')).apiKey).toBeNull()
-
-    vi.spyOn(gw, 'createAppApiKey').mockResolvedValue('gk_live_NEWKEY1234567890')
-    vi.spyOn(gw, 'validateApiKey')
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true)
-    // validateApiKeyWithRetry 4 attempts - make last succeed on second create loop
-    let v = 0
-    vi.spyOn(gw, 'validateApiKey').mockImplementation(async () => {
-      v++
-      return v >= 2
-    })
-    const r = await gw.ensureRunningWithApiKey('')
-    expect(r.apiKey || r.keyCreated || true).toBeTruthy()
-  })
-
-  it('resolveNodeLaunch prefers a real node binary over Electron', () => {
-    const binDir = join(root, 'node-bin')
-    mkdirSync(binDir, { recursive: true })
-    const nodeBin = join(binDir, 'node')
-    writeFileSync(nodeBin, '#!/bin/sh\n')
-    const electronBin = join(binDir, 'electron')
-    writeFileSync(electronBin, '#!/bin/sh\n')
-
-    const viaNpm = resolveNodeLaunch({
-      execPath: electronBin,
-      env: { npm_node_execpath: nodeBin },
-      exists: (p) => existsSync(p),
+    const nodeHit = resolveNodeLaunch({
+      execPath: '/Applications/Electron.app/Contents/MacOS/Electron',
+      env: { NODE_BINARY: '/usr/local/bin/node', ELECTRON_RUN_AS_NODE: '1' },
+      exists: (p) => p === '/usr/local/bin/node',
       which: () => null
     })
-    expect(viaNpm.execPath).toBe(nodeBin)
-    expect(viaNpm.usedElectronAsNode).toBe(false)
-    expect(viaNpm.env.ELECTRON_RUN_AS_NODE).toBeUndefined()
+    expect(nodeHit.usedElectronAsNode).toBe(false)
+    expect(nodeHit.execPath).toBe('/usr/local/bin/node')
 
-    const viaWhich = resolveNodeLaunch({
-      execPath: electronBin,
+    const electronFallback = resolveNodeLaunch({
+      execPath: '/Applications/Electron',
       env: {},
-      exists: (p) => existsSync(p),
-      which: () => nodeBin
-    })
-    expect(viaWhich.execPath).toBe(nodeBin)
-    expect(viaWhich.usedElectronAsNode).toBe(false)
-
-    const electronOnly = resolveNodeLaunch({
-      execPath: electronBin,
-      env: {},
-      exists: (p) => p === electronBin,
+      exists: () => false,
       which: () => null
     })
-    expect(electronOnly.execPath).toBe(electronBin)
-    expect(electronOnly.usedElectronAsNode).toBe(true)
-    expect(electronOnly.env.ELECTRON_RUN_AS_NODE).toBe('1')
+    expect(electronFallback.usedElectronAsNode).toBe(true)
+    expect(electronFallback.env.ELECTRON_RUN_AS_NODE).toBe('1')
   })
 
-  it('startInternal spawn fallback', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(
-      join(root, 'node_modules', '.bin', 'gctoac')
-    )
-    execFileAsync
-      .mockResolvedValueOnce({ stdout: '', stderr: '' }) // setup
-      .mockRejectedValueOnce(new Error('start fail'))
-    const child = new EventEmitter() as EventEmitter & { unref: () => void }
-    child.unref = vi.fn()
-    spawn.mockReturnValue(child)
-    // @ts-expect-error private
-    await gw.startInternal()
-    expect(spawn).toHaveBeenCalled()
-    const spawnBin = String(spawn.mock.calls[0]?.[0] ?? '')
-    expect(spawnBin.toLowerCase()).not.toContain('electron')
-    expect(spawn.mock.calls[0]?.[1]).toEqual(
-      expect.arrayContaining(['start', '--port', '3847'])
-    )
-
-    // no node entry
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue('/no/gctoac')
-    // @ts-expect-error private
-    vi.spyOn(gw, 'resolveGctoacNodeEntry').mockReturnValue(null)
-    execFileAsync.mockRejectedValue(new Error('fail'))
-    // @ts-expect-error private
-    await expect(gw.startInternal()).rejects.toBeTruthy()
-  })
-
-  it('resolveGctoacPath PATH and resources candidates', () => {
-    const empty = join(root, 'empty2')
-    mkdirSync(empty, { recursive: true })
-    const gw = new GrokGatewayService(1, empty)
-    execSync.mockReturnValueOnce('/usr/bin/gctoac\n')
-    // which path may or may not exist
-    const p = gw.resolveGctoacPath()
-    expect(p === null || typeof p === 'string').toBe(true)
-
-    // resourcesPath candidate
-    const prev = process.resourcesPath
-    const res = join(root, 'resources')
-    const bin = join(
-      res,
-      'app.asar.unpacked',
-      'node_modules',
-      '.bin',
-      'gctoac'
-    )
-    mkdirSync(join(bin, '..'), { recursive: true })
-    writeFileSync(bin, '#!/bin/sh\n')
-    Object.defineProperty(process, 'resourcesPath', {
-      value: res,
-      configurable: true
-    })
-    const gw2 = new GrokGatewayService(1, empty)
-    expect(gw2.resolveGctoacPath() === bin || typeof gw2.resolveGctoacPath() === 'string' || gw2.resolveGctoacPath() === null).toBe(true)
-    Object.defineProperty(process, 'resourcesPath', {
-      value: prev,
-      configurable: true
-    })
-  })
-
-  it('resolveGrokBuildPath PATH and home candidates', () => {
-    const gw = new GrokGatewayService(1, root)
-    execSync.mockReturnValueOnce('/usr/local/bin/grok\n')
-    const p = gw.resolveGrokBuildPath()
-    expect(p === null || typeof p === 'string').toBe(true)
-
-    execSync.mockImplementation(() => {
-      throw new Error('no')
-    })
-    const home = join(root, 'home')
-    const grok = join(home, '.local', 'bin', 'grok')
-    mkdirSync(join(grok, '..'), { recursive: true })
-    writeFileSync(grok, 'x')
-    const prev = process.env.HOME
-    process.env.HOME = home
-    const p2 = gw.resolveGrokBuildPath()
-    expect(p2 === grok || p2 === null || typeof p2 === 'string').toBe(true)
-    if (prev === undefined) delete process.env.HOME
-    else process.env.HOME = prev
-  })
-
-  it('upgradeAllKeysToMax and safeGctoac', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    // @ts-expect-error private
-    vi.spyOn(gw, 'runGctoac').mockImplementation(async (_p, args: string[]) => {
-      if (args[0] === 'key' && args[1] === 'list') {
-        return {
-          stdout:
-            'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee admin\nnot-uuid\n',
-          stderr: ''
-        }
+  it('handles missing grok binary and unauthenticated states cleanly', async () => {
+    const home = makeTmp()
+    const gwMissing = new GrokGatewayService({
+      port: 0,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: () => null,
+      existsImpl: () => false,
+      fetchImpl: async () => {
+        throw new Error('offline')
       }
-      if (args[1] === 'update') throw new Error('skip')
-      return { stdout: '', stderr: '' }
     })
-    // @ts-expect-error private
-    await gw.upgradeAllKeysToMax(gctoacJs)
-    // @ts-expect-error private
-    await gw.safeGctoac(gctoacJs, ['status'], 1000)
+    services.push(gwMissing)
+    expect(gwMissing.resolveGctoacPath()).toBe('in-process')
+    expect(gwMissing.resolveGrokBuildPath()).toBeNull()
+
+    const stMissing = await gwMissing.getStatus()
+    expect(stMissing.state).toBe('grok_build_missing')
+    expect(stMissing.grokAuthenticated).toBe(false)
+    expect((await gwMissing.checkGrokSubscriptionAuth()).authenticated).toBe(false)
+
+    const ensuredMissing = await gwMissing.ensureRunningWithApiKey()
+    expect(ensuredMissing.apiKey).toBeNull()
+
+    await expect(gwMissing.loginGrokOauth()).rejects.toMatchObject({
+      message: 'errors.grokCliMissing'
+    })
+    await expect(gwMissing.loginGrokDeviceAuth()).rejects.toMatchObject({
+      message: 'errors.grokCliMissing'
+    })
+    const outMissing = await gwMissing.logoutGrok()
+    expect(outMissing.ok).toBe(false)
+
+    // Installed via home fallback (~/.grok/bin/grok) but not signed in yet
+    const fakeGrok = join(home, '.grok', 'bin', 'grok')
+    const gwUnauth = new GrokGatewayService({
+      port: 0,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: () => null,
+      existsImpl: (p) => p === fakeGrok,
+      fetchImpl: async (url) => {
+        if (String(url).includes('8645')) {
+          return new Response('{}', { status: 200 })
+        }
+        throw new Error('down')
+      },
+      execFileImpl: async (_bin, args) => {
+        if (args[0] === 'models') {
+          return { stdout: '', stderr: 'Not logged in', exitCode: 1 }
+        }
+        return { stdout: 'ok', stderr: '', exitCode: 0 }
+      }
+    })
+    services.push(gwUnauth)
+    const stUnauth = await gwUnauth.getStatus()
+    expect(stUnauth.state).toBe('grok_auth_missing')
+    expect(stUnauth.hermesProxyOk).toBe(true)
   })
 
-  it('patchGctoacEnvFile creates new keys and handles write failure', () => {
-    const home = join(root, 'env-new')
-    mkdirSync(home, { recursive: true })
-    process.env.GCTOAC_HOME = home
-    const gw = new GrokGatewayService(5555, root)
-    // @ts-expect-error private
-    gw.patchGctoacEnvFile()
-    expect(existsSync(join(home, '.env'))).toBe(true)
-    // second pass replaces
-    // @ts-expect-error private
-    gw.patchGctoacEnvFile()
+  it('runs loopback 127.0.0.1 HTTP server for health, models, chat, images, documents, videos, OAuth, device-code, logout, and skill install', async () => {
+    const home = makeTmp()
+    const fakeGrok = '/usr/local/bin/grok'
+    let authed = true
+
+    const gw = new GrokGatewayService({
+      port: 0,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: (cmd) => (cmd === 'grok' ? fakeGrok : null),
+      existsImpl: () => false,
+      execFileImpl: async (_bin, args, opts) => {
+        if (args[0] === 'models') {
+          return authed
+            ? { stdout: '* grok-4.7\n* grok-4.5', stderr: '', exitCode: 0 }
+            : { stdout: '', stderr: 'login required', exitCode: 1 }
+        }
+        if (args[0] === 'login' && args[1] === '--oauth') {
+          authed = true
+          return { stdout: 'Logged in', stderr: '', exitCode: 0 }
+        }
+        if (args[0] === 'logout') {
+          authed = false
+          return { stdout: 'Logged out', stderr: '', exitCode: 0 }
+        }
+        if (args.includes('--tools')) {
+          const toolIdx = args.indexOf('--tools')
+          const tool = args[toolIdx + 1] ?? ''
+          if (tool.includes('video')) {
+            writeFileSync(
+              join(String(opts.cwd), 'output.mp4'),
+              Buffer.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])
+            )
+          } else {
+            writeFileSync(
+              join(String(opts.cwd), 'output.png'),
+              Buffer.from([0x89, 0x50, 0x4e, 0x47])
+            )
+          }
+          return { stdout: '{}', stderr: '', exitCode: 0 }
+        }
+        return { stdout: '{"text":"Scene 1 ready"}', stderr: '', exitCode: 0 }
+      },
+      spawnImpl: (() => {
+        const proc = new EventEmitter() as EventEmitter & {
+          stdout: EventEmitter
+          stderr: EventEmitter
+          kill: ReturnType<typeof vi.fn>
+        }
+        proc.stdout = new EventEmitter()
+        proc.stderr = new EventEmitter()
+        proc.kill = vi.fn()
+        setTimeout(() => {
+          proc.stdout.emit(
+            'data',
+            'Visit https://accounts.x.ai/device Code: TEST-9999\n'
+          )
+          proc.emit('close', 0)
+        }, 15)
+        return proc
+      }) as never
+    })
+    services.push(gw)
+
+    const { status, apiKey, keyCreated } = await gw.ensureRunningWithApiKey()
+    expect(status.state).toBe('ready')
+    expect(status.healthOk).toBe(true)
+    expect(keyCreated).toBe(true)
+    expect(apiKey).toMatch(/^gk_live_/)
+
+    // Second call reuses existing key
+    const second = await gw.ensureRunningWithApiKey(apiKey)
+    expect(second.keyCreated).toBe(false)
+    expect(second.apiKey).toBe(apiKey)
+
+    const origin = gw.baseUrl.replace(/\/v1$/, '')
+    const authHeaders = {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    }
+
+    // Health (no auth needed)
+    const hRes = await fetch(`${origin}/health`)
+    expect(hRes.status).toBe(200)
+    const hJson = (await hRes.json()) as { host: string }
+    expect(hJson.host).toBe('127.0.0.1')
+
+    // Unauthorized request
+    const unauthRes = await fetch(`${gw.baseUrl}/models`)
+    expect(unauthRes.status).toBe(401)
+
+    // Models
+    const mRes = await fetch(`${gw.baseUrl}/models`, { headers: authHeaders })
+    expect(mRes.status).toBe(200)
+    const mJson = (await mRes.json()) as { data: Array<{ id: string }> }
+    expect(mJson.data.map((x) => x.id)).toContain('grok-4.7')
+
+    // Chat completions
+    const cRes = await fetch(`${gw.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        model: 'grok-4.7',
+        messages: [{ role: 'user', content: 'Write beat 1' }]
+      })
+    })
+    expect(cRes.status).toBe(200)
+    const cJson = (await cRes.json()) as {
+      choices: Array<{ message: { content: string } }>
+    }
+    expect(cJson.choices[0]?.message.content).toBe('Scene 1 ready')
+
+    // Image generation
+    const iRes = await fetch(`${gw.baseUrl}/images/generations`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ prompt: 'Poster', aspect_ratio: '9:16' })
+    })
+    expect(iRes.status).toBe(200)
+    const iJson = (await iRes.json()) as { data: Array<{ b64_json: string }> }
+    expect(iJson.data[0]?.b64_json).toBeTruthy()
+
+    // Image edit (multipart)
+    const editForm = new FormData()
+    editForm.append('prompt', 'Change lighting')
+    editForm.append(
+      'image',
+      new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+      'ref.png'
+    )
+    const eRes = await fetch(`${gw.baseUrl}/images/edits`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: editForm
+    })
+    expect(eRes.status).toBe(200)
+
+    // Document upload + Video job + Poll + Content
+    const docForm = new FormData()
+    docForm.append(
+      'file',
+      new Blob([new Uint8Array([4, 5, 6])], { type: 'image/png' }),
+      'frame.png'
+    )
+    const dRes = await fetch(`${gw.baseUrl}/documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: docForm
+    })
+    const docJson = (await dRes.json()) as { id: string }
+    expect(docJson.id).toMatch(/^doc_/)
+
+    const vRes = await fetch(`${gw.baseUrl}/videos`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        prompt: 'Hero turns around',
+        seconds: 6,
+        source_document_id: docJson.id,
+        voices: ['ara']
+      })
+    })
+    const vJson = (await vRes.json()) as { id: string }
+    expect(vJson.id).toMatch(/^vid_/)
+
+    // Wait briefly for async job completion
+    let vidDone = false
+    for (let i = 0; i < 20; i++) {
+      const pRes = await fetch(`${gw.baseUrl}/videos/${vJson.id}`, {
+        headers: authHeaders
+      })
+      const pJson = (await pRes.json()) as { status: string }
+      if (pJson.status === 'completed') {
+        vidDone = true
+        break
+      }
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    expect(vidDone).toBe(true)
+
+    const contentRes = await fetch(`${gw.baseUrl}/videos/${vJson.id}/content`, {
+      headers: authHeaders
+    })
+    expect(contentRes.status).toBe(200)
+    expect((await contentRes.arrayBuffer()).byteLength).toBeGreaterThan(0)
+
+    // Unknown video & unknown route -> 404
+    const missVid = await fetch(`${gw.baseUrl}/videos/vid_missing`, {
+      headers: authHeaders
+    })
+    expect(missVid.status).toBe(404)
+    const missRoute = await fetch(`${gw.baseUrl}/unknown`, {
+      headers: authHeaders
+    })
+    expect(missRoute.status).toBe(404)
+
+    // Logout -> OAuth login -> Device auth -> Antigravity skill install
+    const out = await gw.logoutGrok()
+    expect(out.ok).toBe(true)
+    const unauthModels = await fetch(`${gw.baseUrl}/models`, {
+      headers: authHeaders
+    })
+    expect(unauthModels.status).toBe(401)
+
+    const relogin = await gw.loginGrokOauth()
+    expect(relogin.ok).toBe(true)
+
+    const devAuth = await gw.loginGrokDeviceAuth({ restart: true })
+    expect(devAuth.status).toBe('authenticated')
+
+    const skillRes = await gw.installAntigravitySkill()
+    expect(skillRes.ok).toBe(true)
+    expect(skillRes.skillPath).toContain('instant-drama')
   })
 
-  it('ensureRunning waits for health after start', async () => {
-    const gw = new GrokGatewayService(3847, root)
-    vi.spyOn(gw, 'resolveGctoacPath').mockReturnValue(gctoacJs)
-    vi.spyOn(gw, 'resolveGrokBuildPath').mockReturnValue('/grok')
-    let n = 0
-    vi.spyOn(gw, 'healthCheck').mockImplementation(async () => {
-      n++
-      return n > 1
+  it('covers idle/unhealthy status, remote validateApiKey, raw document upload, failed video 409, and 502 error handling', async () => {
+    const home = makeTmp()
+    let failMedia = false
+
+    // Instance 1: authenticated but not started -> unhealthy, plus remote validateApiKey
+    const gwIdle = new GrokGatewayService({
+      baseUrl: 'http://127.0.0.1:0',
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: (c) => (c === 'grok' ? '/usr/local/bin/grok' : null),
+      existsImpl: () => false,
+      fetchImpl: async (u) => {
+        if (String(u).endsWith('/models')) {
+          return new Response('{}', { status: 200 })
+        }
+        throw new Error('offline')
+      },
+      execFileImpl: async () => ({
+        stdout: '* grok-4.7',
+        stderr: '',
+        exitCode: 0
+      })
     })
-    vi.spyOn(gw, 'applyIdmGatewayPreset').mockResolvedValue(undefined)
-    // @ts-expect-error private
-    vi.spyOn(gw, 'startInternal').mockResolvedValue(undefined)
-    // speed sleep via mocking ensureRunning path
-    const st = await gw.ensureRunning()
-    expect(st).toBeTruthy()
+    services.push(gwIdle)
+    const idleSt = await gwIdle.getStatus()
+    expect(idleSt.state).toBe('unhealthy')
+    expect(await gwIdle.validateApiKey('')).toBe(false)
+    expect(await gwIdle.validateApiKey('gk_live_remote')).toBe(true)
+
+    const gwFailKey = new GrokGatewayService({
+      port: 0,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: () => '/usr/local/bin/grok',
+      existsImpl: () => false,
+      fetchImpl: async () => {
+        throw new Error('net down')
+      },
+      execFileImpl: async (_b, args) => {
+        if (args.includes('--tools') && failMedia) {
+          return { stdout: '', stderr: 'media fail', exitCode: 2 }
+        }
+        return { stdout: '* grok-4.7', stderr: '', exitCode: 0 }
+      }
+    })
+    services.push(gwFailKey)
+    expect(await gwFailKey.validateApiKey('gk_live_bad')).toBe(false)
+
+    // Concurrent ensureRunning shares in-flight starting promise
+    const [e1, e2] = await Promise.all([
+      gwFailKey.ensureRunning(),
+      gwFailKey.ensureRunning()
+    ])
+    expect(e1.healthOk).toBe(true)
+    expect(e2.healthOk).toBe(true)
+
+    const { apiKey } = await gwFailKey.ensureRunningWithApiKey()
+    const headers = { Authorization: `Bearer ${apiKey}` }
+
+    // Raw binary POST /v1/documents (evicts when > 32)
+    for (let i = 0; i < 34; i++) {
+      const r = await fetch(`${gwFailKey.baseUrl}/documents`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+        body: Buffer.from([1, 2, 3])
+      })
+      expect(r.status).toBe(200)
+    }
+
+    // Failed video job -> 409 on /content
+    failMedia = true
+    const vf = await fetch(`${gwFailKey.baseUrl}/videos`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'Will fail', seconds: 6 })
+    })
+    const vfJson = (await vf.json()) as { id: string }
+    await new Promise((r) => setTimeout(r, 40))
+    const c409 = await fetch(`${gwFailKey.baseUrl}/videos/${vfJson.id}/content`, {
+      headers
+    })
+    expect(c409.status).toBe(409)
+
+    // Malformed JSON -> 502 catch
+    const badJson = await fetch(`${gwFailKey.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{invalid-json'
+    })
+    expect(badJson.status).toBe(502)
+
+    // Video job eviction (> 24 jobs)
+    for (let i = 0; i < 25; i++) {
+      await fetch(`${gwFailKey.baseUrl}/videos`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: `Clip ${i}`, seconds: 6 })
+      })
+    }
+
+    // Second instance sharing same port sees healthCheck=true, and listen conflict throws EADDRINUSE
+    const activePort = Number(new URL(gwFailKey.baseUrl).port)
+    let grokPresent = true
+    const gwPeer = new GrokGatewayService({
+      port: activePort,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: () => (grokPresent ? '/usr/local/bin/grok' : null),
+      existsImpl: () => false,
+      execFileImpl: async () => ({ stdout: '* grok-4.7', stderr: '', exitCode: 0 })
+    })
+    services.push(gwPeer)
+    const peerEnsured = await gwPeer.ensureRunningWithApiKey()
+    expect(peerEnsured.status.healthOk).toBe(true)
+
+    // Force startLoopbackServer on occupied port -> EADDRINUSE error branch
+    await expect(
+      (gwPeer as unknown as { startLoopbackServer: () => Promise<void> }).startLoopbackServer()
+    ).rejects.toThrow()
+
+    // Simulate grok binary disappearing while server is up -> 503
+    const gwDynamic = new GrokGatewayService({
+      port: 0,
+      projectRoot: home,
+      homeDir: home,
+      whichImpl: () => (grokPresent ? '/usr/local/bin/grok' : null),
+      existsImpl: () => false,
+      execFileImpl: async () => ({ stdout: '* grok-4.7', stderr: '', exitCode: 0 })
+    })
+    services.push(gwDynamic)
+    const dyn = await gwDynamic.ensureRunningWithApiKey()
+    grokPresent = false
+    const res503 = await fetch(`${gwDynamic.baseUrl}/models`, {
+      headers: { Authorization: `Bearer ${dyn.apiKey}` }
+    })
+    expect(res503.status).toBe(503)
   })
 })

@@ -41,8 +41,10 @@ import { channelPresetBaseUrl } from '../../domain/providerEndpoints'
 import { LlmProviderPicker } from '../components/LlmProviderPicker'
 import {
   GrokGatewaySetupCard,
-  GROK_INSTALL_CMD
+  GROK_INSTALL_CMD,
+  type GrokDeviceAuthPrompt
 } from '../components/GrokGatewaySetupCard'
+import { GoogleUltraSetupCard } from '../components/GoogleUltraSetupCard'
 import {
   ProviderChannelPicker,
   type ChannelPickerValue
@@ -166,9 +168,17 @@ export function SettingsPage(): JSX.Element {
     healthOk: boolean
     grokPath: string | null
     gctoacPath: string | null
+    grokAuthenticated?: boolean
+    hermesProxyOk?: boolean
+    agyPath?: string | null
+    agyAppInstalled?: boolean
+    agySkillInstalled?: boolean
+    agySkillPath?: string
     adminUrl: string
   } | null>(null)
   const [gatewayBusy, setGatewayBusy] = useState(false)
+  const [deviceAuthPrompt, setDeviceAuthPrompt] =
+    useState<GrokDeviceAuthPrompt | null>(null)
   const [webBusy, setWebBusy] = useState(false)
   const [webStatus, setWebStatus] = useState<{
     running: boolean
@@ -338,6 +348,56 @@ export function SettingsPage(): JSX.Element {
       readyWithKeyMsg: t('settings.gatewayReadyWithKey'),
       readyMsg: t('settings.gatewayReady')
     })
+  }
+
+  const runGatewayAction = async (
+    payload: {
+      mode:
+        | 'grok-login-oauth'
+        | 'grok-login-device'
+        | 'grok-logout'
+        | 'connect-hermes-proxy'
+        | 'install-agy-skill'
+        | 'apply-google-ultra'
+      apiKey?: string
+      restart?: boolean
+    },
+    successMsg?: string
+  ): Promise<void> => {
+    const gw = getGatewayApi()
+    if (!gw) {
+      toast.error(t('settings.gatewayUnavailable'))
+      return
+    }
+    setGatewayBusy(true)
+    try {
+      const res = await gw.ensure(payload)
+      setGatewayStatus(res as never)
+      if (res.deviceAuth) {
+        setDeviceAuthPrompt(
+          res.deviceAuth.status === 'pending' ? res.deviceAuth : null
+        )
+      } else if (payload.mode !== 'grok-login-device') {
+        setDeviceAuthPrompt(null)
+      }
+      const latestSettings = await getApi().settings.get()
+      setSettings(mergeSettings(latestSettings))
+      await refreshAiStatus()
+      if (
+        payload.mode === 'grok-login-device' &&
+        res.deviceAuth?.status === 'pending'
+      ) {
+        toast.info(t('settings.grokDeviceCodeReadyToast'))
+      } else if (res.ok === false && payload.mode === 'grok-login-oauth') {
+        toast.error(res.message || t('settings.grokLoginFailedToast'))
+      } else if (successMsg) {
+        toast.success(successMsg)
+      }
+    } catch (e) {
+      toast.error(formatUserError(parseIpcError(e).message, t))
+    } finally {
+      setGatewayBusy(false)
+    }
   }
 
   const patch = <K extends keyof AppSettings>(
@@ -604,13 +664,41 @@ export function SettingsPage(): JSX.Element {
                           healthOk: gs.healthOk,
                           grokPath: gs.grokPath,
                           gctoacPath: gs.gctoacPath,
+                          grokAuthenticated: gs.grokAuthenticated,
+                          hermesProxyOk: gs.hermesProxyOk,
                           keyReady: Boolean(
                             settings.apiKey?.startsWith('gk_live_')
                           )
                         })) as never
                       }
                       busy={gatewayBusy}
+                      deviceAuth={deviceAuthPrompt}
                       onRecheck={() => void ensureGateway({ silent: false })}
+                      onLoginOauth={() =>
+                        void runGatewayAction(
+                          { mode: 'grok-login-oauth' },
+                          t('settings.grokLoginSuccessToast')
+                        )
+                      }
+                      onLoginDevice={(restart) =>
+                        void runGatewayAction(
+                          { mode: 'grok-login-device', restart },
+                          t('settings.grokLoginSuccessToast')
+                        )
+                      }
+                      onLogout={() =>
+                        void runGatewayAction(
+                          { mode: 'grok-logout' },
+                          t('settings.grokLogoutSuccessToast')
+                        )
+                      }
+                      onConnectHermesProxy={() =>
+                        void runGatewayAction(
+                          { mode: 'connect-hermes-proxy' },
+                          t('settings.hermesConnectedToast')
+                        )
+                      }
+                      onOpenUrl={(url) => void openExternalUrl(url)}
                       onCopyInstall={(cmd) => {
                         void settingsCopyText(
                           cmd,
@@ -691,6 +779,39 @@ export function SettingsPage(): JSX.Element {
                 ) : (
                   <>
                     <div className="space-y-3 border-t border-ink-800/80 pt-3">
+                      {llmPreset === 'google-openai' && (
+                        <GoogleUltraSetupCard
+                          apiKey={settings.apiKey}
+                          busy={gatewayBusy}
+                          status={gatewayStatus}
+                          onOpenAiStudio={() =>
+                            void openExternalUrl('https://aistudio.google.com/apikey')
+                          }
+                          onOpenCreditsPortal={() =>
+                            void openExternalUrl('https://developers.google.com/program')
+                          }
+                          onApplyAllChannels={() =>
+                            void runGatewayAction(
+                              {
+                                mode: 'apply-google-ultra',
+                                apiKey: settings.apiKey
+                              },
+                              t('settings.googleUltraAppliedToast')
+                            )
+                          }
+                          onInstallAgySkill={() =>
+                            void runGatewayAction(
+                              { mode: 'install-agy-skill' },
+                              t('settings.googleUltraSkillInstalledToast')
+                            )
+                          }
+                          onOpenAgyDocs={() =>
+                            void openExternalUrl(
+                              'https://antigravity.google/docs/cli/reference'
+                            )
+                          }
+                        />
+                      )}
                       <div>
                         <Label>{t('settings.apiKey')}</Label>
                         <Input

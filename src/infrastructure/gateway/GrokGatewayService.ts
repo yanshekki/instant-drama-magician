@@ -1,53 +1,49 @@
 /**
- * Manage local Grok CLI Gateway (gctoac) for InstantDrama.
- * - Bundled via npm dependency: grok-cli-to-openai-compatible
- * - Requires system "Grok Build" CLI (`grok`) for actual model access
- * - App starts the gateway itself (no manual `gctoac start` for end users)
- * - Every ensureRunning / start path re-applies {@link IDM_GATEWAY_PRESET}
+ * Built-in In-Process Grok Build Bridge & Subscription Connector (`127.0.0.1` loopback only).
+ *
+ * Replaces the discontinued external `grok-cli-to-openai-compatible` (`gctoac`) package:
+ * - Binds strictly to `127.0.0.1` (never `0.0.0.0` — impossible to expose or share across LAN)
+ * - Uses an ephemeral per-process `gk_live_…` bearer key
+ * - Routes Chat, Vision, Image Gen/Edit, and 6s/10s Video (`image_to_video` & `reference_to_video`
+ *   with preset `voices[]`) directly to the user's unmodified official `grok` CLI
+ * - Provides official `grok login --oauth`, `grok login --device-auth`, `grok logout`,
+ *   Hermes Local Proxy (`127.0.0.1:8645`) detection, and Google Antigravity (`agy`) skill setup.
  */
-import { spawn, execFile, type ChildProcess } from 'child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
-import { join, dirname, basename } from 'path'
-import { promisify } from 'util'
+import { randomBytes, randomUUID } from 'crypto'
+import { existsSync } from 'fs'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse
+} from 'http'
+import { basename, join } from 'path'
 import { GROK_GATEWAY_BASE_URL } from '../../domain/gatewayDefaults'
-import { homedir } from 'os'
 import { AppError } from '../../types/errors'
+import {
+  ANTIGRAVITY_DOCS_URL,
+  GOOGLE_AI_STUDIO_KEY_URL,
+  GOOGLE_ULTRA_CREDITS_URL,
+  detectAntigravityEnvironment,
+  installAntigravityDirectorSkill
+} from './AntigravitySubagentService'
+import {
+  GrokDeviceAuthController,
+  checkGrokCliAuth,
+  runGrokChatCompletion,
+  runGrokLogout,
+  runGrokMediaTool,
+  runGrokOauthLogin,
+  type DeviceAuthState,
+  type ExecFileFn,
+  type SpawnFn
+} from './GrokBuildRunner'
 
-const execFileAsync = promisify(execFile)
-
-/**
- * InstantDrama fixed gateway profile — applied on every start / ensure.
- * Values use gctoac schema maxima where relevant.
- * Note: express-rate-limit v7 treats max:0 as "block all" — never use 0 for key rate.
- */
-export const IDM_GATEWAY_PRESET = {
-  /** Per-key chat rate (gctoac DTO max) */
-  keyRateLimit: 10_000,
-  /** Global / IP rate window */
-  rateLimitWindowMs: 60_000,
-  rateLimitMax: 100_000,
-  rateLimitIpMax: 100_000,
-  chatBurstMax: 10_000,
-  velocityMaxRequests: 1_000_000,
-  maxConcurrentPerIp: 10_000,
-  rateHitThreshold: 10_000,
-  failedAuthThreshold: 10_000,
-  /** Queue (gctoac schema max: global 64, per-key 16, depth 10000 / 1000) */
-  queueGlobalConcurrency: 64,
-  queuePerKeyConcurrency: 16,
-  queueMaxDepth: 10_000,
-  queueMaxDepthPerKey: 1_000,
-  queueMaxWaitMs: 3_600_000,
-  queueMaxAttempts: 5,
-  /** Grok process env */
-  grokMaxConcurrent: 16,
-  grokTimeoutMs: 600_000,
-  bodyLimit: '50mb',
-  uploadMaxBytes: 52_428_800
-} as const
+export const HERMES_PROXY_BASE_URL = 'http://127.0.0.1:8645/v1'
 
 export type GrokInstallState =
   | 'ready'
+  | 'grok_auth_missing'
   | 'gateway_starting'
   | 'gateway_missing'
   | 'grok_build_missing'
@@ -57,11 +53,22 @@ export type GrokInstallState =
 export interface GrokGatewayStatus {
   state: GrokInstallState
   message: string
-  /** gctoac CLI path if found */
+  /** Legacy field preserved (`'in-process'` — external gctoac removed) */
   gctoacPath: string | null
-  /** grok (Grok Build) binary path if found */
+  /** `grok` (Grok Build) binary path if found */
   grokPath: string | null
-  /** Gateway health */
+  /** True when `grok` CLI has an active signed-in subscription session */
+  grokAuthenticated?: boolean
+  /** True when local `hermes proxy start` (`127.0.0.1:8645`) is reachable */
+  hermesProxyOk?: boolean
+  /** Path to `agy` (Google Antigravity CLI) if installed */
+  agyPath?: string | null
+  /** True when Antigravity desktop app or config folder is detected */
+  agyAppInstalled?: boolean
+  /** True when `~/.gemini/config/skills/instant-drama/SKILL.md` is installed */
+  agySkillInstalled?: boolean
+  agySkillPath?: string
+  /** Loopback bridge health */
   healthOk: boolean
   port: number
   baseUrl: string
@@ -72,8 +79,7 @@ export interface GrokGatewayStatus {
 
 const DEFAULT_PORT = 3847
 
-
-/** PATH lookup for residual unit tests (catch → null). */
+/** PATH lookup helper (cross-platform). */
 export function whichOnPath(
   command: string,
   opts: {
@@ -96,7 +102,7 @@ export function whichOnPath(
       { encoding: 'utf-8' as const }
     )
       .trim()
-      .split('\n')[0]
+      .split(/\r?\n/)[0]
     if (which && exists(which)) return which
   } catch {
     /* not on PATH */
@@ -118,11 +124,6 @@ function looksLikeNodeBinary(filePath: string): boolean {
   return /^node(\.exe)?$/i.test(basename(filePath))
 }
 
-/**
- * Real Node for gctoac / prisma. Electron's process.execPath is a GUI
- * binary — spawning it as "node" hangs on `prisma generate` and Chromium
- * steals `--port`.
- */
 export function resolveNodeLaunch(
   opts: {
     execPath?: string
@@ -159,644 +160,761 @@ export function resolveNodeLaunch(
   return { execPath: current, env, usedElectronAsNode: true }
 }
 
+interface VideoJobEntry {
+  id: string
+  status: 'queued' | 'in_progress' | 'completed' | 'failed'
+  bytes: Buffer | null
+  error: string | null
+  createdAt: number
+}
+
+export interface GrokGatewayOptions {
+  port?: number
+  baseUrl?: string
+  projectRoot?: string
+  homeDir?: string
+  fetchImpl?: typeof fetch
+  execFileImpl?: ExecFileFn
+  spawnImpl?: SpawnFn
+  whichImpl?: typeof whichOnPath
+  existsImpl?: (p: string) => boolean
+}
+
+function readRequestBuffer(
+  req: IncomingMessage,
+  maxBytes = 52_428_800
+): Promise<Buffer> {
+  return new Promise((resolveBuf, rejectBuf) => {
+    const chunks: Buffer[] = []
+    let total = 0
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length
+      if (total > maxBytes) {
+        req.destroy()
+        rejectBuf(new Error('Payload too large'))
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => resolveBuf(Buffer.concat(chunks)))
+    req.on('error', rejectBuf)
+  })
+}
+
+function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  payload: unknown
+): void {
+  const body = JSON.stringify(payload)
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  })
+  res.end(body)
+}
+
 export class GrokGatewayService {
-  private child: ChildProcess | null = null
+  private readonly port: number
+  private readonly projectRoot: string
+  private readonly homeDir?: string
+  private readonly fetchFn: typeof fetch
+  private readonly execFileImpl?: ExecFileFn
+  private readonly spawnImpl?: SpawnFn
+  private readonly whichImpl: typeof whichOnPath
+  private readonly existsImpl: (p: string) => boolean
+
+  private server: Server | null = null
+  private activePort: number
   private starting: Promise<GrokGatewayStatus> | null = null
-  /** Coalesce concurrent preset applies (many IPC callers). */
-  private applyingPreset: Promise<void> | null = null
-  private lastPresetAt = 0
+  private localApiKey: string = `gk_live_${randomBytes(20).toString('hex')}`
+  private cachedModels: string[] = ['grok-4.7', 'grok-4.5', 'grok-4', 'grok-3-mini']
+  private cachedAuth: { ok: boolean; at: number; msg: string } | null = null
+  private readonly docsStore = new Map<string, Buffer>()
+  private readonly videoJobs = new Map<string, VideoJobEntry>()
+  private readonly deviceAuth = new GrokDeviceAuthController()
 
   constructor(
-    private readonly port = DEFAULT_PORT,
-    private readonly projectRoot = process.cwd()
-  ) {}
+    portOrOpts: number | GrokGatewayOptions = DEFAULT_PORT,
+    projectRoot = process.cwd()
+  ) {
+    if (typeof portOrOpts === 'number') {
+      this.port = portOrOpts
+      this.activePort = portOrOpts
+      this.projectRoot = projectRoot
+      this.fetchFn = fetch.bind(globalThis)
+      this.whichImpl = whichOnPath
+      this.existsImpl = (p) => existsSync(p)
+    } else {
+      const parsedPort = portOrOpts.baseUrl
+        ? Number(new URL(portOrOpts.baseUrl).port || DEFAULT_PORT)
+        : (portOrOpts.port ?? DEFAULT_PORT)
+      this.port = Number.isFinite(parsedPort) && parsedPort >= 0 ? parsedPort : DEFAULT_PORT
+      this.activePort = this.port
+      this.projectRoot = portOrOpts.projectRoot ?? projectRoot
+      this.homeDir = portOrOpts.homeDir
+      this.fetchFn = portOrOpts.fetchImpl ?? fetch.bind(globalThis)
+      this.execFileImpl = portOrOpts.execFileImpl
+      this.spawnImpl = portOrOpts.spawnImpl
+      this.whichImpl = portOrOpts.whichImpl ?? whichOnPath
+      this.existsImpl = portOrOpts.existsImpl ?? ((p) => existsSync(p))
+    }
+  }
 
   get baseUrl(): string {
-    return `http://127.0.0.1:${this.port}/v1`
+    return `http://127.0.0.1:${this.activePort}/v1`
   }
 
   get adminUrl(): string {
-    return `http://127.0.0.1:${this.port}/admin/`
+    return 'https://accounts.x.ai'
   }
 
-  /** Resolve bundled or PATH gctoac. */
-  resolveGctoacPath(): string | null {
-    const candidates = [
-      join(this.projectRoot, 'node_modules', '.bin', 'gctoac'),
-      join(this.projectRoot, 'node_modules', 'grok-cli-to-openai-compatible', 'dist', 'cli', 'index.js'),
-      // asar unpacked / electron
-      join(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'gctoac'),
-      join(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', 'grok-cli-to-openai-compatible', 'dist', 'cli', 'index.js')
-    ]
-    for (const p of candidates) {
-      if (p && existsSync(p)) return p
-    }
-    // PATH
-    return whichOnPath('gctoac')
+  /** Legacy helper retained (`'in-process'` built-in bridge, no gctoac needed). */
+  resolveGctoacPath(): string {
+    return 'in-process'
   }
 
-  /** Resolve Grok Build TUI binary (`grok`). */
+  /** Resolve official Grok Build CLI binary (`grok`). */
   resolveGrokBuildPath(): string | null {
-    const which = whichOnPath('grok')
+    const which = this.whichImpl('grok', { exists: this.existsImpl })
     if (which) return which
-    // Common install locations
-    const home = process.env.HOME || process.env.USERPROFILE || ''
+    const home =
+      this.homeDir || process.env.HOME || process.env.USERPROFILE || ''
+    const isWin = process.platform === 'win32'
+    const bin = isWin ? 'grok.exe' : 'grok'
     const candidates = [
-      join(home, '.local', 'bin', 'grok'),
-      join(home, '.grok', 'bin', 'grok'),
+      join(home, '.grok', 'bin', bin),
+      join(home, '.local', 'bin', bin),
+      '/opt/homebrew/bin/grok',
       '/usr/local/bin/grok'
     ]
     for (const p of candidates) {
-      if (existsSync(p)) return p
+      if (this.existsImpl(p)) return p
     }
     return null
   }
 
-  async healthCheck(timeoutMs = 2500): Promise<boolean> {
+  async checkGrokSubscriptionAuth(force = false): Promise<{
+    authenticated: boolean
+    models: string[]
+    message: string
+  }> {
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
+      return {
+        authenticated: false,
+        models: [],
+        message: 'Grok Build CLI not installed'
+      }
+    }
+    const now = Date.now()
+    if (!force && this.cachedAuth && now - this.cachedAuth.at < 10_000) {
+      return {
+        authenticated: this.cachedAuth.ok,
+        models: this.cachedModels,
+        message: this.cachedAuth.msg
+      }
+    }
+    const res = await checkGrokCliAuth(grokPath, {
+      execFileImpl: this.execFileImpl
+    })
+    if (res.models.length > 0) {
+      this.cachedModels = res.models
+    }
+    this.cachedAuth = {
+      ok: res.authenticated,
+      at: now,
+      msg: res.message
+    }
+    return res
+  }
+
+  async probeHermesProxy(timeoutMs = 1_000): Promise<boolean> {
     try {
-      const ctrl = new AbortController()
-      const t = setTimeout(() => ctrl.abort(), timeoutMs)
-      const res = await fetch(`http://127.0.0.1:${this.port}/health`, {
-        signal: ctrl.signal
+      const res = await this.fetchFn(`${HERMES_PROXY_BASE_URL}/models`, {
+        signal: AbortSignal.timeout(timeoutMs)
       })
-      clearTimeout(t)
+      return res.ok || res.status === 401
+    } catch {
+      return false
+    }
+  }
+
+  async healthCheck(timeoutMs = 2_000): Promise<boolean> {
+    if (this.server?.listening) return true
+    try {
+      const res = await this.fetchFn(
+        `http://127.0.0.1:${this.activePort}/health`,
+        { signal: AbortSignal.timeout(timeoutMs) }
+      )
       return res.ok
     } catch {
       return false
     }
   }
 
-  async getStatus(): Promise<GrokGatewayStatus> {
-    const gctoacPath = this.resolveGctoacPath()
+  async getStatus(opts?: { forceAuthCheck?: boolean }): Promise<GrokGatewayStatus> {
     const grokPath = this.resolveGrokBuildPath()
     const healthOk = await this.healthCheck()
+    const hermesProxyOk = await this.probeHermesProxy()
+    const agy = detectAntigravityEnvironment({
+      which: (cmd) => this.whichImpl(cmd, { exists: this.existsImpl }),
+      exists: this.existsImpl,
+      homeDir: this.homeDir
+    })
+
     const base = {
-      gctoacPath,
+      gctoacPath: 'in-process',
       grokPath,
+      hermesProxyOk,
+      agyPath: agy.agyPath,
+      agyAppInstalled: agy.agyAppInstalled,
+      agySkillInstalled: agy.agySkillInstalled,
+      agySkillPath: agy.agySkillPath,
       healthOk,
-      port: this.port,
+      port: this.activePort,
       baseUrl: this.baseUrl,
       adminUrl: this.adminUrl
-    }
-
-    if (!gctoacPath) {
-      return {
-        ...base,
-        state: 'gateway_missing',
-        message:
-          'Gateway package missing. Reinstall InstantDrama Magician (includes grok-cli-to-openai-compatible).'
-      }
     }
 
     if (!grokPath) {
       return {
         ...base,
+        grokAuthenticated: false,
         state: 'grok_build_missing',
         message:
-          'Grok Build CLI not found. Install Grok Build (the `grok` command), then restart this app.'
+          'Grok Build CLI not found. Install the official `grok` CLI, then click Connect.'
+      }
+    }
+
+    const auth = await this.checkGrokSubscriptionAuth(Boolean(opts?.forceAuthCheck))
+    if (!auth.authenticated) {
+      return {
+        ...base,
+        grokAuthenticated: false,
+        state: 'grok_auth_missing',
+        message: 'Grok CLI installed — sign in with your Grok Ultra / SuperGrok account.'
       }
     }
 
     if (healthOk) {
       return {
         ...base,
+        grokAuthenticated: true,
         state: 'ready',
-        message: `Grok Gateway online · :${this.port}`
+        message: `Grok Ultra Bridge online · 127.0.0.1:${this.activePort}`
       }
     }
 
     if (this.starting) {
       return {
         ...base,
+        grokAuthenticated: true,
         state: 'gateway_starting',
-        message: 'Starting Grok Gateway…'
+        message: 'Starting local Grok Bridge…'
       }
     }
 
     return {
       ...base,
+      grokAuthenticated: true,
       state: 'unhealthy',
-      message: `Grok Gateway not running on :${this.port}`
+      message: `Local Grok Bridge idle on 127.0.0.1:${this.activePort}`
     }
   }
 
-  /**
-   * Ensure gateway is up: setup once, start in background if needed,
-   * then always re-check and apply InstantDrama gateway preset.
-   */
   async ensureRunning(): Promise<GrokGatewayStatus> {
-    const pre = await this.getStatus()
-    if (pre.state === 'gateway_missing' || pre.state === 'grok_build_missing') {
-      return pre
-    }
-
-    if (pre.state === 'ready') {
-      await this.applyIdmGatewayPreset()
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
       return this.getStatus()
     }
-
+    if (this.server?.listening) {
+      return this.getStatus()
+    }
+    if (await this.healthCheck()) {
+      return this.getStatus()
+    }
     if (this.starting) {
-      const st = await this.starting
-      if (st.state === 'ready' || st.healthOk) {
-        await this.applyIdmGatewayPreset()
-      }
-      return this.getStatus()
+      return this.starting
     }
-
-    this.starting = this.startInternal()
-      .then(async () => {
-        // Wait for health
-        for (let i = 0; i < 30; i++) {
-          await sleep(500)
-          if (await this.healthCheck()) {
-            break
-          }
-        }
-        await this.applyIdmGatewayPreset()
-        return this.getStatus()
-      })
+    this.starting = this.startLoopbackServer()
+      .then(() => this.getStatus())
       .finally(() => {
         this.starting = null
       })
-
     return this.starting
   }
 
-  /** Probe whether a gateway API key is accepted (GET /v1/models). */
   async validateApiKey(apiKey: string | null | undefined): Promise<boolean> {
     const key = apiKey?.trim()
     if (!key) return false
+    if (this.server?.listening && key === this.localApiKey) return true
     try {
-      const ctrl = new AbortController()
-      const t = setTimeout(() => ctrl.abort(), 4000)
-      // baseUrl already includes /v1 → /v1/models
-      const res = await fetch(`${this.baseUrl}/models`, {
+      const res = await this.fetchFn(`${this.baseUrl}/models`, {
         headers: { Authorization: `Bearer ${key}` },
-        signal: ctrl.signal
+        signal: AbortSignal.timeout(3_000)
       })
-      clearTimeout(t)
       return res.ok
     } catch {
       return false
     }
   }
 
-  /** Extract plaintext gk_live_… key from gctoac key create output. */
   static parseCreatedApiKey(text: string): string | null {
     if (!text) return null
     const labeled = text.match(/^\s*key:\s+(gk_live_[A-Za-z0-9_-]+)\s*$/im)
     if (labeled?.[1]) return labeled[1]
-    // Fallback: longest gk_live_ token (prefix lines are shorter)
     const all = [...text.matchAll(/\b(gk_live_[A-Za-z0-9_-]{16,})\b/g)].map(
-      (m) => m[1]
+      (m) => m[1]!
     )
     if (all.length === 0) return null
-    return all.sort((a, b) => b.length - a.length)[0]
+    return all.sort((a, b) => b.length - a.length)[0]!
   }
 
-  /** Name used for the app-managed API key (findable via `gctoac key list`). */
-  static readonly APP_KEY_NAME = 'instant-drama-magician'
-
-  /**
-   * express-rate-limit v7: max must be ≥1. gctoac key DTO max is 10000.
-   * Using 0 blocks every chat request — do not use 0.
-   */
-  private static readonly MAX_KEY_RATE = String(IDM_GATEWAY_PRESET.keyRateLimit)
-
-  /**
-   * @deprecated Prefer {@link applyIdmGatewayPreset}
-   * Kept so older call sites still hit the full preset.
-   */
-  async ensureMediaAndLimits(): Promise<void> {
-    await this.applyIdmGatewayPreset()
-  }
-
-  /**
-   * Check and apply the full InstantDrama gateway preset.
-   * Called every time the gateway is started or ensured online.
-   * Idempotent; concurrent callers share one in-flight apply.
-   */
-  async applyIdmGatewayPreset(opts?: { force?: boolean }): Promise<void> {
-    if (this.applyingPreset) return this.applyingPreset
-    const now = Date.now()
-    // Skip spam within 8s unless force (still runs on each start / cold ensure)
-    if (!opts?.force && now - this.lastPresetAt < 8_000) return
-
-    this.applyingPreset = this.runIdmGatewayPreset()
-      .then(() => {
-        this.lastPresetAt = Date.now()
-      })
-      .finally(() => {
-        this.applyingPreset = null
-      })
-    return this.applyingPreset
-  }
-
-  private async runIdmGatewayPreset(): Promise<void> {
-    const gctoac = this.resolveGctoacPath()
-    if (!gctoac) return
-
-    // 1) Persist boot defaults so next gctoac start is already maxed
-    this.patchGctoacEnvFile()
-
-    // 2) API features: open base + media on (images/video required for 出圖／出片)
-    await this.safeGctoac(gctoac, ['api', 'features', 'preset', 'open'], 30_000)
-    await this.safeGctoac(
-      gctoac,
-      [
-        'api',
-        'features',
-        'set',
-        '--openai-chat',
-        'on',
-        '--openai-responses',
-        'on',
-        '--tools',
-        'on',
-        '--vision',
-        'on',
-        '--structured-output',
-        'on',
-        '--images-api',
-        'on',
-        '--video-api',
-        'on',
-        '--audio-api',
-        'on',
-        '--web-search',
-        'on',
-        '--usage-estimate',
-        'on'
-      ],
-      30_000
-    )
-
-    // 3) DDoS / rate walls → schema max, auto-ban off (local app must not 429)
-    const p = IDM_GATEWAY_PRESET
-    await this.safeGctoac(
-      gctoac,
-      [
-        'ddos',
-        'policy',
-        'set',
-        '--rate-limit-max',
-        String(p.rateLimitMax),
-        '--rate-limit-ip-max',
-        String(p.rateLimitIpMax),
-        '--chat-burst-max',
-        String(p.chatBurstMax),
-        '--velocity-max-requests',
-        String(p.velocityMaxRequests),
-        '--max-concurrent-per-ip',
-        String(p.maxConcurrentPerIp),
-        '--rate-hit-threshold',
-        String(p.rateHitThreshold),
-        '--failed-auth-threshold',
-        String(p.failedAuthThreshold),
-        '--auto-ban',
-        'off'
-      ],
-      20_000
-    )
-
-    // 4) Queue: high concurrency, not paused/draining
-    await this.safeGctoac(gctoac, ['queue', 'undrain'], 15_000)
-    await this.safeGctoac(gctoac, ['queue', 'resume'], 15_000)
-    await this.safeGctoac(
-      gctoac,
-      [
-        'queue',
-        'policy',
-        'set',
-        '--enabled',
-        'on',
-        '--paused',
-        'off',
-        '--drain-mode',
-        'off',
-        '--global-concurrency',
-        String(p.queueGlobalConcurrency),
-        '--per-key-concurrency',
-        String(p.queuePerKeyConcurrency),
-        '--max-queue-depth',
-        String(p.queueMaxDepth),
-        '--max-queue-depth-per-key',
-        String(p.queueMaxDepthPerKey),
-        '--max-wait-ms',
-        String(p.queueMaxWaitMs),
-        '--max-attempts',
-        String(p.queueMaxAttempts)
-      ],
-      20_000
-    )
-
-    // 5) Safety: agent-friendly (global safe off) + long timeout
-    await this.safeGctoac(
-      gctoac,
-      [
-        'settings',
-        'set',
-        '--global-safe',
-        'off',
-        '--timeout-ms',
-        String(p.grokTimeoutMs),
-        '--default-model',
-        'grok-4.5'
-      ],
-      15_000
-    )
-
-    // 6) Every active API key → max rate + admin/agent (whatever key the app holds)
-    await this.upgradeAllKeysToMax(gctoac)
-  }
-
-  /**
-   * Write InstantDrama env defaults into ~/.gctoac/.env so cold starts
-   * inherit max limits before any live policy reload.
-   */
-  private patchGctoacEnvFile(): void {
-    try {
-      const home = process.env.GCTOAC_HOME || join(homedir(), '.gctoac')
-      const envPath = join(home, '.env')
-      if (!existsSync(home)) mkdirSync(home, { recursive: true })
-      const p = IDM_GATEWAY_PRESET
-      const updates: Record<string, string> = {
-        RATE_LIMIT_WINDOW_MS: String(p.rateLimitWindowMs),
-        RATE_LIMIT_MAX: String(p.rateLimitMax),
-        RATE_LIMIT_IP_MAX: String(p.rateLimitIpMax),
-        CHAT_BURST_MAX: String(p.chatBurstMax),
-        BLOCK_FAILED_AUTH_THRESHOLD: String(p.failedAuthThreshold),
-        GROK_MAX_CONCURRENT: String(p.grokMaxConcurrent),
-        GROK_TIMEOUT_MS: String(p.grokTimeoutMs),
-        GROK_ALWAYS_APPROVE: 'true',
-        GROK_SAFE_MODE: 'false',
-        BODY_LIMIT: p.bodyLimit,
-        UPLOAD_MAX_BYTES: String(p.uploadMaxBytes),
-        PORT: String(this.port),
-        HOST: '0.0.0.0'
-      }
-      let raw = existsSync(envPath) ? readFileSync(envPath, 'utf8') : ''
-      for (const [key, val] of Object.entries(updates)) {
-        const re = new RegExp(`^${key}=.*$`, 'm')
-        if (re.test(raw)) {
-          raw = raw.replace(re, `${key}=${val}`)
-        } else {
-          raw = raw.trimEnd() + (raw.endsWith('\n') || !raw ? '' : '\n') + `${key}=${val}\n`
-        }
-      }
-      writeFileSync(envPath, raw.endsWith('\n') ? raw : raw + '\n', { mode: 0o600 })
-    } catch {
-      /* non-fatal */
-    }
-  }
-
-  /** Update every listed API key to max rate + admin/agent + active. */
-  private async upgradeAllKeysToMax(gctoacPath: string): Promise<void> {
-    const { stdout, stderr } = await this.runGctoac(
-      gctoacPath,
-      ['key', 'list'],
-      15_000
-    )
-    const text = `${stdout}\n${stderr}`
-    const lines = text.split('\n')
-    for (const line of lines) {
-      const id = line.trim().split(/\s+/)[0]
-      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) continue
-      try {
-        await this.runGctoac(
-          gctoacPath,
-          [
-            'key',
-            'update',
-            id,
-            '-r',
-            'admin',
-            '-m',
-            'agent',
-            '--rate-limit',
-            GrokGatewayService.MAX_KEY_RATE,
-            '--active',
-            'on'
-          ],
-          15_000
-        )
-      } catch {
-        /* skip row */
-      }
-    }
-  }
-
-  private async safeGctoac(
-    gctoacPath: string,
-    args: string[],
-    timeoutMs: number
-  ): Promise<void> {
-    try {
-      await this.runGctoac(gctoacPath, args, timeoutMs)
-    } catch {
-      /* gateway may be mid-start or CLI flag unsupported */
-    }
-  }
-
-  /**
-   * Create a new InstantDrama-managed API key (plaintext printed once by gctoac).
-   * Admin + agent + max rate so images/video work without user setup.
-   */
-  async createAppApiKey(): Promise<string | null> {
-    const gctoac = this.resolveGctoacPath()
-    if (!gctoac) return null
-    try {
-      try {
-        await this.runGctoac(gctoac, ['seed'], 30_000)
-      } catch {
-        /* already seeded */
-      }
-      await this.applyIdmGatewayPreset({ force: true })
-      const { stdout, stderr } = await this.runGctoac(
-        gctoac,
-        [
-          'key',
-          'create',
-          '-n',
-          GrokGatewayService.APP_KEY_NAME,
-          '-r',
-          'admin',
-          '-m',
-          'agent',
-          // Max per-key cap (gctoac DTO); 0 blocks all in express-rate-limit v7
-          '--rate-limit',
-          GrokGatewayService.MAX_KEY_RATE
-        ],
-        30_000
-      )
-      const text = `${stdout}\n${stderr}`
-      return GrokGatewayService.parseCreatedApiKey(text)
-    } catch {
-      return null
-    }
-  }
-
-  private async sleep(ms: number): Promise<void> {
-    await new Promise((r) => setTimeout(r, ms))
-  }
-
-  /**
-   * Validate with a few short retries (key registry / gateway warm-up races).
-   */
-  private async validateApiKeyWithRetry(
-    apiKey: string,
-    attempts = 4,
-    delayMs = 250
-  ): Promise<boolean> {
-    for (let i = 0; i < attempts; i++) {
-      if (await this.validateApiKey(apiKey)) return true
-      if (i < attempts - 1) await this.sleep(delayMs)
-    }
-    return false
-  }
-
-  /**
-   * Start gateway (if needed), apply full InstantDrama preset,
-   * and ensure a working API key for the app.
-   * Never requires the user to paste a key.
-   * Only returns apiKey when it actually validates against /v1/models.
-   */
   async ensureRunningWithApiKey(
     existingKey?: string | null
-  ): Promise<{ status: GrokGatewayStatus; apiKey: string | null; keyCreated: boolean }> {
-    // ensureRunning already applies preset when online
+  ): Promise<{
+    status: GrokGatewayStatus
+    apiKey: string | null
+    keyCreated: boolean
+  }> {
     const status = await this.ensureRunning()
-    if (
-      status.state === 'gateway_missing' ||
-      status.state === 'grok_build_missing'
-    ) {
-      // Do not claim key ready when gateway cannot serve it
+    if (status.state === 'grok_build_missing') {
       return { status, apiKey: null, keyCreated: false }
     }
-
-    // Force one more pass after boot races (CLI policy TTL / mid-start)
-    await this.applyIdmGatewayPreset({ force: true })
-
     const existing = existingKey?.trim() || ''
-    if (existing && (await this.validateApiKeyWithRetry(existing))) {
+    if (existing && (await this.validateApiKey(existing))) {
+      return { status, apiKey: existing, keyCreated: false }
+    }
+    if (this.server?.listening) {
       return {
         status: await this.getStatus(),
-        apiKey: existing,
-        keyCreated: false
+        apiKey: this.localApiKey,
+        keyCreated: true
       }
     }
+    return { status, apiKey: null, keyCreated: false }
+  }
 
-    // Create up to 2 keys if parse/validate races (fresh install)
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const created = await this.createAppApiKey()
-      if (!created) continue
-      if (await this.validateApiKeyWithRetry(created)) {
-        return {
-          status: await this.getStatus(),
-          apiKey: created,
-          keyCreated: true
-        }
-      }
+  async loginGrokOauth(): Promise<{
+    ok: boolean
+    message: string
+    status: GrokGatewayStatus
+  }> {
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
+      throw new AppError(
+        'AI_UNAVAILABLE',
+        'errors.grokCliMissing',
+        'Install the official Grok Build CLI (`grok`) first.'
+      )
     }
-
-    // Never hand back a non-working key as "ready"
+    this.deviceAuth.cancel()
+    const res = await runGrokOauthLogin(grokPath, {
+      execFileImpl: this.execFileImpl
+    })
+    this.cachedAuth = null
+    const status = await this.ensureRunning()
+    const refreshed = await this.getStatus({ forceAuthCheck: true })
     return {
-      status: await this.getStatus(),
-      apiKey: null,
-      keyCreated: false
+      ok: res.ok && Boolean(refreshed.grokAuthenticated),
+      message: res.message,
+      status: refreshed.healthOk ? refreshed : status
     }
   }
 
-  private async startInternal(): Promise<void> {
-    const gctoac = this.resolveGctoacPath()
-    if (!gctoac) {
-      throw new AppError('VALIDATION', 'errors.gctoacNotFound')
+  async loginGrokDeviceAuth(opts?: { restart?: boolean }): Promise<
+    DeviceAuthState & { gatewayStatus: GrokGatewayStatus }
+  > {
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
+      throw new AppError(
+        'AI_UNAVAILABLE',
+        'errors.grokCliMissing',
+        'Install the official Grok Build CLI (`grok`) first.'
+      )
     }
-
-    // Patch env *before* start so process inherits max limits
-    this.patchGctoacEnvFile()
-
-    // Best-effort setup (idempotent)
-    try {
-      await this.runGctoac(gctoac, ['setup'], 60_000)
-    } catch {
-      /* setup may already be done */
+    const state = await this.deviceAuth.startOrPoll(grokPath, {
+      spawnImpl: this.spawnImpl,
+      restart: opts?.restart
+    })
+    if (state.status === 'authenticated') {
+      this.cachedAuth = null
+      await this.ensureRunning()
     }
+    const gatewayStatus = await this.getStatus({
+      forceAuthCheck: state.status === 'authenticated'
+    })
+    return {
+      ...state,
+      gatewayStatus
+    }
+  }
 
-    // Prefer detached background start
-    try {
-      await this.runGctoac(gctoac, ['start', '--port', String(this.port)], 45_000)
-    } catch (e) {
-      // Fallback: spawn node on dist if bin wrapper fails
-      const nodeEntry = this.resolveGctoacNodeEntry(gctoac)
-      if (nodeEntry) {
-        const launch = resolveNodeLaunch()
-        this.child = spawn(launch.execPath, [nodeEntry, 'start', '--port', String(this.port)], {
-          detached: true,
-          stdio: 'ignore',
-          env: launch.env,
-          cwd: dirname(nodeEntry)
-        })
-        this.child.unref()
-      } else {
-        throw e
+  async logoutGrok(): Promise<{
+    ok: boolean
+    message: string
+    status: GrokGatewayStatus
+  }> {
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
+      return {
+        ok: false,
+        message: 'Grok Build CLI not installed',
+        status: await this.getStatus()
       }
     }
+    this.deviceAuth.cancel()
+    const res = await runGrokLogout(grokPath, {
+      execFileImpl: this.execFileImpl
+    })
+    this.cachedAuth = { ok: false, at: Date.now(), msg: 'Signed out' }
+    return {
+      ok: res.ok,
+      message: res.message,
+      status: await this.getStatus()
+    }
   }
 
-  private resolveGctoacNodeEntry(gctoacPath: string): string | null {
-    // If path is .bin/gctoac, resolve package main CLI
-    const pkgCli = join(
-      this.projectRoot,
-      'node_modules',
-      'grok-cli-to-openai-compatible',
-      'dist',
-      'cli',
-      'index.js'
-    )
-    if (existsSync(pkgCli)) return pkgCli
-    if (gctoacPath.endsWith('.js') && existsSync(gctoacPath)) return gctoacPath
-    return null
+  async installAntigravitySkill(): Promise<{
+    ok: true
+    skillDir: string
+    skillPath: string
+    filesWritten: string[]
+    status: GrokGatewayStatus
+  }> {
+    const installed = installAntigravityDirectorSkill({
+      projectRoot: this.projectRoot,
+      homeDir: this.homeDir,
+      exists: this.existsImpl
+    })
+    return {
+      ...installed,
+      status: await this.getStatus()
+    }
   }
 
-  private async runGctoac(
-    gctoacPath: string,
-    args: string[],
-    timeoutMs: number
-  ): Promise<{ stdout: string; stderr: string }> {
-    const launch = resolveNodeLaunch()
-    const entry =
-      this.resolveGctoacNodeEntry(gctoacPath) ??
-      (gctoacPath.endsWith('.js') ? gctoacPath : null)
-    const bin = entry ? launch.execPath : gctoacPath
-    const fullArgs = entry ? [entry, ...args] : args
-    return execFileAsync(bin, fullArgs, {
-      timeout: timeoutMs,
-      env: launch.env,
-      maxBuffer: 2 * 1024 * 1024
+  async stop(): Promise<void> {
+    this.deviceAuth.cancel()
+    this.docsStore.clear()
+    this.videoJobs.clear()
+    if (!this.server) return
+    const srv = this.server
+    this.server = null
+    await new Promise<void>((resolveClose) => {
+      srv.close(() => resolveClose())
     })
   }
 
-  /** Install hint URL for Grok Build */
+  private isAuthorized(req: IncomingMessage): boolean {
+    const hdr = String(req.headers.authorization ?? '').trim()
+    if (!hdr) return false
+    const token = hdr.replace(/^Bearer\s+/i, '').trim()
+    return token === this.localApiKey
+  }
+
+  private async startLoopbackServer(): Promise<void> {
+    if (this.server?.listening) return
+
+    const srv = createServer((req, res) => {
+      void this.handleHttpRequest(req, res)
+    })
+
+    await new Promise<void>((resolveListen, rejectListen) => {
+      const onError = (err: NodeJS.ErrnoException): void => {
+        srv.removeListener('listening', onListening)
+        rejectListen(err)
+      }
+      const onListening = (): void => {
+        srv.removeListener('error', onError)
+        const addr = srv.address()
+        if (addr && typeof addr === 'object') {
+          this.activePort = addr.port
+        }
+        this.server = srv
+        resolveListen()
+      }
+      srv.once('error', onError)
+      srv.once('listening', onListening)
+      // Strictly 127.0.0.1 loopback — never 0.0.0.0
+      srv.listen(this.port, '127.0.0.1')
+    })
+  }
+
+  private async handleHttpRequest(
+    req: IncomingMessage,
+    res: ServerResponse
+  ): Promise<void> {
+    const method = (req.method || 'GET').toUpperCase()
+    const urlObj = new URL(req.url || '/', `http://127.0.0.1:${this.activePort}`)
+    const pathname = urlObj.pathname
+
+    if (method === 'GET' && pathname === '/health') {
+      sendJson(res, 200, {
+        ok: true,
+        mode: 'in-process-grok-build',
+        host: '127.0.0.1',
+        authenticated: this.cachedAuth?.ok ?? null
+      })
+      return
+    }
+
+    if (!this.isAuthorized(req)) {
+      sendJson(res, 401, {
+        error: { message: 'Unauthorized local bridge token', code: 'unauthorized' }
+      })
+      return
+    }
+
+    const grokPath = this.resolveGrokBuildPath()
+    if (!grokPath) {
+      sendJson(res, 503, {
+        error: { message: 'Grok Build CLI (`grok`) is not installed' }
+      })
+      return
+    }
+
+    try {
+      if (method === 'GET' && pathname === '/v1/models') {
+        const auth = await this.checkGrokSubscriptionAuth()
+        if (!auth.authenticated) {
+          sendJson(res, 401, {
+            error: { message: auth.message }
+          })
+          return
+        }
+        sendJson(res, 200, {
+          object: 'list',
+          data: auth.models.map((id) => ({
+            id,
+            object: 'model',
+            owned_by: 'xai-subscription'
+          }))
+        })
+        return
+      }
+
+      if (method === 'POST' && pathname === '/v1/chat/completions') {
+        const raw = await readRequestBuffer(req)
+        const body = JSON.parse(raw.toString('utf8') || '{}') as {
+          model?: string
+          messages?: Array<{ role?: string; content?: unknown }>
+        }
+        const completion = await runGrokChatCompletion(grokPath, body, {
+          execFileImpl: this.execFileImpl
+        })
+        sendJson(res, 200, completion)
+        return
+      }
+
+      if (method === 'POST' && pathname === '/v1/images/generations') {
+        const raw = await readRequestBuffer(req)
+        const body = JSON.parse(raw.toString('utf8') || '{}') as {
+          prompt?: string
+          model?: string
+          aspect_ratio?: string
+        }
+        const img = await runGrokMediaTool(
+          grokPath,
+          {
+            kind: 'image-gen',
+            prompt: String(body.prompt ?? ''),
+            model: body.model,
+            aspectRatio: body.aspect_ratio
+          },
+          { execFileImpl: this.execFileImpl }
+        )
+        sendJson(res, 200, {
+          created: Math.floor(Date.now() / 1000),
+          data: [{ b64_json: img.bytes.toString('base64') }]
+        })
+        return
+      }
+
+      if (method === 'POST' && pathname === '/v1/images/edits') {
+        const raw = await readRequestBuffer(req)
+        const ct = String(req.headers['content-type'] ?? '')
+        const webReq = new Request('http://127.0.0.1/v1/images/edits', {
+          method: 'POST',
+          headers: { 'content-type': ct },
+          body: new Uint8Array(raw)
+        })
+        const form = await webReq.formData()
+        const prompt = String(form.get('prompt') ?? '')
+        const model = String(form.get('model') ?? '') || undefined
+        const aspectRatio = String(form.get('aspect_ratio') ?? '') || undefined
+        const fileEntry = form.get('image')
+        let imageBytes: Buffer | undefined
+        if (fileEntry && typeof (fileEntry as Blob).arrayBuffer === 'function') {
+          imageBytes = Buffer.from(await (fileEntry as Blob).arrayBuffer())
+        }
+        const img = await runGrokMediaTool(
+          grokPath,
+          {
+            kind: imageBytes ? 'image-edit' : 'image-gen',
+            prompt,
+            model,
+            aspectRatio,
+            imageBytes
+          },
+          { execFileImpl: this.execFileImpl }
+        )
+        sendJson(res, 200, {
+          created: Math.floor(Date.now() / 1000),
+          data: [{ b64_json: img.bytes.toString('base64') }]
+        })
+        return
+      }
+
+      if (method === 'POST' && pathname === '/v1/documents') {
+        const raw = await readRequestBuffer(req)
+        const ct = String(req.headers['content-type'] ?? '')
+        let fileBuf: Buffer | null = null
+        if (ct.includes('multipart/form-data')) {
+          const webReq = new Request('http://127.0.0.1/v1/documents', {
+            method: 'POST',
+            headers: { 'content-type': ct },
+            body: new Uint8Array(raw)
+          })
+          const form = await webReq.formData()
+          const f = form.get('file') ?? form.get('image')
+          if (f && typeof (f as Blob).arrayBuffer === 'function') {
+            fileBuf = Buffer.from(await (f as Blob).arrayBuffer())
+          }
+        } else {
+          fileBuf = raw
+        }
+        const docId = `doc_${randomUUID()}`
+        if (fileBuf && fileBuf.length > 0) {
+          // Bound cache size so long sessions don't leak memory
+          if (this.docsStore.size >= 32) {
+            const oldest = this.docsStore.keys().next().value
+            if (oldest) this.docsStore.delete(oldest)
+          }
+          this.docsStore.set(docId, fileBuf)
+        }
+        sendJson(res, 200, { id: docId, document_id: docId })
+        return
+      }
+
+      if (method === 'POST' && pathname === '/v1/videos') {
+        const raw = await readRequestBuffer(req)
+        const body = JSON.parse(raw.toString('utf8') || '{}') as {
+          prompt?: string
+          model?: string
+          seconds?: number
+          aspect_ratio?: string
+          source_document_id?: string
+          voices?: string[]
+        }
+        const jobId = `vid_${randomUUID()}`
+        const refBytes = body.source_document_id
+          ? this.docsStore.get(body.source_document_id)
+          : undefined
+        const job: VideoJobEntry = {
+          id: jobId,
+          status: 'in_progress',
+          bytes: null,
+          error: null,
+          createdAt: Date.now()
+        }
+        if (this.videoJobs.size >= 24) {
+          const oldest = this.videoJobs.keys().next().value
+          if (oldest) this.videoJobs.delete(oldest)
+        }
+        this.videoJobs.set(jobId, job)
+
+        void runGrokMediaTool(
+          grokPath,
+          {
+            kind: 'video',
+            prompt: String(body.prompt ?? ''),
+            model: body.model,
+            seconds: body.seconds,
+            aspectRatio: body.aspect_ratio,
+            imageBytes: refBytes,
+            voices: Array.isArray(body.voices) ? body.voices : undefined
+          },
+          { execFileImpl: this.execFileImpl }
+        )
+          .then((out) => {
+            job.bytes = out.bytes
+            job.status = 'completed'
+          })
+          .catch((err) => {
+            job.error = err instanceof Error ? err.message : String(err)
+            job.status = 'failed'
+          })
+
+        sendJson(res, 200, { id: jobId, object: 'video', status: job.status })
+        return
+      }
+
+      const videoMatch = /^\/v1\/videos\/([^/]+)(\/content)?$/.exec(pathname)
+      if (method === 'GET' && videoMatch) {
+        const id = decodeURIComponent(videoMatch[1]!)
+        const isContent = Boolean(videoMatch[2])
+        const job = this.videoJobs.get(id)
+        if (!job) {
+          sendJson(res, 404, { error: { message: 'Video job not found' } })
+          return
+        }
+        if (!isContent) {
+          sendJson(res, 200, {
+            id: job.id,
+            object: 'video',
+            status: job.status,
+            error: job.error
+          })
+          return
+        }
+        if (job.status !== 'completed' || !job.bytes) {
+          sendJson(res, 409, {
+            error: { message: job.error || 'Video job is not completed yet' }
+          })
+          return
+        }
+        res.writeHead(200, {
+          'Content-Type': 'video/mp4',
+          'Content-Length': String(job.bytes.length),
+          'Cache-Control': 'no-store'
+        })
+        res.end(job.bytes)
+        return
+      }
+
+      sendJson(res, 404, { error: { message: `Not found: ${method} ${pathname}` } })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      sendJson(res, 502, { error: { message } })
+    }
+  }
+
   static grokBuildInstallUrl(): string {
     return 'https://x.ai/'
   }
 
-  /** Official one-liner install (macOS / Linux). */
   static grokBuildInstallCommand(): string {
     return 'curl -fsSL https://x.ai/cli/install.sh | bash'
   }
 
   static gatewayDocsUrl(): string {
-    return 'https://github.com/yanshekki/Grok-Cli-to-OpenAI-compatible'
+    return 'https://docs.x.ai/docs'
+  }
+
+  static googleAiStudioKeyUrl(): string {
+    return GOOGLE_AI_STUDIO_KEY_URL
+  }
+
+  static googleUltraCreditsUrl(): string {
+    return GOOGLE_ULTRA_CREDITS_URL
+  }
+
+  static antigravityDocsUrl(): string {
+    return ANTIGRAVITY_DOCS_URL
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms))
-}
-
-/** Singleton for main process */
 let instance: GrokGatewayService | null = null
 
 export function getGrokGatewayService(): GrokGatewayService {
@@ -806,9 +924,10 @@ export function getGrokGatewayService(): GrokGatewayService {
   return instance
 }
 
-export function isGrokGatewayPreset(provider: string | undefined | null): boolean {
+export function isGrokGatewayPreset(
+  provider: string | undefined | null
+): boolean {
   return !provider || provider === 'grok-gateway'
 }
 
-// Keep default base URL export for settings
 void GROK_GATEWAY_BASE_URL

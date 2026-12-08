@@ -18,6 +18,7 @@ import {
 
 export type LlmProviderPreset =
   | 'grok-gateway'
+  | 'hermes-proxy'
   | 'openai'
   | 'google-openai'
   | 'anthropic'
@@ -104,9 +105,21 @@ export const LLM_PRESET_CATALOG: readonly LlmPresetDef[] = [
     hintKey: 'grokGateway',
     baseUrl: GROK_GATEWAY_BASE_URL,
     defaultModel: 'grok-4.7',
-    docsUrl: 'https://github.com/yanshekki/Grok-Cli-to-OpenAI-compatible',
+    docsUrl: 'https://docs.x.ai/docs',
     caps: { chat: true, image: true, video: true },
     match: ['127.0.0.1:3847', 'localhost:3847', '127.0.0.1:39281']
+  },
+  {
+    id: 'hermes-proxy',
+    group: 'recommended',
+    labelKey: 'hermesProxy',
+    hintKey: 'hermesProxy',
+    baseUrl: 'http://127.0.0.1:8645/v1',
+    defaultModel: 'grok-4.7',
+    docsUrl: 'https://nousresearch.com',
+    caps: { chat: true, image: true, video: false },
+    keyOptional: true,
+    match: ['127.0.0.1:8645', 'localhost:8645']
   },
   {
     id: 'openai',
@@ -487,12 +500,16 @@ const KNOWN_FAMILY_PREFIXES: Array<{
   {
     presets: ['perplexity'],
     test: (m) => m.startsWith('sonar')
+  },
+  {
+    presets: ['lmstudio', 'vllm'],
+    test: (m) => m === 'local-model'
   }
 ]
 
 function modelLooksForeign(model: string, preset: LlmProviderPreset): boolean {
   const m = model.trim().toLowerCase()
-  if (preset === 'openrouter') return false
+  if (preset === 'openrouter' || preset === 'hermes-proxy') return false
   for (const fam of KNOWN_FAMILY_PREFIXES) {
     if (fam.test(m) && !fam.presets.includes(preset)) {
       // Allow open-weight llama/qwen/deepseek on aggregators & local runtimes

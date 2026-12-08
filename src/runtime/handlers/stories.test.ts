@@ -605,5 +605,55 @@ describe('registerStoriesHandlers', () => {
       instruction: 'Make dramatic'
     })) as { patches: unknown[] }
     expect(errRev.patches).toEqual([])
+
+    // Antigravity engine branch (breakdown + revise + AppError propagation)
+    const agyMod = await import(
+      '../../infrastructure/gateway/AntigravitySubagentService'
+    )
+    const agySpy = vi
+      .spyOn(agyMod, 'runAntigravityDirectorTask')
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          title: 'Antigravity Episode',
+          styleNote: 'Cinema',
+          characters: [],
+          scenes: [],
+          props: [],
+          beats: [{ shotTitle: 'A1', durationSec: 6, dialogue: 'Ultra!' }]
+        })
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          summary: 'Agy revised',
+          patches: [{ entryId: 'e1', dialogue: 'Agy line' }]
+        })
+      )
+
+    const agyBd = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'breakdown',
+      scriptText: 'Agy test script',
+      engine: 'antigravity'
+    })) as { plan: { title: string } }
+    expect(agyBd.plan.title).toBe('Antigravity Episode')
+
+    const agyRev = (await invokeRegistered(h as never, 'stories:directorCopilot', {
+      mode: 'revise',
+      storyId: 's1',
+      instruction: 'Tighten pacing',
+      engine: 'antigravity'
+    })) as { patches: Array<{ dialogue: string }> }
+    expect(agyRev.patches[0]?.dialogue).toBe('Agy line')
+
+    const { AppError } = await import('../../types/errors')
+    agySpy.mockRejectedValueOnce(
+      new AppError('AI_UNAVAILABLE', 'errors.antigravityCliMissing')
+    )
+    await expect(
+      invokeRegistered(h as never, 'stories:directorCopilot', {
+        mode: 'breakdown',
+        scriptText: 'Agy missing test',
+        engine: 'antigravity'
+      })
+    ).rejects.toMatchObject({ message: 'errors.antigravityCliMissing' })
   })
 })

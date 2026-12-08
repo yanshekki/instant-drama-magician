@@ -120,20 +120,8 @@ describe('done: GrokGateway pure paths', () => {
     // resolve paths — may find real gctoac in repo; just exercise
     const gctoac = gw.resolveGctoacPath()
     const grok = gw.resolveGrokBuildPath()
-    expect(gctoac === null || typeof gctoac === 'string').toBe(true)
+    expect(gctoac).toBe('in-process')
     expect(grok === null || typeof grok === 'string').toBe(true)
-    // startInternal throws when path forced null via spy
-    const orig = gw.resolveGctoacPath.bind(gw)
-    gw.resolveGctoacPath = () => null
-    await expect(
-      (gw as unknown as { startInternal: () => Promise<void> }).startInternal()
-    ).rejects.toMatchObject({ message: 'errors.gctoacNotFound' })
-    gw.resolveGctoacPath = orig
-    // resolveGctoacNodeEntry miss
-    const entry = (
-      gw as unknown as { resolveGctoacNodeEntry: (p: string) => string | null }
-    ).resolveGctoacNodeEntry('/tmp/fake-gctoac')
-    expect(entry === null || typeof entry === 'string').toBe(true)
   })
 })
 

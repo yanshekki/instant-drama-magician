@@ -34,6 +34,7 @@ export function DirectorCopilotDrawer({
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const [tab, setTab] = useState<'breakdown' | 'revise'>('breakdown')
+  const [engine, setEngine] = useState<'default' | 'antigravity'>('default')
   const [scriptText, setScriptText] = useState('')
   const [targetBeats, setTargetBeats] = useState(6)
   const [aspect, setAspect] = useState(aspectRatio === '16:9' ? '16:9' : '9:16')
@@ -62,7 +63,8 @@ export function DirectorCopilotDrawer({
         scriptText,
         targetBeats,
         aspectRatio: aspect,
-        locale: i18n.language
+        locale: i18n.language,
+        engine
       })
       if (res.mode === 'breakdown') {
         setPlan(res.plan)
@@ -205,7 +207,8 @@ export function DirectorCopilotDrawer({
         mode: 'revise',
         storyId,
         instruction,
-        locale: i18n.language
+        locale: i18n.language,
+        engine
       })
       if (res.mode === 'revise') {
         setReviseSummary(res.summary)
@@ -271,6 +274,36 @@ export function DirectorCopilotDrawer({
           <Button variant="ghost" onClick={onClose} className="!h-8 !text-xs">
             {t('common.close', { defaultValue: '關閉' })}
           </Button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-b border-ink-800/80 bg-ink-950/80 px-5 py-2">
+          <span className="text-[11px] font-medium text-ink-400">
+            {t('copilot.engineLabel')}
+          </span>
+          <div className="inline-flex rounded-lg border border-ink-800 bg-ink-900/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => setEngine('default')}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                engine === 'default'
+                  ? 'bg-ink-800 text-mint-200 shadow-sm'
+                  : 'text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              {t('copilot.engineDefault')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEngine('antigravity')}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                engine === 'antigravity'
+                  ? 'bg-brand-500/25 text-brand-200 shadow-sm'
+                  : 'text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              {t('copilot.engineAntigravity')}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-1 border-b border-ink-800/80 bg-ink-900/40 p-2">

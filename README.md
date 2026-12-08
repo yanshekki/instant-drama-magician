@@ -3,7 +3,7 @@
 <p align="center">
   <strong>From one idea to a finished short drama — on your desk.</strong><br>
   <a href="./README.md">English</a> · <a href="./README-ZH.md">中文</a>
-  · <strong>v2.1.0</strong> · MIT
+  · <strong>v2.2.0</strong> · MIT
   · <a href="https://ysk.hk/products/instant-drama">Product page</a>
   · <a href="https://ysk.hk">YSK Limited</a>
   · <a href="mailto:email@ysk.hk">email@ysk.hk</a>
@@ -47,7 +47,8 @@ Lock a cast. Board every beat. Then work the **same story** three ways: a **time
 
 - **3-in-1 Director Workspace (`v2.1.0`)** — switch seamlessly between **Storyboard Grid (`/storyboard`)**, **Flow Graph (`/timeline-v2`)**, and **Classic Track (`/timeline`)**, plus **`⌘K` Command Palette**, **`⌘J` AI Director Copilot** (script breakdown & batch shot revision), and **Story Readiness Bento HUD**  
 - **Studio Pro Cinema Suite (`v2.1.0`)** — **Optical Camera Rig Console** (`ARRI Alexa 35` / `35mm Kodak` / `Cooke Anamorphic` / `16–85mm` / `f/1.4–f/11` + SMPTE `24fps` timecode), **Full-Screen Animatic Screening Room** (with 9:16 TikTok/Reels/Shorts safe-zone overlay), **8 Cinema Color Grading LUTs + 35mm Film Grain** (live CSS + FFmpeg bake-in), **Golden 3s Tension Curve + Procedural 16-bit PCM WAV SFX**, **Multi-Take Vault & Side-by-Side A/B Compare**, and **Showrunner Pitch Deck / Call-Sheet HTML Exporter**  
-- **Multi-Provider AI Ecosystem** — **24** Chat/LLM presets, **15** Image providers, **14** Video providers (Grok, Seedance, Sora 2, Veo 3.1, Kling, Runway Gen-4, Luma Ray 2, Hailuo, Wan 2.6, CogVideoX, SiliconFlow, fal.ai, ComfyUI…), and **5** Character Voice Bank TTS engines (System OS, OpenAI, ElevenLabs, Fish Audio, MiniMax Speech-02) + **9:16 Viral Subtitles**  
+- **Zero-Risk Dual Ultra Subscription Connectors (`v2.2.0`)** — built-in `127.0.0.1` **Grok Ultra / SuperGrok** one-click OAuth & Device-Code bridge (replaces discontinued `gctoac`), **Hermes Subscription Proxy (`:8645`)** preset, and **Google AI Ultra** 3-channel AI Studio sync + one-click **Google Antigravity (`agy`)** Director Skill & `⌘J` Subagent  
+- **Multi-Provider AI Ecosystem** — **25** Chat/LLM presets, **15** Image providers, **14** Video providers (Grok, Seedance, Sora 2, Veo 3.1, Kling, Runway Gen-4, Luma Ray 2, Hailuo, Wan 2.6, CogVideoX, SiliconFlow, fal.ai, ComfyUI…), and **5** Character Voice Bank TTS engines (System OS, OpenAI, ElevenLabs, Fish Audio, MiniMax Speech-02) + **9:16 Viral Subtitles**  
 - **Identity lock** — multi-angle character bibles, costumes, scenes, props, and motion boards  
 - **Photo book** — albums of scene / prop / action stills, then slideshow or AI clips (`characters:renderPhotoBook`)  
 - **Chapters first** — write the story, then pick chapters and beats when you fill cast, scenes, or props  

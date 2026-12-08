@@ -193,6 +193,7 @@ export interface ElectronApi {
       locale?: string
       targetBeats?: number
       aspectRatio?: string
+      engine?: 'default' | 'antigravity'
     }) => Promise<
       | {
           mode: 'breakdown'
@@ -1510,11 +1511,12 @@ export interface ElectronApi {
     /** @deprecated use applyLlmPreset('grok-gateway') */
     applyGrokDefaults: () => Promise<AppSettings>
   }
-  /** Local Grok CLI Gateway (gctoac) managed by the app */
+  /** Built-in Grok Build Subscription Bridge & Google Ultra / Antigravity connector */
   gateway: {
     status: () => Promise<{
       state:
         | 'ready'
+        | 'grok_auth_missing'
         | 'gateway_starting'
         | 'gateway_missing'
         | 'grok_build_missing'
@@ -1523,6 +1525,12 @@ export interface ElectronApi {
       message: string
       gctoacPath: string | null
       grokPath: string | null
+      grokAuthenticated?: boolean
+      hermesProxyOk?: boolean
+      agyPath?: string | null
+      agyAppInstalled?: boolean
+      agySkillInstalled?: boolean
+      agySkillPath?: string
       healthOk: boolean
       port: number
       baseUrl: string
@@ -1530,25 +1538,54 @@ export interface ElectronApi {
       version?: string
       details?: string
     }>
-    ensure: () => Promise<{
+    ensure: (payload?: {
+      mode?:
+        | 'ensure'
+        | 'grok-login-oauth'
+        | 'grok-login-device'
+        | 'grok-logout'
+        | 'connect-hermes-proxy'
+        | 'install-agy-skill'
+        | 'apply-google-ultra'
+      apiKey?: string
+      restart?: boolean
+    }) => Promise<{
       state: string
       message: string
       healthOk: boolean
       gctoacPath: string | null
       grokPath: string | null
+      grokAuthenticated?: boolean
+      hermesProxyOk?: boolean
+      agyPath?: string | null
+      agyAppInstalled?: boolean
+      agySkillInstalled?: boolean
+      agySkillPath?: string
       port: number
       baseUrl: string
       adminUrl: string
       /** API key is configured in settings (never returned to UI) */
       keyReady?: boolean
       keyCreated?: boolean
+      ok?: boolean
+      deviceAuth?: {
+        status: 'pending' | 'authenticated' | 'failed'
+        verificationUrl: string | null
+        userCode: string | null
+        message: string
+      }
+      skillPath?: string
     }>
     installHints: () => Promise<{
       grokBuildUrl: string
       gatewayDocsUrl: string
       installCommand?: string
+      googleAiStudioKeyUrl?: string
+      googleUltraCreditsUrl?: string
+      antigravityDocsUrl?: string
+      hermesProxyUrl?: string
     }>
-    /** Open Admin UI in an in-app window (fallback-friendly). */
+    /** Open account/portal UI in an in-app window or external browser. */
     openAdmin: (url?: string) => Promise<{
       ok: boolean
       url: string

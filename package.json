@@ -1,6 +1,6 @@
 {
   "name": "instant-drama-magician",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "InstantDrama Magician — AI short-drama desktop studio + idm CLI (OpenClaw/Hermes ready)",
   "main": "./out/main/index.js",
   "bin": {
@@ -100,8 +100,6 @@
     ],
     "asarUnpack": [
       "**/node_modules/ffmpeg-static/**",
-      "**/node_modules/grok-cli-to-openai-compatible/**",
-      "**/node_modules/.bin/gctoac",
       "**/src/types/prisma/**",
       "**/node_modules/.prisma/**",
       "**/node_modules/@prisma/engines/**"
@@ -174,7 +172,6 @@
     "@prisma/client": "^6.5.0",
     "electron-updater": "^6.8.9",
     "ffmpeg-static": "^5.3.0",
-    "grok-cli-to-openai-compatible": "^1.7.4",
     "i18next": "^24.2.2",
     "jszip": "^3.10.1",
     "konva": "^9.3.20",

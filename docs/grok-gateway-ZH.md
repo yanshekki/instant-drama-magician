@@ -1,101 +1,48 @@
-# InstantDrama ↔ OpenAI-compatible LLM
+# InstantDrama ↔ 訂閱直連與 OpenAI 相容 LLM
 
 > **語言：** [English](./grok-gateway.md) · [中文](./grok-gateway-ZH.md)
 
-App 使用同一套 **OpenAI-compatible** 客戶端（`/v1/models` · `/v1/chat/completions`）。  
-在設定的 **供應商 preset** 選擇端點：
+App 使用統一的 **OpenAI-compatible** 客戶端（`/v1/models` · `/v1/chat/completions`），並內建零封號風險的 **Grok Ultra／SuperGrok** 與 **Google AI Ultra** 雙訂閱接入方案（已徹底移除停更的 `gctoac` 套件）。
 
-| Preset | Base URL 例 | Key |
-|--------|-------------|-----|
-| **Grok CLI Gateway**（預設） | `http://127.0.0.1:3847/v1` | `gk_live_…` |
+| Preset | Base URL 例 | 驗證／金鑰 |
+|--------|-------------|------------|
+| **Grok Ultra／SuperGrok（內建訂閱直連）**（預設） | `http://127.0.0.1:3847/v1` | 本機隨機 `gk_live_…` + 官方 `grok login` OAuth |
+| **Hermes 本機訂閱 Proxy** | `http://127.0.0.1:8645/v1` | 本機 `hermes proxy start`（`sk-hermes-local`） |
+| **Google Gemini（Google AI Ultra）** | `https://generativelanguage.googleapis.com/v1beta/openai` | 每月 Ultra AI Studio 免費額度金鑰（`AIza…`）+ Antigravity `agy` Skill |
 | **OpenAI** | `https://api.openai.com/v1` | `sk-…` |
-| **Kimi 等** | 見設定目錄 | 各家 key |
-| **Custom** | 任意 | 任意 Bearer |
+| **Custom／各家雲端** | 見設定目錄 | 各家 Bearer |
 
-本機預設對齊 [Grok-Cli-to-OpenAI-compatible](https://github.com/yanshekki/Grok-Cli-to-OpenAI-compatible) · 埠 **`3847`**。  
-完整影像／影片（Seedance／Seedream…）：[video-providers-ZH.md](./video-providers-ZH.md)。
+完整影像／影片供應商（Veo 3.1、Nano Banana、Seedance／Seedream、Kling、fal.ai…）：[video-providers-ZH.md](./video-providers-ZH.md)。
 
-## 1. LLM（Chat）
+## 1. 內建 Grok 訂閱直連橋接（取代 `gctoac`）
 
-| Method | Path | 用途 |
-|--------|------|------|
-| `GET` | `/v1/models` | 列模型 |
-| `POST` | `/v1/chat/completions` | 劇本／人物／場景等 pipeline |
+外部 `grok-cli-to-openai-compatible`（`gctoac`）已停止維護並徹底移除。InstantDrama 現已於主程序內建 **`127.0.0.1:3847` 本機安全橋接**：
 
-### 由 App 代管閘道
+1. 只需安裝官方未修改的 **Grok Build** CLI（`grok`）。
+2. **嚴格鎖定 `127.0.0.1` 本機迴路**：絕不綁定 `0.0.0.0`，杜絕區域網外露或誤觸多人共享限制。
+3. **一鍵 OAuth 訂閱登入**：
+   - 桌面版：按 **「一鍵瀏覽器登入（OAuth）」** → 呼叫原裝 `grok login --oauth`（`accounts.x.ai`）。
+   - Web 遠端／無瀏覽器環境：按 **「使用驗證碼登入（Device Code）」** → 呼叫 `grok login --device-auth` 並於介面顯示短驗證碼。
+   - InstantDrama 絕不讀取、解析或上載 `~/.grok/auth.json` 內的憑證。
+4. **完整多模態短劇管線**：
+   - `GET /v1/models` 與 `POST /v1/chat/completions`（多圖或長提示自動改走 `--prompt-file` 防止 `E2BIG`）。
+   - `POST /v1/images/generations` 與 `POST /v1/images/edits` 呼叫 `grok` 內建 `image_gen`／`image_edit`。
+   - `POST /v1/documents` + `POST /v1/videos`（支援 6 秒／10 秒 `image_to_video` 首幀鎖定，或帶 `voices[]` 如 `ara`、`eve`、`leo`、`rex`、`sal`、`mio` 的 `reference_to_video` 原生配音短片）。
 
-InstantDrama 內建 `grok-cli-to-openai-compatible`（`gctoac`）：
+## 2. Hermes 本機訂閱 Proxy（`:8645`）
 
-1. 使用代管啟動時系統需 **Grok Build** CLI（`grok`）。  
-2. 選 **Grok 本機閘道** 後，app 可 **自動** `setup`／`start` 埠 **3847**。  
-3. 每次 `ensureRunning` 套用 InstantDrama gateway preset（影像／影片／vision／tools／chat 等）。  
-4. Admin：`http://127.0.0.1:3847/admin/`  
-5. 設定 → 對話模型 → Grok 本機閘道 → 刷新模型 → **測試 Chat**  
-6. 時間軸 **開始生成** 走真 LLM  
+若你已在本機執行 **Hermes Agent** 的 `hermes proxy start`（`http://127.0.0.1:8645/v1`），可在設定直接選擇 **Hermes 本機訂閱 Proxy**（或按偵測提示橫幅）一鍵連通。
 
-除錯：`npx gctoac doctor` · `npx gctoac status`。
+## 3. Google AI Ultra 與 Antigravity（`agy`）零風險合規接入
 
-### Chat body／`strictSampling`
+100% 遵守 Google **Antigravity 附加服務條款（第 6 條 Safe Harbor）**，零封號風險：
 
-Grok Gateway locked preset **禁止** `temperature`／`top_p`／`stop`（HTTP 400）。InstantDrama 對 Grok preset **省略** 這些欄位。OpenAI preset 仍送 temperature。
-
-### Chat 錯誤
-
-| 症狀 | 處理 |
-|------|------|
-| AI_UNAVAILABLE | 開閘道；檢查 3847（`gctoac start`／`gctoac start --pm2`） |
-| AI_UNAUTHORIZED／401 | 正確 `gk_live_` key |
-| AI_RATE_LIMIT／429 | 確認 preset；可能是上游限流 |
-| timeout | 加大 `chatTimeoutMs` |
-| 502 · Grok CLI exited | 多為 **vision** 或 CLI 崩潰：確認 Gateway 版本支援 ACP 圖塊（`type:image` + `data` + `mimeType`）；大圖由 app 自動壓細 |
-| 無法讀取參考圖 | 外部圖路徑失效：重新匯入靜圖 |
-
-### Vision（外部圖 → AI 填寫）
-
-- OpenAI 格式：`{ type: "image_url", image_url: { url: "data:image/…;base64,…" } }`  
-- Grok CLI 需要 ACP：`{ type: "image", data, mimeType }`  
-- InstantDrama 對 **grok-gateway** 會自動 rewrite；Gateway `buildPromptJson` 亦應正確轉換 data URL。  
-- **BODY_LIMIT** 建議 ≥ `10mb`（`~/.gctoac/.env`）；預設 1mb 可能卡住大 data URL。  
-- App 會將長邊 >1024 或過大 PNG 壓成 JPEG，避免 `grok --prompt-json` **E2BIG**。  
-- 失敗時 chat 會 **ensureRunning 一次再重試**（僅本機 Grok preset）。
-
-### 執行路徑（避免雙份 Gateway）
-
-| 項目 | 說明 |
-|------|------|
-| 建議 | 全機只用 **一個** 運行中的 gctoac（PM2 或 detached） |
-| 檢查 | `gctoac status` · `pm2 show grok-openai-gateway` |
-| 埠 | 預設 **3847**；Admin `http://127.0.0.1:3847/admin/` |
-
-## 2. Video（同一 Gateway）
-
-| Method | Path |
-|--------|------|
-| `POST` | `/v1/videos` · `{ prompt, seconds: 6\|10, … }` |
-| `GET` | `/v1/videos/:id` |
-| `GET` | `/v1/videos/:id/content` |
-
-Admin 需開 **videoApi**。Clip 時長僅 **6 或 10** 秒（gctoac 1.7+ 允許 1–15；IDM Timeline 仍然 snap 做 6｜10）。
-
-原生片段配音（**gctoac 1.7.4+**，並非 mock TTS）：
-
-```json
-POST /v1/videos
-{
-  "prompt": "… Spoken dialogue uses preset voices <AUDIO_0> in character order (ara).",
-  "model": "grok-4.5",
-  "seconds": 6,
-  "aspect_ratio": "16:9",
-  "source_document_id": "doc_…",
-  "voices": ["ara"]
-}
-```
-
-- 有 `voices[]`（最多 3 個）→ Grok **`reference_to_video`**（不再使用片頭 `image_to_video` 鎖定）
-- 無 `voices`／額外 refs → **`image_to_video`**（鎖定片頭）
-- IDM Timeline 時長維持 **6／10**（`snapVideoSeconds`），不改全域
-- `/v1/audio/speech` 仍然 mock／503 — InstantDrama **不接駁** TTS
-- 舊閘道因未知 `voices` 欄回傳 HTTP 400 → 再試一次不帶 `voices`
+1. **Gemini 對話 + Nano Banana 生圖 + Veo 3.1 生片**：
+   - 於「設定 → Google Gemini」按 **「開啟 AI Studio 領額度／取金鑰」**，領取 Google AI Ultra 每月附送的 \$40–\$100 免費開發者額度。
+   - 貼上 `AIza…` 金鑰後按 **「一鍵同步此金鑰至對話 + 生圖 + Veo 3.1」**，即可同時打通三條通道。
+2. **Google Antigravity（`agy`）導演 Skill 與 `⌘J` 免金鑰 Subagent**：
+   - 按 **「一鍵安裝 Antigravity 導演 Skill」**，自動將 195 功能的 `instant-drama` Skill 安裝至 `~/.gemini/config/skills/instant-drama/SKILL.md`。
+   - 於 **`⌘J` AI 導演助手 Copilot** 頂部切換至 **「Google Antigravity（agy Ultra 訂閱）」**，即可以獨立 Subagent 方式呼叫本機未修改的 `agy -p` 執行劇本拆解與批次改鏡（絕不將 `agy` 改裝為通用 `/v1/chat/completions` Proxy）。
 
 ## 相關
 
