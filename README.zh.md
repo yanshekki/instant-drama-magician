@@ -597,7 +597,7 @@ instant-drama media check-ffmpeg --json
 # 桌面生命週期（macOS · Ubuntu · Windows）
 instant-drama build                         # 本機 unpacked
 instant-drama build --target installer      # dmg / AppImage+deb / nsis
-instant-drama open                          # 開已打包 App
+instant-drama open                          # 開啟已打包 App
 instant-drama open --dev                    # 開發模式
 instant-drama open --build-if-missing
 
@@ -785,7 +785,7 @@ rm -rf ~/.config/instant-drama-magician
 
 ### ☕ Support / Donate
 
-如果「瞬劇魔法師」幫到你的短劇創作與產線，歡迎請我喝杯咖啡支持開發！
+如「瞬劇魔法師」有助於你的短劇創作與製作流程，歡迎請我喝一杯咖啡，以支持開發。
 
 | 網路 | 地址 |
 | --- | --- |
