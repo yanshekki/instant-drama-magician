@@ -1,13 +1,17 @@
-# InstantDrama Magician · 瞬劇魔法師
+# InstantDrama Magician
 
-<p align="center">
-  <strong>From one idea to a finished short drama — on your desk.</strong><br>
-  <a href="./README.md">English</a> · <a href="./README-ZH.md">中文</a>
-  · <strong>v2.2.0</strong> · MIT
-  · <a href="https://ysk.hk/products/instant-drama">Product page</a>
-  · <a href="https://ysk.hk">YSK Limited</a>
-  · <a href="mailto:email@ysk.hk">email@ysk.hk</a>
-</p>
+From one idea to a finished short drama — on your desk.
+
+Language: [中文](README.zh.md) · English
+
+| | |
+|---|---|
+| **Company** | [YSK Limited](https://ysk.hk/) |
+| **Website** | [https://ysk.hk/](https://ysk.hk/) |
+| **Product** | [https://ysk.hk/products/instant-drama](https://ysk.hk/products/instant-drama) |
+| **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
+| **Version** | 2.2.0 |
+| **License** | MIT |
 
 <p align="center">
   <a href="#install--run"><img src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows%20%7C%20macOS-1f6feb?style=flat-square" alt="Desktop"></a>
@@ -803,3 +807,9 @@ Please attach a **support report** when filing issues (Settings; keys redacted).
 ---
 
 **InstantDrama Magician** — turn AI short-drama ideas into an editable, exportable, iterable professional workflow.
+
+---
+
+[YSK Limited](https://ysk.hk/) · [https://ysk.hk/](https://ysk.hk/) · [email@ysk.hk](mailto:email@ysk.hk)
+
+Copyright © 2026 YSK Limited.
