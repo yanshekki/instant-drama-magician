@@ -686,7 +686,7 @@ instant-drama server start
 | 代碼 | 語言 |
 |------|------|
 | `zh-HK` | 繁體中文（香港）— 預設之一 |
-| `zh-CN` | 简体中文 |
+| `zh-CN` | 簡體中文 |
 | `en` | English |
 | `es` | Español |
 | `hi` | हिन्दी |
