@@ -33,6 +33,13 @@ describe('SettingsStore', () => {
     expect(loaded.apiKey).toBe('gk_test')
   })
 
+  it('does not persist ephemeral gk_live_ keys', () => {
+    const s = new SettingsStore(path)
+    s.save({ apiKey: 'gk_live_should_not_land' })
+    const s2 = new SettingsStore(path)
+    expect(s2.load().apiKey).toBe('')
+  })
+
   it('corrupt file falls back to defaults', () => {
     writeFileSync(path, '{not-json', 'utf8')
     const s = new SettingsStore(path)

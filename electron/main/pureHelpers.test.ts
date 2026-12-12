@@ -94,14 +94,17 @@ describe('pureHelpers', () => {
       configHome: join(dir, 'cfg'),
       cwd: dir
     })
-    expect(full.length).toBeGreaterThanOrEqual(7)
+    expect(full.length).toBe(4)
+    expect(full.every((p) => p.replace(/\\/g, '/').endsWith('/media') || p === join(dir, 'media'))).toBe(
+      true
+    )
     const bare = collectAllowedMediaRoots({
       mediaRoot: '/m',
       userData: '/u',
       configHome: null,
       cwd: null
     })
-    expect(bare).toHaveLength(2)
+    expect(bare).toHaveLength(1)
   })
 
   it('installLinuxDesktopIconPure happy + optional catches + outer catch', () => {

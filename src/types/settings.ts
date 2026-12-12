@@ -216,7 +216,7 @@ export interface AppSettings {
   webServerPort: number
   /** 0.0.0.0 = LAN; 127.0.0.1 = this machine only */
   webServerHost: string
-  /** Bearer token for browser login; empty = loopback-only */
+  /** Bearer token for browser login; required whenever the HTTP server is on */
   webServerAuthToken: string
 
   /**
@@ -311,7 +311,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preserveClipAudio: false,
   webServerEnabled: false,
   webServerPort: 8787,
-  webServerHost: '0.0.0.0',
+  webServerHost: '127.0.0.1',
   webServerAuthToken: '',
   legalAcceptedVersion: null,
   legalAcceptedAt: null

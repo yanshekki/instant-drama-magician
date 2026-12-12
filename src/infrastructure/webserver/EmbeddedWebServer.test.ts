@@ -30,7 +30,7 @@ import {
 } from './EmbeddedWebServer'
 
 describe('requestRequiresAuth', () => {
-  it('LAN without a token still requires auth (health must match invoke)', () => {
+  it('requires auth unless explicitly disabled (loopback is not anonymous)', () => {
     expect(
       requestRequiresAuth({
         authDisabled: false,
@@ -44,7 +44,7 @@ describe('requestRequiresAuth', () => {
         authToken: '',
         remoteAddress: '127.0.0.1'
       })
-    ).toBe(false)
+    ).toBe(true)
     expect(
       requestRequiresAuth({
         authDisabled: false,
@@ -136,9 +136,48 @@ describe('EmbeddedWebServer', () => {
     const unauthCh = await fetch(`${base}/api/channels`)
     expect(unauthCh.status).toBe(401)
 
-    // auth via query token
-    const ch = await fetch(`${base}/api/channels?token=${token}`)
+    // query token is ignored
+    const queryTok = await fetch(`${base}/api/channels?token=${token}`)
+    expect(queryTok.status).toBe(401)
+
+    // random Origin is not reflected
+    const corsEvil = await fetch(`${base}/api/health`, {
+      headers: { Origin: 'https://evil.example' }
+    })
+    expect(corsEvil.headers.get('access-control-allow-origin')).toBeNull()
+
+    // auth via Bearer; Set-Cookie for later same-origin downloads
+    const ch = await fetch(`${base}/api/channels`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
     expect(ch.ok).toBe(true)
+    expect(ch.headers.get('set-cookie') || '').toMatch(/idm_auth=/)
+
+    const cookieCh = await fetch(`${base}/api/channels`, {
+      headers: { Cookie: `idm_auth=${token}` }
+    })
+    expect(cookieCh.ok).toBe(true)
+
+    const corsOk = await fetch(`${base}/api/health`, {
+      headers: { Origin: `http://127.0.0.1:${port}` }
+    })
+    expect(corsOk.headers.get('access-control-allow-origin')).toBe(
+      `http://127.0.0.1:${port}`
+    )
+
+    const logout = await fetch(`${base}/api/logout`, { method: 'POST' })
+    expect(logout.ok).toBe(true)
+    expect(logout.headers.get('set-cookie') || '').toMatch(/Max-Age=0/)
+
+    const denied = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ channel: 'shell:openPath', args: ['/'] })
+    })
+    expect(denied.status).toBe(403)
 
     // unauth invoke
     const unauth = await fetch(`${base}/api/invoke`, {
@@ -220,7 +259,7 @@ describe('EmbeddedWebServer', () => {
     expect(r.ok).toBe(true)
   })
 
-  it('empty authToken allows loopback', async () => {
+  it('empty authToken rejects loopback', async () => {
     dataDir = mkdtempSync(join(tmpdir(), 'idm-ews-lb-'))
     server = new EmbeddedWebServer()
     const st = await server.start({
@@ -231,8 +270,7 @@ describe('EmbeddedWebServer', () => {
       authDisabled: false
     })
     const r = await fetch(`http://127.0.0.1:${st.port}/api/channels`)
-    // loopback without token should pass when authToken empty
-    expect(r.ok).toBe(true)
+    expect(r.status).toBe(401)
   })
 
   it('restart when already running', async () => {
@@ -490,7 +528,7 @@ describe('EmbeddedWebServer', () => {
     writeFileSync(join(staticDir, 'x.js'), '1')
 
     server = new EmbeddedWebServer()
-    // authToken empty + authDisabled false → loopback-only auth
+    // authToken empty + authDisabled false → still requires auth
     const st = await server.start({
       dataDir,
       port: 19130,
@@ -501,7 +539,6 @@ describe('EmbeddedWebServer', () => {
       appVersion: '1',
       isPackaged: false
     })
-    // loopback should pass with empty token
     const health = await fetch(`http://127.0.0.1:${st.port}/api/health`)
     expect([200, 401, 404]).toContain(health.status)
 
@@ -551,6 +588,80 @@ describe('EmbeddedWebServer', () => {
     })
     const spa = await fetch(`http://127.0.0.1:${st2.port}/`)
     expect([503, 404, 200]).toContain(spa.status)
+  })
+
+  it('rate-limits generation, redacts settings, and jails upload subdir', async () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'idm-ews-sec-'))
+    const staticDir = join(dataDir, 'static')
+    mkdirSync(staticDir, { recursive: true })
+    writeFileSync(join(staticDir, 'index.html'), '<html>ok</html>')
+    writeFileSync(join(staticDir, 'icon.svg'), '<svg></svg>')
+    invoke.mockImplementation(async (ch: string) => {
+      if (ch === 'settings:get') {
+        return { apiKey: 'sk', webServerAuthToken: 'stolen' }
+      }
+      return { ch }
+    })
+    server = new EmbeddedWebServer()
+    const st = await server.start({
+      dataDir,
+      port: 19140,
+      host: '127.0.0.1',
+      authDisabled: true,
+      staticDir
+    })
+    const base = `http://127.0.0.1:${st.port}`
+
+    const svg = await fetch(`${base}/icon.svg`)
+    expect(svg.ok).toBe(true)
+    expect(svg.headers.get('content-type')).toMatch(/svg/)
+
+    const settings = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel: 'settings:get', args: [] })
+    })
+    const sj = (await settings.json()) as {
+      result?: { apiKey?: string; webServerAuthToken?: string }
+    }
+    expect(sj.result?.apiKey).toBe('sk')
+    expect(sj.result?.webServerAuthToken).toBe('[set]')
+
+    ;(server as unknown as { genInFlight: number }).genInFlight = 4
+    const limited = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel: 'generation:run', args: [] })
+    })
+    expect(limited.status).toBe(429)
+
+    const fill = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel: 'stories:aiFill', args: [] })
+    })
+    expect(fill.status).toBe(429)
+
+    await expect(
+      fetch(`${base}/api/invoke`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: 'x'.repeat(4 * 1024 * 1024 + 32)
+      })
+    ).rejects.toThrow()
+
+    const rt = (
+      server as unknown as { runtime: { mediaRoot: string } | null }
+    ).runtime
+    if (rt) {
+      rt.mediaRoot = join(dataDir, 'media')
+      mkdirSync(rt.mediaRoot, { recursive: true })
+      const escaped = await fetch(
+        `${base}/api/upload?name=x.png&subdir=${encodeURIComponent('..')}`,
+        { method: 'POST', body: 'img' }
+      )
+      expect(escaped.status).toBe(400)
+    }
   })
 
   it('handler outer catch 500 when resolveMediaPath throws', async () => {

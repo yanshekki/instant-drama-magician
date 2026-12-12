@@ -256,6 +256,24 @@ describe('httpAppClient', () => {
     })
   })
 
+  it('opens GitHub release page in the browser tab', async () => {
+    mockFetchSequence([
+      {
+        status: 200,
+        json: {
+          ok: true,
+          result: { openUrl: 'https://github.com/yanshekki/x/releases' }
+        }
+      }
+    ])
+    const { createHttpAppClient } = await import('./httpAppClient')
+    const api = createHttpAppClient()
+    await expect(api.updates.openReleasePage('2.2.0')).resolves.toMatchObject({
+      openUrl: 'https://github.com/yanshekki/x/releases'
+    })
+    expect(window.open).toHaveBeenCalled()
+  })
+
   it('special channels return null when pick cancelled', async () => {
     const originalCreate = document.createElement.bind(document)
     vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {

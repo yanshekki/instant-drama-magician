@@ -15,6 +15,7 @@ let capturedHost: Record<string, unknown> | null = null
 const winFocus = vi.fn()
 const winLoadURL = vi.fn(async () => undefined)
 const winOn = vi.fn()
+const wcOn = vi.fn()
 const setWindowOpenHandler = vi.fn()
 const webContentsSend = vi.fn()
 
@@ -29,7 +30,8 @@ vi.mock('electron', () => {
       send,
       getURL: () => 'about:blank',
       setWindowOpenHandler: setOpen,
-      loadURL
+      loadURL,
+      on: (...a: unknown[]) => wcOn(...a)
     }
     isDestroyed = () => false
     focus = focus
@@ -123,6 +125,8 @@ describe('electron ipc', () => {
     webContentsSend.mockClear()
     winFocus.mockClear()
     winLoadURL.mockClear()
+    wcOn.mockClear()
+    setWindowOpenHandler.mockClear()
   })
   afterEach(() => {
     try {
@@ -330,12 +334,75 @@ describe('electron ipc', () => {
       expect(openHandler({ url: 'file:///etc/passwd' }).action).toBe('deny')
     }
 
+    const nav = wcOn.mock.calls.find((c) => c[0] === 'will-navigate')
+    expect(nav).toBeTruthy()
+    const prevent = vi.fn()
+    ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'https://evil.test/phish'
+    )
+    expect(prevent).toHaveBeenCalled()
+    prevent.mockClear()
+    ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'https://accounts.x.ai/sign-in'
+    )
+    expect(prevent).not.toHaveBeenCalled()
+
     closedCb?.()
     // after closed, create new window
     const r3 = (await h.openAdminWindow('http://127.0.0.1:3847/admin2')) as {
       reused: boolean
     }
     expect(r3.reused).toBe(false)
+  })
+
+  it('rejects IPC from a non-main-window sender', async () => {
+    const { win } = register()
+    await expect(
+      handles['stories:list']({ sender: (win as { webContents: unknown }).webContents })
+    ).resolves.toEqual([])
+    await expect(
+      handles['stories:list']({ sender: { id: 'other-frame' } })
+    ).rejects.toThrow(/httpChannelDenied/)
+    await expect(handles['stories:list']({})).resolves.toEqual([])
+  })
+
+  it('rejects disallowed admin URLs and shows desktop notifications', async () => {
+    const parent = {
+      isDestroyed: () => false,
+      isFocused: () => false,
+      isVisible: () => true,
+      isMinimized: () => false,
+      restore: vi.fn(),
+      show: vi.fn(),
+      focus: vi.fn(),
+      webContents: { send: webContentsSend }
+    }
+    register(parent)
+    const h = capturedHost as {
+      openAdminWindow: (url: string) => Promise<unknown>
+      showDesktopNotification: (input: {
+        title: string
+        body: string
+        tag?: string
+        unfocusedOnly?: boolean
+      }) => Promise<unknown>
+    }
+    await expect(h.openAdminWindow('https://evil.test/phish')).rejects.toThrow(
+      /adminUrlNotAllowed/
+    )
+    await expect(
+      h.showDesktopNotification({ title: 'Done', body: 'clip ready', tag: 't1' })
+    ).resolves.toMatchObject({ ok: true })
+    await expect(
+      h.showDesktopNotification({
+        title: 'Again',
+        body: 'clip',
+        tag: 't1',
+        unfocusedOnly: true
+      })
+    ).resolves.toMatchObject({ ok: expect.any(Boolean) })
   })
 
   it('emitGenerationProgress no-ops when main window destroyed', async () => {

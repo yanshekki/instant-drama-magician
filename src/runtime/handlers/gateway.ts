@@ -4,6 +4,14 @@
  */
 import { AppError } from '../../types/errors'
 import type { HandlerContext } from './context'
+import { isEphemeralGatewayKey } from '../../domain/settingsSecrets'
+import { assertAllowedAdminUrl } from '../../domain/outboundUrl'
+
+function persistableGatewayKey(key: string | null | undefined): { apiKey?: string } {
+  const k = key?.trim() || ''
+  if (!k || isEphemeralGatewayKey(k)) return {}
+  return { apiKey: k }
+}
 
 export interface GatewayEnsurePayload {
   mode?:
@@ -49,7 +57,7 @@ export function registerGatewayHandlers(ctx: HandlerContext): void {
         const next = settingsStore.save({
           llmProvider: 'grok-gateway',
           baseUrl: gw.baseUrl,
-          ...(keyReady ? { apiKey: apiKey!.trim() } : {})
+          ...persistableGatewayKey(apiKey)
         })
         rebindAi(next)
       }
@@ -85,7 +93,7 @@ export function registerGatewayHandlers(ctx: HandlerContext): void {
           const next = settingsStore.save({
             llmProvider: 'grok-gateway',
             baseUrl: gw.baseUrl,
-            ...(keyReady ? { apiKey: ensured.apiKey!.trim() } : {})
+            ...persistableGatewayKey(ensured.apiKey)
           })
           rebindAi(next)
         }
@@ -214,7 +222,7 @@ export function registerGatewayHandlers(ctx: HandlerContext): void {
       const next = settingsStore.save({
         llmProvider: current.llmProvider || 'grok-gateway',
         baseUrl: gw.baseUrl,
-        ...(keyReady ? { apiKey: apiKey!.trim() } : {})
+        ...persistableGatewayKey(apiKey)
       })
       rebindAi(next)
     }
@@ -254,14 +262,13 @@ export function registerGatewayHandlers(ctx: HandlerContext): void {
     }
   })
 
-  reg('gateway:openAdmin', async (url?: string) => {
+  reg('gateway:openAdmin', async (_url?: string) => {
     const {
       getGrokGatewayService
     } = await import('../../infrastructure/gateway/GrokGatewayService')
     const gw = getGrokGatewayService()
     const st = await gw.ensureRunning()
-    const target =
-      (typeof url === 'string' && url.trim()) || st.adminUrl || gw.adminUrl
+    const target = assertAllowedAdminUrl(st.adminUrl || gw.adminUrl)
     if (host.openAdminWindow) {
       return host.openAdminWindow(target)
     }

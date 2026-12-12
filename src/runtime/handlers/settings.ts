@@ -4,6 +4,10 @@
 import type { AppSettings } from '../../types/settings'
 import type { HandlerContext } from './context'
 import { syncEmbeddedWebServer } from './embeddedWebServerSync'
+import {
+  redactSettingsSecrets,
+  stripHttpSettingsPatch
+} from '../../domain/httpChannelPolicy'
 
 export function registerSettingsHandlers(ctx: HandlerContext): void {
   const {
@@ -26,15 +30,20 @@ reg(
       })
       settingsStore.lastLoadMigrated = false
     }
+    if (host.transport === 'http') {
+      return redactSettingsSecrets(s as unknown as Record<string, unknown>)
+    }
     return s
   })
 )
 reg(
   'settings:set',
   (async ( partial: Partial<AppSettings>) => {
+    const patch =
+      host.transport === 'http' ? stripHttpSettingsPatch(partial) : partial
     const prev = settingsStore.load()
     const prevLang = prev.uiLanguage
-    const next = settingsStore.save(partial)
+    const next = settingsStore.save(patch)
     rebindAi(next)
     // Auto-start local gateway when user switches to / saves Grok preset
     if (
@@ -61,10 +70,10 @@ reg(
     }
     // Sync embedded web server when related ctx.settings change
     const webTouched =
-      partial.webServerEnabled !== undefined ||
-      partial.webServerPort !== undefined ||
-      partial.webServerHost !== undefined ||
-      partial.webServerAuthToken !== undefined
+      patch.webServerEnabled !== undefined ||
+      patch.webServerPort !== undefined ||
+      patch.webServerHost !== undefined ||
+      patch.webServerAuthToken !== undefined
     if (webTouched) {
       void syncEmbeddedWebServer(next, {
         settingsStore,
@@ -72,6 +81,9 @@ reg(
         appVersion: host.appVersion,
         isPackaged: host.isPackaged
       }).catch(() => undefined)
+    }
+    if (host.transport === 'http') {
+      return redactSettingsSecrets(next as unknown as Record<string, unknown>)
     }
     return next
   })

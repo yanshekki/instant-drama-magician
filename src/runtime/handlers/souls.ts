@@ -5,8 +5,10 @@ import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { SoulMdHubClient } from '../../infrastructure/soulmd/SoulMdHubClient'
 import { AppError } from '../../types/errors'
 import { extractDescriptionFromSoulMd, extractNameFromSoulMd, isSoulMdPath, parseSoulMd } from '../../domain/character'
+import { assertSoulImportUrl, fetchUntrustedHttps } from '../../domain/outboundUrl'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
+import { jailClientPath } from '../pathGuard'
 
 export function registerSoulsHandlers(ctx: HandlerContext): void {
   const {
@@ -170,13 +172,14 @@ reg(
           content: flat || ''
         }
       }
-      if (!existsSync(path)) {
-        throw new AppError('NOT_FOUND', 'errors.soulMdNotFound', String(path))
+      const localPath = jailClientPath(host, path)
+      if (!existsSync(localPath)) {
+        throw new AppError('NOT_FOUND', 'errors.soulMdNotFound', String(localPath))
       }
-      const content = readFileSync(path, 'utf-8')
+      const content = readFileSync(localPath, 'utf-8')
       return {
         source: 'file' as const,
-        path,
+        path: localPath,
         content
       }
     }
@@ -213,6 +216,8 @@ reg(
           .replace(/[^\w\u4e00-\u9fff-]+/g, '_')
           .slice(0, 40)
         dest = store.tmpImagePath(`soul_edit_${slug}`, '.md')
+      } else {
+        dest = jailClientPath(host, dest)
       }
       writeFileSync(dest, content, 'utf8')
       activity.append({
@@ -228,10 +233,13 @@ reg(
 reg(
   'characters:importSoulMdUrl',
   (async ( url: string) => {
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    if (!url.startsWith('https://')) {
       throw new AppError('VALIDATION', 'errors.invalidSoulUrl')
     }
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000) })
+    assertSoulImportUrl(url)
+    const res = await fetchUntrustedHttps(url, {
+      signal: AbortSignal.timeout(15000)
+    })
     if (!res.ok) {
       throw new AppError('IO', 'errors.soulFetchFailed', String(res.status))
     }

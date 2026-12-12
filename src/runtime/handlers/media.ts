@@ -5,8 +5,10 @@ import { copyFileSync, existsSync, mkdirSync, statSync } from 'fs'
 import { basename, extname, join } from 'path'
 import type { AppSettings } from '../../types/settings'
 import { AppError } from '../../types/errors'
+import { shouldJailClientPaths } from '../../domain/pathJail'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
+import { jailClientPath } from '../pathGuard'
 
 /** Cache-bust token for local media URLs (mtime, or now on race). Exported for tests. */
 export function mediaCacheBust(filePath: string, now = Date.now()): number {
@@ -34,6 +36,9 @@ reg(
   (async (filePath?: string) => {
     let src =
       typeof filePath === 'string' && filePath.trim() ? filePath.trim() : ''
+    if (src) {
+      src = jailClientPath(host, src)
+    }
     if (!src) {
       const win = host.getMainWindow()
       const options: OpenDialogOptionsLike = {
@@ -182,9 +187,14 @@ reg(
     } = await import('../../domain/mediaSaveAs')
 
     let to =
-      typeof destPath === 'string' && destPath.trim()
-        ? destPath.trim()
-        : process.env.IDM_SAVE_PATH || ''
+      host.mode === 'electron'
+        ? ''
+        : typeof destPath === 'string' && destPath.trim()
+          ? destPath.trim()
+          : process.env.IDM_SAVE_PATH || ''
+    if (to && shouldJailClientPaths(host.transport)) {
+      to = jailClientPath(host, to)
+    }
 
     if (!to) {
       // Web / CLI headless: browser attachment via /api/download (never write cwd)

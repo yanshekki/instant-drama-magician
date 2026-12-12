@@ -82,7 +82,9 @@ describe('createRuntime', () => {
     expect(info.channels).toBeGreaterThan(100)
 
     // resolveMediaPath
-    expect(runtime.resolveMediaPath(mediaFile)).toBe(mediaFile)
+    expect(runtime.resolveMediaPath(mediaFile)?.replace(/\\/g, '/')).toMatch(
+      /media\/uploads\/x\.png$/
+    )
     expect(runtime.resolveMediaPath('/etc/passwd')).toBeNull()
     expect(runtime.resolveMediaPath(runtime.mediaRoot)).toBeNull() // directory
     expect(runtime.resolveMediaPath('%2Fnope')).toBeNull()

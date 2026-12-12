@@ -83,7 +83,7 @@ describe('GrokBuildRunner', () => {
     expect(
       parseDeviceAuthOutput('Visit https://example.com/verify token 9988-7766')
     ).toEqual({
-      verificationUrl: 'https://example.com/verify',
+      verificationUrl: null,
       userCode: '9988-7766'
     })
     expect(parseDeviceAuthOutput('no url here')).toEqual({

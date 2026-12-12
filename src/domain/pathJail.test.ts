@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'fs'
+import { join } from 'path'
+import { tmpdir } from 'os'
+import {
+  assertPathInsideAny,
+  assertPathInsideRoot,
+  contentDispositionFilename,
+  isPathInsideRoot,
+  isStaticFileInside,
+  sanitizeStoryId,
+  safeUploadSubdir,
+  shouldJailClientPaths,
+  tmpSoulEditPath
+} from './pathJail'
+
+describe('pathJail', () => {
+  it('jails http and desktop but not cli', () => {
+    expect(shouldJailClientPaths('http')).toBe(true)
+    expect(shouldJailClientPaths('desktop')).toBe(true)
+    expect(shouldJailClientPaths('cli')).toBe(false)
+    expect(shouldJailClientPaths(undefined)).toBe(false)
+  })
+
+  it('sanitizes story ids', () => {
+    expect(sanitizeStoryId('clxyz123')).toBe('clxyz123')
+    expect(() => sanitizeStoryId('../etc')).toThrow(/invalidStoryId/)
+    expect(() => sanitizeStoryId('a/b')).toThrow(/invalidStoryId/)
+    expect(() => sanitizeStoryId('')).toThrow(/invalidStoryId/)
+    expect(() => sanitizeStoryId('bad id!')).toThrow(/invalidStoryId/)
+    expect(() => sanitizeStoryId('x'.repeat(200))).toThrow(/invalidStoryId/)
+  })
+
+  it('confines paths with prefix + sep', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-jail-'))
+    const media = join(dir, 'media')
+    mkdirSync(media)
+    const file = join(media, 'a.mp4')
+    writeFileSync(file, 'x')
+    expect(isPathInsideRoot(media, file)).toBe(true)
+    expect(isPathInsideRoot(media, dir)).toBe(false)
+    expect(assertPathInsideRoot(media, file)).toBeTruthy()
+    expect(() => assertPathInsideRoot(media, join(dir, 'settings.json'))).toThrow(
+      /pathOutsideDataDir/
+    )
+    expect(assertPathInsideAny([media, dir], join(dir, 'settings.json'))).toBeTruthy()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('rejects symlink escape from upload subdir', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-up-'))
+    const media = join(dir, 'media')
+    mkdirSync(media)
+    const dest = safeUploadSubdir(media, 'uploads')
+    expect(dest.startsWith(media)).toBe(true)
+    expect(() => safeUploadSubdir(media, '..')).toThrow(/pathOutsideDataDir/)
+    expect(() => safeUploadSubdir(media, '/tmp')).toThrow(/pathOutsideDataDir/)
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('static prefix uses resolved sep', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-st-'))
+    expect(isStaticFileInside(dir, join(dir, 'index.html'))).toBe(true)
+    expect(isStaticFileInside(dir, dir + 'evil')).toBe(false)
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('strips CRLF from Content-Disposition names', () => {
+    expect(contentDispositionFilename('a\r\n".mp4')).toBe('a.mp4')
+    expect(contentDispositionFilename('/tmp/x')).toBe('x')
+    expect(contentDispositionFilename('')).toBe('download')
+  })
+
+  it('builds a tmp soul edit path', () => {
+    const p = tmpSoulEditPath('/tmp', 'char 1!')
+    expect(p).toMatch(/soul_edit_char_1_/)
+    expect(tmpSoulEditPath('/tmp', '')).toMatch(/soul_edit_character_/)
+  })
+
+  it('blocks symlink pointing outside root when target exists', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-sym-'))
+    const media = join(dir, 'media')
+    mkdirSync(media)
+    const secret = join(dir, 'secret.txt')
+    writeFileSync(secret, 's')
+    const link = join(media, 'link')
+    try {
+      symlinkSync(secret, link)
+      expect(() => assertPathInsideRoot(media, link)).toThrow(/pathOutsideDataDir/)
+    } catch (e) {
+      if ((e as { message?: string }).message?.includes('pathOutsideDataDir')) {
+        /* expected */
+      } else if (process.platform === 'win32') {
+        /* symlink may require privilege */
+      } else {
+        throw e
+      }
+    }
+    rmSync(dir, { recursive: true, force: true })
+  })
+})

@@ -30,6 +30,7 @@ import {
   type ClipTake
 } from '../../domain/clipTakes'
 import { AppError } from '../../types/errors'
+import { sanitizeStoryId } from '../../domain/pathJail'
 
 /**
  * Local media layout under a root directory:
@@ -45,7 +46,7 @@ export class MediaStore {
   }
 
   storyDir(storyId: string): string {
-    return join(this.root, storyId)
+    return join(this.root, sanitizeStoryId(storyId))
   }
 
   clipsDir(storyId: string): string {

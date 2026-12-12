@@ -130,6 +130,11 @@ vi.mock('electron', () => ({
     on(): void {
       /* */
     }
+  },
+  session: {
+    defaultSession: {
+      setPermissionRequestHandler: vi.fn()
+    }
   }
 }))
 
@@ -295,6 +300,15 @@ describe('electron main index', () => {
     await whenReadyCbs[0]()
     expect(menuHandlers).toBeTruthy()
 
+    const { session } = await import('electron')
+    const perm = session.defaultSession.setPermissionRequestHandler as ReturnType<
+      typeof vi.fn
+    >
+    expect(perm).toHaveBeenCalled()
+    const permCb = vi.fn()
+    perm.mock.calls[0][0]({}, 'media', permCb)
+    expect(permCb).toHaveBeenCalledWith(false)
+
     const failLoad = webContents.on.mock.calls.find(
       (c) => c[0] === 'did-fail-load'
     )
@@ -362,6 +376,87 @@ describe('electron main index', () => {
     )
     expect(badRange.status).toBe(416)
 
+    const suffix = protocolHandler(
+      new Request('idm-media://local/?p=' + encodeURIComponent(mediaFile), {
+        headers: { Range: 'bytes=-10' }
+      })
+    )
+    expect([200, 206, 416]).toContain(suffix.status)
+    const openEnd = protocolHandler(
+      new Request('idm-media://local/?p=' + encodeURIComponent(mediaFile), {
+        headers: { Range: 'bytes=10-' }
+      })
+    )
+    expect([200, 206, 416]).toContain(openEnd.status)
+    const unsat = protocolHandler(
+      new Request('idm-media://local/?p=' + encodeURIComponent(mediaFile), {
+        headers: { Range: 'bytes=99999-999999' }
+      })
+    )
+    expect(unsat.status).toBe(416)
+
+    const missingMedia = protocolHandler(
+      new Request(
+        'idm-media://local/?p=' +
+          encodeURIComponent(join(ud, 'media', 'nope.mp4'))
+      )
+    )
+    expect(missingMedia.status).toBe(404)
+
+    const bogus = protocolHandler({ url: '::::' } as Request)
+    expect(bogus.status).toBe(400)
+
+    const prevent = vi.fn()
+    const nav = webContents.on.mock.calls.find((c) => c[0] === 'will-navigate')
+    expect(nav).toBeTruthy()
+    ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'https://evil.example'
+    )
+    expect(prevent).toHaveBeenCalled()
+    prevent.mockClear()
+    ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'file:///tmp/index.html'
+    )
+    expect(prevent).not.toHaveBeenCalled()
+    prevent.mockClear()
+    ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'devtools://devtools'
+    )
+    expect(prevent).not.toHaveBeenCalled()
+
+    const redir = webContents.on.mock.calls.find(
+      (c) => c[0] === 'will-redirect'
+    )
+    expect(redir).toBeTruthy()
+    prevent.mockClear()
+    ;(redir![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'https://evil.example'
+    )
+    expect(prevent).toHaveBeenCalled()
+    prevent.mockClear()
+    ;(redir![1] as (e: { preventDefault: () => void }, url: string) => void)(
+      { preventDefault: prevent },
+      'idm-media://local/?p=x'
+    )
+    expect(prevent).not.toHaveBeenCalled()
+
+    expect(webContents.setWindowOpenHandler).toHaveBeenCalled()
+    const openH = webContents.setWindowOpenHandler.mock.calls[0]?.[0] as () => {
+      action: string
+    }
+    expect(openH()).toEqual({ action: 'deny' })
+
+    const extraContents = { setWindowOpenHandler: vi.fn() }
+    appEvents.emit('web-contents-created', {}, extraContents)
+    expect(extraContents.setWindowOpenHandler).toHaveBeenCalled()
+    expect(extraContents.setWindowOpenHandler.mock.calls[0]?.[0]()).toEqual({
+      action: 'deny'
+    })
+
     // mime types via extension by writing small files
     for (const [ext, ] of [
       ['.webm'],
@@ -382,6 +477,9 @@ describe('electron main index', () => {
         new Request('idm-media://l/?p=' + encodeURIComponent(f))
       )
       expect(r.status).toBe(200)
+      if (ext === '.svg') {
+        expect(r.headers.get('content-security-policy')).toBe('sandbox')
+      }
     }
 
     // menu handlers

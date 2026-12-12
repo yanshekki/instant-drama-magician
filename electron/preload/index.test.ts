@@ -27,8 +27,7 @@ describe('preload', () => {
     await import('./index')
     expect(exposeInMainWorld).toHaveBeenCalled()
     const api = exposeInMainWorld.mock.calls[0][1] as Record<string, any>
-    expect(api._invoke).toBeTypeOf('function')
-    await api._invoke('x', [1])
+    expect(api._invoke).toBeUndefined()
     await api.stories.list()
     await api.stories.get('id')
     await api.stories.create({ title: 't' })

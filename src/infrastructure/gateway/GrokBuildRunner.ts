@@ -133,9 +133,9 @@ export function parseDeviceAuthOutput(text: string): {
   userCode: string | null
 } {
   const urlMatch = text.match(
-    /https:\/\/(?:accounts\.x\.ai|auth\.x\.ai|x\.ai|grok\.com)[^\s"'<>)]*/i
+    /https:\/\/(?:accounts\.x\.ai|auth\.x\.ai)[^\s"'<>)]*/i
   )
-  const anyUrl = urlMatch?.[0] ?? text.match(/https:\/\/[^\s"'<>)]+/i)?.[0] ?? null
+  const anyUrl = urlMatch?.[0] ?? null
   const labeledCode = text.match(
     /(?:code|碼|码)\s*[:：]\s*([A-Z0-9]{3,6}-[A-Z0-9]{3,6}|[A-Z0-9]{6,10})/i
   )

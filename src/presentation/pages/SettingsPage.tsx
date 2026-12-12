@@ -815,6 +815,8 @@ export function SettingsPage(): JSX.Element {
                       <div>
                         <Label>{t('settings.apiKey')}</Label>
                         <Input
+                          type="password"
+                          autoComplete="off"
                           value={settings.apiKey}
                           onChange={(e) => patch('apiKey', e.target.value)}
                           placeholder={settingsApiKeyPlaceholder(
@@ -981,6 +983,8 @@ export function SettingsPage(): JSX.Element {
                     <div>
                       <Label>{t('settings.imageApiKey')}</Label>
                       <Input
+                        type="password"
+                        autoComplete="off"
                         value={settings.imageApiKey}
                         onChange={(e) =>
                           patch('imageApiKey', e.target.value)
@@ -1368,6 +1372,8 @@ export function SettingsPage(): JSX.Element {
                     <div>
                       <Label>{t('settings.videoApiKey')}</Label>
                       <Input
+                        type="password"
+                        autoComplete="off"
                         value={settings.videoApiKey}
                         onChange={(e) =>
                           patch('videoApiKey', e.target.value)
@@ -2000,6 +2006,11 @@ export function SettingsPage(): JSX.Element {
                               t('settings.updateHintDev')
                             )}
                       </p>
+                      {updateState?.channel === 'desktop-packaged' ? (
+                        <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+                          {t('settings.updateIntegrityHint')}
+                        </p>
+                      ) : null}
                     </div>
                     <span className="shrink-0 rounded-full border border-ink-600 bg-ink-950 px-2 py-0.5 font-mono text-[10px] text-ink-300">
                       {settingsUpdateChannelLabel(
@@ -2683,7 +2694,8 @@ export function SettingsPage(): JSX.Element {
                       <div className="mt-1 flex flex-wrap gap-2">
                         <Input
                           className="min-w-0 flex-1 font-mono text-xs"
-                          type="text"
+                          type="password"
+                          autoComplete="off"
                           readOnly
                           value={settings.webServerAuthToken || ''}
                           placeholder={t('settings.webServerTokenEmpty')}

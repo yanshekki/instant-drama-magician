@@ -8,8 +8,10 @@ export function registerDesktopNotifyHandlers(ctx: HandlerContext): void {
   const { reg, host } = ctx
 
   reg('desktopNotify:show', async (raw: DesktopNotifyShowInput) => {
-    const title = typeof raw?.title === 'string' ? raw.title.trim() : ''
-    const body = typeof raw?.body === 'string' ? raw.body.trim() : ''
+    const clean = (s: string): string =>
+      s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, 180)
+    const title = typeof raw?.title === 'string' ? clean(raw.title.trim()) : ''
+    const body = typeof raw?.body === 'string' ? clean(raw.body.trim()) : ''
     if (!title && !body) {
       return { ok: false as const, reason: 'error' as const }
     }

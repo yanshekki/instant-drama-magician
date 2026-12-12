@@ -52,8 +52,12 @@ export interface HandlerShell {
   showItemInFolder: (filePath: string) => void
 }
 
+export type HandlerTransport = 'desktop' | 'http' | 'cli'
+
 export interface HandlerHost {
   mode: 'electron' | 'headless'
+  /** How this runtime was entered. CLI keeps arbitrary local paths; HTTP/desktop jail client paths. */
+  transport?: HandlerTransport
   userData: string
   mediaRoot: string
   appVersion: string

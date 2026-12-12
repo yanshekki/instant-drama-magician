@@ -97,7 +97,7 @@ instant-drama invoke media:checkFfmpeg --json
 
 | 風險 | 緩解 |
 |------|------|
-| 公網 server 無 token | bind `127.0.0.1` 或強 `IDM_AUTH_TOKEN` |
+| 公網／區網 server | 一律需要權杖（未設會自動 mint）。bind `127.0.0.1`；僅可信區網才用 `0.0.0.0` |
 | 誤刪 | sugar delete 需 `--yes`／`IDM_YES=1` |
 | 日誌洩密 | 優先環境變數 |
 | 未知 channel | 以 `channels list` 為準（桌面／web／CLI 同一 registry） |

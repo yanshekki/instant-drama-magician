@@ -24,16 +24,12 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-/** Append token to same-origin API file URLs for <a download> / window.open. */
+/**
+ * Same-origin media/download URLs rely on the HttpOnly cookie set after login.
+ * Query-string tokens are no longer appended (they leak via history / Referer).
+ */
 export function withAuthQuery(url: string): string {
-  if (!url || url.startsWith('blob:') || url.startsWith('data:')) return url
-  const token = getToken()
-  if (!token) return url
-  if (url.includes('token=')) return url
-  const abs = url.startsWith('http')
-    ? url
-    : `${apiBase()}${url.startsWith('/') ? '' : '/'}${url}`
-  return `${abs}${abs.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+  return url
 }
 
 export function triggerBrowserDownload(
@@ -91,6 +87,7 @@ export async function uploadBrowserFile(
   })
   const res = await fetch(`${apiBase()}/api/upload?${q.toString()}`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       ...authHeaders(),
       'Content-Type': file.type || 'application/octet-stream'

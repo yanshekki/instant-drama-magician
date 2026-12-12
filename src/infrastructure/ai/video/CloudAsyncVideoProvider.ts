@@ -14,6 +14,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import type { VideoGenRequest, VideoGenResult } from '../../../types/domain'
 import { AppError, mapHttpStatusToVideoError } from '../../../types/errors'
+import {
+  assertFalQueueUrl,
+  fetchUntrustedHttps
+} from '../../../domain/outboundUrl'
 import type { VideoProvider, VideoProviderStatus } from './types'
 import { isRetryableError, sleep, withRetries } from './httpUtils'
 import { mimeFromPath } from './SeedanceVideoProvider'
@@ -388,6 +392,8 @@ export class CloudAsyncVideoProvider implements VideoProvider {
     if (!reqId || !statusUrl) {
       throw new AppError('VIDEO_JOB_FAILED', 'errors.videoApiMissingJobId')
     }
+    assertFalQueueUrl(statusUrl)
+    if (responseUrl) assertFalQueueUrl(responseUrl)
     return { jobId: reqId, pollUrl: statusUrl, responseUrl }
   }
 
@@ -570,7 +576,8 @@ export class CloudAsyncVideoProvider implements VideoProvider {
     const sendGoogleKey =
       this.flavor === 'google-veo' &&
       url.includes('generativelanguage.googleapis.com')
-    const res = await this.fetchFn(url, {
+    const res = await fetchUntrustedHttps(url, {
+      fetchImpl: this.fetchFn,
       headers: sendGoogleKey ? { 'x-goog-api-key': this.apiKey } : {},
       signal: AbortSignal.timeout(videoDownloadAbortMs(this.timeoutSec))
     })

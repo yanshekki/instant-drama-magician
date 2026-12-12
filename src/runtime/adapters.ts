@@ -1,18 +1,15 @@
 /**
  * Platform adapters for HandlerHost (electron vs headless CLI/web).
  */
-import { execFile } from 'child_process'
-import { promisify } from 'util'
 import { existsSync } from 'fs'
 import { AppError } from '../types/errors'
+import { openExternalUrlSafe, openPathSafe } from '../domain/safeOpen'
 import type {
   HandlerDialog,
   HandlerShell,
   OpenDialogOptionsLike,
   SaveDialogOptionsLike
 } from './HandlerHost'
-
-const execFileAsync = promisify(execFile)
 
 export function createHeadlessDialog(): HandlerDialog {
   return {
@@ -54,13 +51,7 @@ export function createHeadlessShell(): HandlerShell {
   return {
     openExternal: async (url: string) => {
       try {
-        if (process.platform === 'darwin') {
-          await execFileAsync('open', [url])
-        } else if (process.platform === 'win32') {
-          await execFileAsync('cmd', ['/c', 'start', '', url])
-        } else {
-          await execFileAsync('xdg-open', [url])
-        }
+        await openExternalUrlSafe(url)
       } catch {
         // Non-fatal in headless/server environments
         if (process.env.IDM_DEBUG) {
@@ -71,13 +62,7 @@ export function createHeadlessShell(): HandlerShell {
     },
     openPath: async (filePath: string) => {
       try {
-        if (process.platform === 'darwin') {
-          await execFileAsync('open', [filePath])
-        } else if (process.platform === 'win32') {
-          await execFileAsync('cmd', ['/c', 'start', '', filePath])
-        } else {
-          await execFileAsync('xdg-open', [filePath])
-        }
+        await openPathSafe(filePath)
         return ''
       } catch (e) {
         return e instanceof Error ? e.message : String(e)

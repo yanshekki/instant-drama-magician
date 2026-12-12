@@ -261,7 +261,8 @@ export const CORE_CHANNELS: ChannelSpec[] = [
     channel: 'app:importFullBackup',
     description: 'Import full backup zip',
     argsHint: '["/path/to.zip"]',
-    destructive: true
+    destructive: true,
+    desktopOnly: true
   },
   {
     channel: 'project:exportBackup',
@@ -288,8 +289,8 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   },
   { channel: 'updates:status', description: 'Update status (channel-aware)' },
   { channel: 'updates:check', description: 'Check GitHub Releases (desktop packaged)' },
-  { channel: 'updates:download', description: 'Download desktop update' },
-  { channel: 'updates:install', description: 'Quit and install desktop update' },
+  { channel: 'updates:download', description: 'Download desktop update', desktopOnly: true },
+  { channel: 'updates:install', description: 'Quit and install desktop update', desktopOnly: true },
   { channel: 'updates:checkNpm', description: 'Check npm registry for CLI package' },
   {
     channel: 'updates:openReleasePage',
@@ -327,7 +328,8 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   {
     channel: 'activity:openLogFolder',
     description: 'activity: open log folder',
-    argsHint: '[{...}]'
+    argsHint: '[{...}]',
+    desktopOnly: true
   },
   {
     channel: 'activity:query',
@@ -486,7 +488,8 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   {
     channel: 'gateway:openAdmin',
     description: 'gateway: open admin',
-    argsHint: '[{...}]'
+    argsHint: '[{...}]',
+    desktopOnly: true
   },
   {
     channel: 'gateway:status',
@@ -559,6 +562,7 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   },
   {
     channel: 'media:openClip',
+    desktopOnly: true,
     description: 'media: open clip',
     argsHint: '[{...}]'
   },
@@ -867,12 +871,14 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   {
     channel: 'webServer:generateToken',
     description: 'webServer: generate token',
-    argsHint: '[{...}]'
+    argsHint: '[{...}]',
+    desktopOnly: true
   },
   {
     channel: 'webServer:start',
     description: 'webServer: start',
-    argsHint: '[{...}]'
+    argsHint: '[{...}]',
+    desktopOnly: true
   },
   {
     channel: 'webServer:status',
@@ -882,7 +888,8 @@ export const CORE_CHANNELS: ChannelSpec[] = [
   {
     channel: 'webServer:stop',
     description: 'webServer: stop',
-    argsHint: '[{...}]'
+    argsHint: '[{...}]',
+    desktopOnly: true
   },
   {
     channel: 'media:previewTts',

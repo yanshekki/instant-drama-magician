@@ -19,15 +19,32 @@ import { basename, extname, join, resolve } from 'path'
 import { createRuntime, type AppRuntime } from '../../runtime/createRuntime'
 import { pathToFileUrl } from '../../domain/appPaths'
 import { toAppError } from '../../types/errors'
-import { randomBytes } from 'crypto'
 import type { PrismaClient } from '../../types/prisma'
+import {
+  applyHttpInvokeGuards,
+  isHttpChannelAllowed,
+  redactHttpInvokeResult
+} from '../../domain/httpChannelPolicy'
+import {
+  contentDispositionFilename,
+  isStaticFileInside,
+  safeUploadSubdir
+} from '../../domain/pathJail'
+import {
+  authCookieHeader,
+  clearAuthCookieHeader,
+  corsHeadersForRequest,
+  tokenFromAuthorization,
+  tokenFromCookieHeader,
+  tokensEqual
+} from '../../domain/webAuth'
 
 export interface WebServerStartOptions {
   dataDir: string
   port: number
   host?: string
   authToken?: string
-  /** When true, skip auth (dev only). */
+  /** When true, skip auth (local tests / explicit escape hatch only). */
   authDisabled?: boolean
   staticDir?: string
   appVersion?: string
@@ -69,6 +86,11 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon'
 }
 
+const INVOKE_MAX_BYTES = 4 * 1024 * 1024
+const UPLOAD_MAX_BYTES = 512 * 1024 * 1024
+const REQUEST_TIMEOUT_MS = 30 * 60 * 1000
+const MAX_PARALLEL_GEN = 4
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -77,14 +99,14 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
-  return readBodyBuffer(req).then((b) => b.toString('utf8'))
+function readBody(req: IncomingMessage, maxBytes = INVOKE_MAX_BYTES): Promise<string> {
+  return readBodyBuffer(req, maxBytes).then((b) => b.toString('utf8'))
 }
 
 /** Exported for unit tests (upload size limit). */
 export function readBodyBuffer(
   req: IncomingMessage,
-  maxBytes = 512 * 1024 * 1024
+  maxBytes = UPLOAD_MAX_BYTES
 ): Promise<Buffer> {
   return new Promise((resolveBody, reject) => {
     const chunks: Buffer[] = []
@@ -93,7 +115,13 @@ export function readBodyBuffer(
       const buf = Buffer.from(c)
       total += buf.length
       if (total > maxBytes) {
-        reject(new Error('Upload too large (max 512MB)'))
+        reject(
+          new Error(
+            maxBytes <= INVOKE_MAX_BYTES
+              ? 'Request too large'
+              : 'Upload too large (max 512MB)'
+          )
+        )
         req.destroy()
         return
       }
@@ -104,9 +132,7 @@ export function readBodyBuffer(
   })
 }
 
-export function generateWebServerToken(): string {
-  return randomBytes(24).toString('hex')
-}
+export { generateWebServerToken } from '../../domain/webServerToken'
 
 
 /** Exported for residual unit tests. */
@@ -119,9 +145,8 @@ export function isLoopbackRemote(ra: string | undefined): boolean {
 }
 
 /**
- * Health and invoke must agree. Empty token still requires auth on LAN
- * (loopback-only anonymous). Otherwise the SPA skips login and every
- * /api/invoke 401s — which used to open the legal-accept modal forever.
+ * Health and invoke must agree. Empty token is never anonymous — loopback
+ * still requires a minted token (desktop UI uses IPC, not this HTTP path).
  */
 export function requestRequiresAuth(opts: {
   authDisabled: boolean
@@ -129,19 +154,21 @@ export function requestRequiresAuth(opts: {
   remoteAddress?: string
 }): boolean {
   if (opts.authDisabled) return false
-  if (opts.authToken.trim()) return true
-  return !isLoopbackRemote(opts.remoteAddress)
+  void opts.authToken
+  void opts.remoteAddress
+  return true
 }
 
 
-/** Bearer token from Authorization or ?token= query (exported for residual tests). */
+/** Bearer token from Authorization (query `token=` is ignored for auth). */
 export function tokenFromRequestUrl(
   authorization: string | undefined,
   url: string | undefined,
   host: string | undefined
 ): string {
-  const h = authorization || ''
-  if (h.toLowerCase().startsWith('bearer ')) return h.slice(7).trim()
+  const fromHeader = tokenFromAuthorization(authorization)
+  if (fromHeader) return fromHeader
+  // Residual tests still cover query parsing; auth no longer trusts it.
   try {
     const u = new URL(url || '/', `http://${host || 'localhost'}`)
     return (u.searchParams.get('token') || '').trim()
@@ -150,16 +177,23 @@ export function tokenFromRequestUrl(
   }
 }
 
+function requestToken(req: IncomingMessage): string {
+  const fromHeader = tokenFromAuthorization(req.headers.authorization)
+  if (fromHeader) return fromHeader
+  return tokenFromCookieHeader(req.headers.cookie)
+}
+
 export class EmbeddedWebServer {
   private server: Server | null = null
   private runtime: AppRuntime | null = null
   private port = 8787
-  private host = '0.0.0.0'
+  private host = '127.0.0.1'
   private authToken = ''
   private authDisabled = false
   private staticDir = ''
   private appVersion = '1.0.0'
   private lastError: string | null = null
+  private genInFlight = 0
 
   getStatus(): WebServerStatus {
     const running = Boolean(this.server?.listening)
@@ -171,7 +205,7 @@ export class EmbeddedWebServer {
       host: this.host,
       url: `http://${displayHost}:${this.port}/`,
       authToken: this.authToken,
-      authRequired: !this.authDisabled && Boolean(this.authToken),
+      authRequired: !this.authDisabled,
       authDisabled: this.authDisabled,
       staticReady: this.staticDir ? existsSync(this.staticDir) : false,
       error: this.lastError,
@@ -185,7 +219,7 @@ export class EmbeddedWebServer {
     }
 
     this.port = Math.max(1, Math.min(65535, Math.floor(opts.port) || 8787))
-    this.host = (opts.host || '0.0.0.0').trim() || '0.0.0.0'
+    this.host = (opts.host || '127.0.0.1').trim() || '127.0.0.1'
     this.authToken = (opts.authToken || '').trim()
     this.authDisabled = Boolean(opts.authDisabled)
     this.appVersion = opts.appVersion || '1.0.0'
@@ -193,6 +227,7 @@ export class EmbeddedWebServer {
       opts.staticDir || join(process.cwd(), 'out', 'renderer')
     )
     this.lastError = null
+    this.genInFlight = 0
 
     const dataDir = resolve(opts.dataDir)
     mkdirSync(dataDir, { recursive: true })
@@ -205,6 +240,7 @@ export class EmbeddedWebServer {
         appVersion: this.appVersion,
         isPackaged: opts.isPackaged,
         platform: process.platform,
+        transport: 'http',
         hostOverrides: opts.getPrisma
           ? { getPrisma: opts.getPrisma }
           : undefined
@@ -220,6 +256,14 @@ export class EmbeddedWebServer {
     const staticDir = this.staticDir
     const appVersion = this.appVersion
 
+    const maybeSetAuthCookie = (req: IncomingMessage, res: ServerResponse): void => {
+      if (authDisabled || !authToken) return
+      const presented = requestToken(req)
+      if (presented && tokensEqual(presented, authToken)) {
+        res.setHeader('Set-Cookie', authCookieHeader(authToken))
+      }
+    }
+
     const checkAuth = (req: IncomingMessage): boolean => {
       if (
         !requestRequiresAuth({
@@ -230,12 +274,9 @@ export class EmbeddedWebServer {
       ) {
         return true
       }
-      const bearer = tokenFromRequestUrl(
-        req.headers.authorization,
-        req.url,
-        req.headers.host
-      )
-      return Boolean(authToken) && bearer === authToken
+      if (!authToken) return false
+      const presented = requestToken(req)
+      return Boolean(presented) && tokensEqual(presented, authToken)
     }
 
     const serveStatic = (req: IncomingMessage, res: ServerResponse): void => {
@@ -251,13 +292,13 @@ export class EmbeddedWebServer {
       if (rel === '/') rel = '/index.html'
       let filePath = join(staticDir, rel)
       if (
-        !filePath.startsWith(staticDir) ||
+        !isStaticFileInside(staticDir, filePath) ||
         !existsSync(filePath) ||
         statSync(filePath).isDirectory()
       ) {
         filePath = join(staticDir, 'index.html')
       }
-      if (!existsSync(filePath)) {
+      if (!existsSync(filePath) || !isStaticFileInside(staticDir, filePath)) {
         res.writeHead(404)
         res.end('Not found')
         return
@@ -276,13 +317,15 @@ export class EmbeddedWebServer {
     this.server = createServer(async (req, res) => {
       const method = req.method || 'GET'
       const url = req.url || '/'
+      req.setTimeout(REQUEST_TIMEOUT_MS)
 
-      res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*')
-      res.setHeader(
-        'Access-Control-Allow-Headers',
-        'Authorization, Content-Type'
-      )
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+      const cors = corsHeadersForRequest({
+        origin: typeof req.headers.origin === 'string' ? req.headers.origin : '',
+        host: typeof req.headers.host === 'string' ? req.headers.host : ''
+      })
+      for (const [k, v] of Object.entries(cors)) {
+        res.setHeader(k, v)
+      }
       if (method === 'OPTIONS') {
         res.writeHead(204)
         res.end()
@@ -309,11 +352,18 @@ export class EmbeddedWebServer {
           return
         }
 
+        if (method === 'POST' && url.startsWith('/api/logout')) {
+          res.setHeader('Set-Cookie', clearAuthCookieHeader())
+          sendJson(res, 200, { ok: true })
+          return
+        }
+
         if (method === 'GET' && url.startsWith('/api/channels')) {
           if (!checkAuth(req)) {
             sendJson(res, 401, { message: 'Unauthorized' })
             return
           }
+          maybeSetAuthCookie(req, res)
           sendJson(res, 200, { channels: runtime.channels() })
           return
         }
@@ -327,7 +377,8 @@ export class EmbeddedWebServer {
             })
             return
           }
-          const raw = await readBody(req)
+          maybeSetAuthCookie(req, res)
+          const raw = await readBody(req, INVOKE_MAX_BYTES)
           let parsed: { channel?: string; args?: unknown[] }
           try {
             parsed = JSON.parse(raw || '{}') as {
@@ -344,9 +395,32 @@ export class EmbeddedWebServer {
             sendJson(res, 400, { message: 'channel is required' })
             return
           }
+          if (!isHttpChannelAllowed(channel)) {
+            sendJson(res, 403, {
+              code: 'VALIDATION',
+              message: 'errors.httpChannelDenied'
+            })
+            return
+          }
+          const heavy =
+            channel === 'generation:run' || channel.endsWith(':aiFill')
+          if (heavy) {
+            if (this.genInFlight >= MAX_PARALLEL_GEN) {
+              sendJson(res, 429, {
+                code: 'RATE_LIMIT',
+                message: 'errors.rateLimitHint'
+              })
+              return
+            }
+            this.genInFlight += 1
+          }
           try {
-            const result = await runtime.invoke(channel, args)
-            sendJson(res, 200, { ok: true, result })
+            const guarded = applyHttpInvokeGuards(channel, args)
+            const result = await runtime.invoke(channel, guarded)
+            sendJson(res, 200, {
+              ok: true,
+              result: redactHttpInvokeResult(channel, result)
+            })
           } catch (err) {
             const body = toAppError(err)
             const status =
@@ -358,6 +432,8 @@ export class EmbeddedWebServer {
                     ? 401
                     : 500
             sendJson(res, status, { ok: false, error: body })
+          } finally {
+            if (heavy) this.genInFlight = Math.max(0, this.genInFlight - 1)
           }
           return
         }
@@ -367,6 +443,7 @@ export class EmbeddedWebServer {
             sendJson(res, 401, { message: 'Unauthorized' })
             return
           }
+          maybeSetAuthCookie(req, res)
           const u = new URL(url, `http://${req.headers.host}`)
           const p = u.searchParams.get('p') || ''
           const abs = runtime.resolveMediaPath(p)
@@ -376,11 +453,17 @@ export class EmbeddedWebServer {
             return
           }
           const st = statSync(abs)
-          res.writeHead(200, {
+          const ext = extname(abs).toLowerCase()
+          const headers: Record<string, string | number> = {
             'Content-Type': mimeFor(abs),
             'Content-Length': st.size,
-            'Cache-Control': 'private, max-age=60'
-          })
+            'Cache-Control': 'private, max-age=60',
+            'X-Content-Type-Options': 'nosniff'
+          }
+          if (ext === '.svg') {
+            headers['Content-Security-Policy'] = 'sandbox'
+          }
+          res.writeHead(200, headers)
           createReadStream(abs).pipe(res)
           return
         }
@@ -391,6 +474,7 @@ export class EmbeddedWebServer {
             sendJson(res, 401, { message: 'Unauthorized' })
             return
           }
+          maybeSetAuthCookie(req, res)
           const u = new URL(url, `http://${req.headers.host}`)
           const p = u.searchParams.get('p') || ''
           const abs = runtime.resolveMediaPath(p)
@@ -400,12 +484,13 @@ export class EmbeddedWebServer {
             return
           }
           const st = statSync(abs)
-          const name = basename(abs)
+          const name = contentDispositionFilename(basename(abs))
           res.writeHead(200, {
             'Content-Type': mimeFor(abs),
             'Content-Length': st.size,
-            'Content-Disposition': `attachment; filename="${name.replace(/"/g, '')}"`,
-            'Cache-Control': 'no-store'
+            'Content-Disposition': `attachment; filename="${name}"`,
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
           })
           createReadStream(abs).pipe(res)
           return
@@ -417,6 +502,7 @@ export class EmbeddedWebServer {
             sendJson(res, 401, { message: 'Unauthorized' })
             return
           }
+          maybeSetAuthCookie(req, res)
           try {
             const u = new URL(url, `http://${req.headers.host}`)
             const rawName = u.searchParams.get('name') || `upload-${Date.now()}`
@@ -424,17 +510,16 @@ export class EmbeddedWebServer {
               /[^\w.\-()+\u4e00-\u9fff]/g,
               '_'
             )
-            const sub = (u.searchParams.get('subdir') || 'uploads').replace(
-              /\.\./g,
-              ''
+            const destDir = safeUploadSubdir(
+              runtime.mediaRoot,
+              u.searchParams.get('subdir')
             )
-            const destDir = join(runtime.mediaRoot, sub || 'uploads')
             mkdirSync(destDir, { recursive: true })
             const dest = join(
               destDir,
               `${Date.now()}-${safeName || 'file'}`
             )
-            const buf = await readBodyBuffer(req)
+            const buf = await readBodyBuffer(req, UPLOAD_MAX_BYTES)
             writeFileSync(dest, buf)
             sendJson(res, 200, {
               ok: true,
@@ -499,6 +584,7 @@ export class EmbeddedWebServer {
       this.runtime = null
     }
     this.lastError = null
+    this.genInFlight = 0
     return this.getStatus()
   }
 }

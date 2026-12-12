@@ -97,7 +97,7 @@ instant-drama invoke media:checkFfmpeg --json
 
 | Risk | Mitigation |
 |------|------------|
-| Public server without token | Bind `127.0.0.1` or strong `IDM_AUTH_TOKEN` |
+| Public / LAN server | Token always required (auto-minted if omitted). Bind `127.0.0.1`; use `0.0.0.0` only on trusted LAN |
 | Accidental delete | `--yes` / `IDM_YES=1` required for sugar deletes |
 | Secrets in logs | Prefer env vars |
 | Unknown channel | `channels list` is source of truth (desktop/web/CLI share one registry) |

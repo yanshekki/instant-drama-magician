@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
@@ -48,6 +48,77 @@ describe('createHandlerContext', () => {
       // generation is cached
       expect(ctx.generation()).toBe(ctx.generation())
     } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('injects in-memory grok gateway key when binding the AI client', async () => {
+    const gw = await import('../../infrastructure/gateway/GrokGatewayService')
+    const spy = vi.spyOn(gw, 'getGrokGatewayService').mockReturnValue({
+      getLocalApiKey: () => 'gk_live_injected_key'
+    } as never)
+    const dir = mkdtempSync(join(tmpdir(), 'idm-ctx-gw-'))
+    try {
+      const settingsStore = new SettingsStore(join(dir, 'settings.json'))
+      settingsStore.save({
+        llmProvider: 'grok-gateway',
+        imageProvider: 'grok-gateway',
+        videoProvider: 'grok-gateway',
+        apiKey: ''
+      })
+      const host: HandlerHost = {
+        mode: 'headless',
+        userData: dir,
+        mediaRoot: join(dir, 'media'),
+        appVersion: 'test',
+        isPackaged: false,
+        platform: 'linux',
+        getPrisma: () => createMockPrisma() as never,
+        settingsStore,
+        activity: new ActivityLog(join(dir, 'activity.log')),
+        dialog: createHeadlessDialog(),
+        shell: createHeadlessShell(),
+        getMainWindow: () => null
+      }
+      const ctx = createHandlerContext(() => undefined, host)
+      ctx.rebindAi({
+        ...ctx.settings,
+        llmProvider: 'openai-compatible',
+        imageProvider: 'same-as-llm',
+        videoProvider: 'same-as-llm',
+        apiKey: 'sk-keep'
+      })
+      ctx.rebindAi({
+        ...ctx.settings,
+        llmProvider: 'grok-gateway',
+        imageProvider: 'same-as-llm',
+        videoProvider: 'same-as-llm',
+        apiKey: 'gk_live_stale'
+      })
+      ctx.rebindAi({
+        ...ctx.settings,
+        llmProvider: 'openai-compatible',
+        imageProvider: 'grok-gateway',
+        videoProvider: 'grok-gateway',
+        apiKey: 'sk-keep'
+      })
+      spy.mockReturnValue({} as never)
+      ctx.rebindAi({
+        ...ctx.settings,
+        llmProvider: 'grok-gateway',
+        apiKey: ''
+      })
+      spy.mockImplementation(() => {
+        throw new Error('gateway unavailable')
+      })
+      ctx.rebindAi({
+        ...ctx.settings,
+        llmProvider: 'grok-gateway',
+        apiKey: ''
+      })
+      expect(ctx.aiClient).toBeTruthy()
+    } finally {
+      spy.mockRestore()
       rmSync(dir, { recursive: true, force: true })
     }
   })

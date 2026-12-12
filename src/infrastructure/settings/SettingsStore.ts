@@ -1,4 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import {
+  chmodPrivateFile,
+  SETTINGS_FILE_MODE,
+  stripEphemeralGatewayKeys
+} from '../../domain/settingsSecrets'
 import { dirname, join } from 'path'
 import { migrateGatewayDefaults } from '../../domain/gatewayDefaults'
 import { coerceLlmProviderPreset } from '../../domain/openaiCompatible'
@@ -46,10 +51,19 @@ export class SettingsStore {
           merged.model = 'grok-4.5'
         }
         this.lastLoadMigrated = migrated
+        const stripped = stripEphemeralGatewayKeys(merged)
+        const strippedSecrets =
+          stripped.apiKey !== merged.apiKey ||
+          stripped.imageApiKey !== merged.imageApiKey ||
+          stripped.videoApiKey !== merged.videoApiKey
+        if (strippedSecrets) {
+          merged = stripped
+        }
         this.cache = merged
         // Persist when new default fields were backfilled (e.g. webServerPort 8787)
         const shouldPersist =
           migrated ||
+          strippedSecrets ||
           raw.llmProvider === undefined ||
           raw.model === 'grok-cli' ||
           !raw.model ||
@@ -59,7 +73,13 @@ export class SettingsStore {
           raw.webServerAuthToken === undefined
         if (shouldPersist) {
           mkdirSync(dirname(this.filePath), { recursive: true })
-          writeFileSync(this.filePath, JSON.stringify(merged, null, 2), 'utf-8')
+          writeFileSync(this.filePath, JSON.stringify(merged, null, 2), {
+            encoding: 'utf-8',
+            mode: SETTINGS_FILE_MODE
+          })
+          chmodPrivateFile(this.filePath)
+        } else {
+          chmodPrivateFile(this.filePath)
         }
         return this.cache
       }
@@ -72,9 +92,15 @@ export class SettingsStore {
   }
 
   save(partial: Partial<AppSettings>): AppSettings {
-    const next = mergeSettings({ ...this.load(), ...partial })
+    const next = stripEphemeralGatewayKeys(
+      mergeSettings({ ...this.load(), ...partial })
+    )
     mkdirSync(dirname(this.filePath), { recursive: true })
-    writeFileSync(this.filePath, JSON.stringify(next, null, 2), 'utf-8')
+    writeFileSync(this.filePath, JSON.stringify(next, null, 2), {
+      encoding: 'utf-8',
+      mode: SETTINGS_FILE_MODE
+    })
+    chmodPrivateFile(this.filePath)
     this.cache = next
     return next
   }

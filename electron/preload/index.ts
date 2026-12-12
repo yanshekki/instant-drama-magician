@@ -11,17 +11,7 @@ import type {
 } from '../../src/types/domain'
 import type { ElectronApi } from '../../src/types/electron-api'
 
-/** Escape hatch for renderer polyfills when a namespace is missing after hot reload. */
-function invokeChannel(channel: string, args: unknown[] = []): Promise<unknown> {
-  return ipcRenderer.invoke(channel, ...args)
-}
-
-const api: ElectronApi & {
-  /** @internal */
-  _invoke?: (channel: string, args?: unknown[]) => Promise<unknown>
-} = {
-  _invoke: (channel: string, args: unknown[] = []) =>
-    invokeChannel(channel, args),
+const api: ElectronApi = {
   stories: {
     list: () => ipcRenderer.invoke('stories:list'),
     get: (id: string) => ipcRenderer.invoke('stories:get', id),

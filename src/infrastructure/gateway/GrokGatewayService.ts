@@ -9,8 +9,9 @@
  * - Provides official `grok login --oauth`, `grok login --device-auth`, `grok logout`,
  *   Hermes Local Proxy (`127.0.0.1:8645`) detection, and Google Antigravity (`agy`) skill setup.
  */
-import { randomBytes, randomUUID } from 'crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'crypto'
 import { existsSync } from 'fs'
+import { execFileSync } from 'child_process'
 import {
   createServer,
   type IncomingMessage,
@@ -89,21 +90,22 @@ export function whichOnPath(
   } = {}
 ): string | null {
   const platform = opts.platform ?? process.platform
-  const exec =
-    opts.execSync ??
-    ((cmd: string, o: { encoding: BufferEncoding }) => {
-      const { execSync } = require('child_process') as typeof import('child_process')
-      return execSync(cmd, o)
-    })
   const exists = opts.exists ?? ((p: string) => existsSync(p))
+  if (!/^[A-Za-z0-9._-]+$/.test(command)) return null
   try {
-    const which = exec(
-      platform === 'win32' ? `where ${command}` : `command -v ${command}`,
-      { encoding: 'utf-8' as const }
-    )
-      .trim()
-      .split(/\r?\n/)[0]
-    if (which && exists(which)) return which
+    let which = ''
+    if (opts.execSync) {
+      which = opts.execSync(
+        platform === 'win32' ? `where ${command}` : `command -v ${command}`,
+        { encoding: 'utf-8' as const }
+      )
+    } else {
+      which = execFileSync(platform === 'win32' ? 'where' : 'which', [command], {
+        encoding: 'utf-8'
+      })
+    }
+    const first = which.trim().split(/\r?\n/)[0]
+    if (first && exists(first)) return first
   } catch {
     /* not on PATH */
   }
@@ -267,6 +269,10 @@ export class GrokGatewayService {
 
   get adminUrl(): string {
     return 'https://accounts.x.ai'
+  }
+
+  getLocalApiKey(): string {
+    return this.localApiKey
   }
 
   /** Legacy helper retained (`'in-process'` built-in bridge, no gctoac needed). */
@@ -610,7 +616,10 @@ export class GrokGatewayService {
     const hdr = String(req.headers.authorization ?? '').trim()
     if (!hdr) return false
     const token = hdr.replace(/^Bearer\s+/i, '').trim()
-    return token === this.localApiKey
+    const a = Buffer.from(token)
+    const b = Buffer.from(this.localApiKey)
+    if (a.length !== b.length) return false
+    return timingSafeEqual(a, b)
   }
 
   private async startLoopbackServer(): Promise<void> {
@@ -653,8 +662,7 @@ export class GrokGatewayService {
       sendJson(res, 200, {
         ok: true,
         mode: 'in-process-grok-build',
-        host: '127.0.0.1',
-        authenticated: this.cachedAuth?.ok ?? null
+        host: '127.0.0.1'
       })
       return
     }

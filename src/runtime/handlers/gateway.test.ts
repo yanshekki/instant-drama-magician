@@ -29,7 +29,7 @@ describe('registerGatewayHandlers', () => {
       hermesProxyOk: true,
       port: 3847,
       baseUrl: 'http://127.0.0.1:8080',
-      adminUrl: 'http://127.0.0.1:8181'
+      adminUrl: 'http://127.0.0.1:3847/admin'
     }
     const gw = {
       getStatus: vi.fn(async () => status),
@@ -64,7 +64,7 @@ describe('registerGatewayHandlers', () => {
         status: { ...status, agySkillInstalled: true }
       })),
       baseUrl: 'http://127.0.0.1:8080',
-      adminUrl: 'http://127.0.0.1:8181'
+      adminUrl: 'http://127.0.0.1:3847/admin'
     }
     vi.spyOn(gwMod, 'getGrokGatewayService').mockReturnValue(gw as never)
     vi.spyOn(gwMod.GrokGatewayService, 'grokBuildInstallUrl').mockReturnValue('http://i')
@@ -217,7 +217,13 @@ describe('registerGatewayHandlers', () => {
     const h2 = (ctx2 as { handlers: Map<string, unknown> }).handlers
     await expect(
       invokeRegistered(h2 as never, 'gateway:openAdmin', 'http://custom')
-    ).resolves.toMatchObject({ via: 'external', url: 'http://custom' })
+    ).resolves.toMatchObject({
+      via: 'external',
+      url: expect.stringContaining('127.0.0.1:3847')
+    })
+    expect(openExternal).toHaveBeenCalledWith(
+      expect.stringContaining('127.0.0.1:3847')
+    )
   })
 
   it('ai probe/list/test/presets', async () => {

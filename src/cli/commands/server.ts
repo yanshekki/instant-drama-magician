@@ -7,6 +7,8 @@ import { EXIT } from '../types'
 import { emitFailure, printErr, printHuman } from '../output'
 import { defaultDataDir } from '../config'
 import { EmbeddedWebServer } from '../../infrastructure/webserver/EmbeddedWebServer'
+import { SettingsStore } from '../../infrastructure/settings/SettingsStore'
+import { resolveOrMintWebAuthToken } from '../../domain/webServerToken'
 
 export async function cmdServer(
   globals: CliGlobalOptions,
@@ -18,7 +20,7 @@ export async function cmdServer(
     emitFailure(
       globals,
       {
-        message: 'Usage: idm server start [--port 8787] [--host 0.0.0.0]',
+        message: 'Usage: idm server start [--port 8787] [--host 127.0.0.1]',
         code: 'USAGE'
       },
       EXIT.USAGE
@@ -29,7 +31,7 @@ export async function cmdServer(
     flags.port || process.env.IDM_PORT || 8787
   )
   const host = String(
-    flags.host || process.env.IDM_HOST || '0.0.0.0'
+    flags.host || process.env.IDM_HOST || '127.0.0.1'
   )
   const dataDir = resolve(
     globals.dataDir || process.env.IDM_DATA_DIR || defaultDataDir()
@@ -54,12 +56,32 @@ export async function cmdServer(
     )
   )
 
+  if (authDisabled) {
+    printErr(
+      '[idm-server] WARNING: IDM_AUTH_DISABLED is on — local tests only'
+    )
+  }
+  const settingsStore = new SettingsStore(SettingsStore.defaultPath(dataDir))
+  const stored = settingsStore.load()
+  const minted = resolveOrMintWebAuthToken({
+    envToken: authToken,
+    storedToken: stored.webServerAuthToken || '',
+    authDisabled,
+    save: (token) => {
+      settingsStore.save({ webServerAuthToken: token })
+    }
+  })
+  if (minted.minted && !globals.json) {
+    printHuman('[idm-server] generated auth token (saved to settings.json)')
+    printHuman(`[idm-server] IDM_AUTH_TOKEN=${minted.token}`)
+  }
+
   const server = new EmbeddedWebServer()
   const status = await server.start({
     dataDir,
     port,
     host,
-    authToken,
+    authToken: minted.token,
     authDisabled,
     staticDir,
     appVersion: process.env.npm_package_version || '1.0.0',
@@ -78,11 +100,7 @@ export async function cmdServer(
     )
     printHuman(
       `[idm-server] auth=${
-        status.authDisabled
-          ? 'DISABLED'
-          : status.authRequired
-            ? 'token required'
-            : 'loopback-only'
+        status.authDisabled ? 'DISABLED' : 'token required'
       }`
     )
     printHuman(`[idm-server] channels=${status.channels}`)

@@ -3,7 +3,7 @@
  * Owns dataDir, Prisma, settings, media root, and full channel → handler map.
  */
 import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
-import { dirname, join, resolve as pathResolve, sep } from 'path'
+import { dirname, join, resolve as pathResolve } from 'path'
 import { PrismaClient } from '../types/prisma'
 import { SettingsStore } from '../infrastructure/settings/SettingsStore'
 import { ActivityLog } from '../infrastructure/activity/ActivityLog'
@@ -21,6 +21,7 @@ import {
   normalizePrismaSqliteUrl,
   pathToFileUrl
 } from '../domain/appPaths'
+import { isPathInsideRoot, resolveMaybeRealpath } from '../domain/pathJail'
 
 /**
  * Channel handlers are registered with concrete parameter types; IPC always
@@ -37,6 +38,8 @@ export interface RuntimeOptions {
   appVersion?: string
   platform?: string
   isPackaged?: boolean
+  /** desktop = Electron IPC; http = EmbeddedWebServer; cli = local in-process. */
+  transport?: import('./HandlerHost').HandlerTransport
   /** Override host adapters (Electron injects real dialog/shell). */
   hostOverrides?: Partial<HandlerHost>
 }
@@ -114,8 +117,13 @@ export function createRuntime(opts: RuntimeOptions): AppRuntime {
 
   let lastProgress: unknown = null
 
+  const transport =
+    opts.transport ??
+    (opts.hostOverrides?.mode === 'electron' ? 'desktop' : 'cli')
+
   const baseHost: HandlerHost = {
     mode: 'headless',
+    transport,
     userData: dataDir,
     mediaRoot,
     appVersion:
@@ -142,6 +150,7 @@ export function createRuntime(opts: RuntimeOptions): AppRuntime {
   const host: HandlerHost = {
     ...baseHost,
     ...opts.hostOverrides,
+    transport: opts.hostOverrides?.transport ?? transport,
     getPrisma: baseHost.getPrisma,
     settingsStore,
     activity,
@@ -167,14 +176,11 @@ export function createRuntime(opts: RuntimeOptions): AppRuntime {
       if (!p || !existsSync(p)) {
         throw new AppError('NOT_FOUND', 'errors.mediaNotFound', String(p))
       }
-      const resolved = pathResolve(p)
-      const root = pathResolve(mediaRoot)
-      const data = pathResolve(dataDir)
+      const resolved = resolveMaybeRealpath(p)
+      const exportsDir = join(dataDir, 'exports')
       const ok =
-        resolved.startsWith(root + sep) ||
-        resolved === root ||
-        resolved.startsWith(data + sep) ||
-        resolved === data
+        isPathInsideRoot(mediaRoot, resolved) ||
+        isPathInsideRoot(exportsDir, resolved)
       if (!ok) {
         throw new AppError('VALIDATION', 'errors.pathOutsideDataDir')
       }
@@ -206,14 +212,11 @@ export function createRuntime(opts: RuntimeOptions): AppRuntime {
 
   const resolveMediaPath = (filePath: string): string | null => {
     try {
-      const resolved = pathResolve(decodeURIComponent(filePath))
-      const root = pathResolve(mediaRoot)
-      const data = pathResolve(dataDir)
+      const resolved = resolveMaybeRealpath(decodeURIComponent(filePath))
+      const exportsDir = join(dataDir, 'exports')
       const ok =
-        resolved.startsWith(root + sep) ||
-        resolved === root ||
-        resolved.startsWith(data + sep) ||
-        resolved === data
+        isPathInsideRoot(mediaRoot, resolved) ||
+        isPathInsideRoot(exportsDir, resolved)
       if (!ok || !existsSync(resolved)) return null
       const st = statSync(resolved)
       if (!st.isFile()) return null

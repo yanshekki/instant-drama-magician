@@ -26,6 +26,8 @@ import type {
 } from '../../src/runtime/HandlerHost'
 import { resolveAppIconPathFrom } from './pureHelpers'
 import { createShowDesktopNotification } from './showDesktopNotification'
+import { summarizeIpcArgs } from '../../src/domain/settingsSecrets'
+import { isAllowedAdminUrl } from '../../src/domain/outboundUrl'
 
 export interface IpcContext {
   ipcMain: IpcMain
@@ -40,20 +42,8 @@ export interface IpcContext {
 }
 
 /** Redact secrets from IPC args for audit log. */
-function summarizeArgs(channel: string, args: unknown[]): unknown {
-  try {
-    const raw = JSON.parse(JSON.stringify(args)) as unknown[]
-    if (channel === 'settings:set' && raw[0] && typeof raw[0] === 'object') {
-      const o = raw[0] as Record<string, unknown>
-      if (typeof o.apiKey === 'string' && o.apiKey) o.apiKey = '[redacted]'
-      if (typeof o.ttsHttpUrl === 'string' && o.ttsHttpUrl) o.ttsHttpUrl = '[set]'
-    }
-    const s = JSON.stringify(raw)
-    if (s.length > 2000) return { truncated: true, preview: s.slice(0, 2000) }
-    return raw
-  } catch {
-    return { note: 'unserializable_args' }
-  }
+function summarizeArgs(_channel: string, args: unknown[]): unknown {
+  return summarizeIpcArgs(args)
 }
 
 let _runtime: AppRuntime | null = null
@@ -125,6 +115,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
 
   const hostOverrides: Partial<HandlerHost> = {
     mode: 'electron',
+    transport: 'desktop',
     userData,
     mediaRoot,
     appVersion: app.getVersion(),
@@ -173,6 +164,9 @@ export function registerIpcHandlers(ctx: IpcContext): void {
       ])
     }),
     openAdminWindow: async (target: string) => {
+      if (!isAllowedAdminUrl(target)) {
+        throw new AppError('VALIDATION', 'errors.adminUrlNotAllowed', target)
+      }
       const {
         getGrokGatewayService
       } = await import('../../src/infrastructure/gateway/GrokGatewayService')
@@ -209,10 +203,15 @@ export function registerIpcHandlers(ctx: IpcContext): void {
         adminWindow = null
       })
       adminWindow.webContents.setWindowOpenHandler(({ url: u }) => {
-        if (/^https?:\/\//i.test(u)) {
+        if (isAllowedAdminUrl(u) || /^https:\/\//i.test(u)) {
           void shell.openExternal(u).catch(() => undefined)
         }
         return { action: 'deny' }
+      })
+      adminWindow.webContents.on('will-navigate', (e, url) => {
+        if (!isAllowedAdminUrl(url) && !url.startsWith('https://accounts.x.ai') && !url.startsWith('https://auth.x.ai')) {
+          e.preventDefault()
+        }
       })
       await adminWindow.loadURL(target)
       adminWindow.focus()
@@ -246,8 +245,22 @@ export function registerIpcHandlers(ctx: IpcContext): void {
   const channels = runtime.channels()
 
   for (const channel of channels) {
-    ipcMain.handle(channel, async (_event: IpcMainInvokeEvent, ...args: unknown[]) => {
+    ipcMain.handle(channel, async (event: IpcMainInvokeEvent, ...args: unknown[]) => {
       const t0 = Date.now()
+      const main = getMainWindow()
+      if (
+        main &&
+        !main.isDestroyed() &&
+        event?.sender &&
+        event.sender !== main.webContents
+      ) {
+        throw new Error(
+          JSON.stringify({
+            code: 'VALIDATION',
+            message: 'errors.httpChannelDenied'
+          })
+        )
+      }
       try {
         const result = await runtime.invoke(channel, args)
         if (!channel.startsWith('activity:')) {

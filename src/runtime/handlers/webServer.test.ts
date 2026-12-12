@@ -80,4 +80,26 @@ describe('registerWebserverHandlers', () => {
     await invokeRegistered(h as never, 'webServer:generateToken')
     expect(sync).toHaveBeenCalled()
   })
+
+  it('redacts authToken on HTTP transport status', async () => {
+    vi.spyOn(emb, 'getEmbeddedWebServer').mockReturnValue({
+      getStatus: () => ({ running: true, authToken: 'secret' })
+    } as never)
+    const base = makeHandlerContext()
+    const ctx = makeHandlerContext({
+      host: {
+        ...(base.host as object),
+        transport: 'http'
+      } as never
+    })
+    registerWebserverHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+    await expect(
+      invokeRegistered(h as never, 'webServer:status')
+    ).resolves.toMatchObject({
+      running: true,
+      authToken: '',
+      authTokenSet: true
+    })
+  })
 })

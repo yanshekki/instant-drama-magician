@@ -47,25 +47,19 @@ export function collectAllowedMediaRoots(opts: {
   configHome: string | null
   cwd: string | null
 }): string[] {
-  const roots: string[] = [
-    pathResolve(opts.mediaRoot),
-    pathResolve(opts.userData)
-  ]
+  const roots: string[] = [pathResolve(opts.mediaRoot)]
   if (opts.configHome) {
     const cfg = pathResolve(opts.configHome)
     for (const name of [
       'instant-drama-magician',
       'instant-drama-magician-dev'
     ]) {
-      roots.push(pathResolve(join(cfg, name)))
       roots.push(pathResolve(join(cfg, name, 'media')))
     }
   }
   if (opts.cwd) {
     const cwd = pathResolve(opts.cwd)
     roots.push(join(cwd, 'media'))
-    roots.push(join(cwd, 'data'))
-    roots.push(join(cwd, 'prisma'))
   }
   return roots
 }

@@ -18,6 +18,12 @@ import JSZip from 'jszip'
 import { AppError } from '../../types/errors'
 import { redactSettings } from '../../infrastructure/support/SupportReport'
 import type { AppSettings } from '../../types/settings'
+import { generateWebServerToken } from '../../domain/webServerToken'
+import {
+  chmodPrivateFile,
+  SETTINGS_FILE_MODE,
+  stripEphemeralGatewayKeys
+} from '../../domain/settingsSecrets'
 
 export const FULL_BACKUP_VERSION = 1
 export const FULL_BACKUP_KIND = 'full-app-data' as const
@@ -269,11 +275,20 @@ export class AppDataBackupService {
       for (const name of names) {
         const entry = zip.files[name]
         if (!entry || entry.dir) continue
-        // Security: no absolute / path traversal
-        if (name.includes('..') || name.startsWith('/') || name.startsWith('\\')) {
+        // Security: no absolute / path traversal (incl. Windows drive letters)
+        if (
+          name.includes('..') ||
+          name.startsWith('/') ||
+          name.startsWith('\\') ||
+          /^[a-zA-Z]:/.test(name) ||
+          name.includes('\0')
+        ) {
           continue
         }
         const dest = join(staging, name)
+        if (dest !== staging && !dest.startsWith(staging + sep)) {
+          continue
+        }
         ensureParent(dest)
         const content = await entry.async('nodebuffer')
         writeFileSync(dest, content)
@@ -309,6 +324,24 @@ export class AppDataBackupService {
         ensureParent(this.paths.settingsPath)
         copyFileSync(stagedSettings, this.paths.settingsPath)
         restoredSettings = true
+        // Re-mint LAN bearer so a planted backup token cannot keep access.
+        try {
+          const parsed = JSON.parse(
+            readFileSync(this.paths.settingsPath, 'utf8')
+          ) as AppSettings
+          const next = stripEphemeralGatewayKeys({
+            ...parsed,
+            webServerAuthToken: generateWebServerToken()
+          })
+          writeFileSync(
+            this.paths.settingsPath,
+            JSON.stringify(next, null, 2),
+            { encoding: 'utf-8', mode: SETTINGS_FILE_MODE }
+          )
+          chmodPrivateFile(this.paths.settingsPath)
+        } catch {
+          /* keep copied file if JSON is unusable */
+        }
       }
 
       // Media — merge/replace tree

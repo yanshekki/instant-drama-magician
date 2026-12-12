@@ -36,7 +36,7 @@ describe('done: EWS readBodyBuffer size limit + auth loopback', () => {
       req.emit('data', Buffer.alloc(80))
       req.emit('data', Buffer.alloc(50))
     })
-    await expect(p).rejects.toThrow(/Upload too large/)
+    await expect(p).rejects.toThrow(/too large/)
     expect(req.destroy).toHaveBeenCalled()
   }, 60_000)
 

@@ -27,6 +27,7 @@ import { encodeClayPlayblastPng } from '../../domain/spatialPlayblast'
 import { buildProxyGltf, proxyMeshSizeForEntity } from '../../domain/spatialMesh'
 import { snapVideoSeconds } from '../../domain/videoDuration'
 import { hydrateTimelineBindings } from '../../domain/timelineBindings'
+import { jailClientPath } from '../pathGuard'
 
 type BeatRow = {
   id: string
@@ -128,7 +129,7 @@ function detectBlender(): {
 }
 
 export function registerSpatialHandlers(ctx: HandlerContext): void {
-  const { reg, stories, characters, scenes, props, actions, generation } =
+  const { reg, host, stories, characters, scenes, props, actions, generation } =
     ctx
 
   const store = () => generation().getMediaStore()
@@ -205,7 +206,7 @@ export function registerSpatialHandlers(ctx: HandlerContext): void {
       Number(entry.endTime) - Number(entry.startTime)
     )
     const destRoot = payload.destDir?.trim()
-      ? payload.destDir.trim()
+      ? jailClientPath(host, payload.destDir.trim())
       : ms.spatialDir(storyId, entryId)
     mkdirSync(destRoot, { recursive: true })
     mkdirSync(join(destRoot, 'identity'), { recursive: true })
@@ -360,6 +361,8 @@ export function registerSpatialHandlers(ctx: HandlerContext): void {
       const storyId = payload.storyId?.trim()
       const entryId = payload.entryId?.trim()
       const packageDir = payload.packageDir?.trim()
+        ? jailClientPath(host, payload.packageDir.trim())
+        : ''
       if (!storyId || !entryId || !packageDir) {
         throw new AppError('VALIDATION', 'errors.timelineEntryNotFound')
       }
@@ -430,6 +433,8 @@ export function registerSpatialHandlers(ctx: HandlerContext): void {
       })
       const out = join(ms.spatialDir(storyId, entryId), 'spatial', 'playblast.png')
       const fromPath = payload.playblastPath?.trim()
+        ? jailClientPath(host, payload.playblastPath.trim())
+        : ''
       if (fromPath) {
         if (!existsSync(fromPath)) {
           throw new AppError('NOT_FOUND', 'errors.sourceMediaNotFound', fromPath)
@@ -490,7 +495,9 @@ export function registerSpatialHandlers(ctx: HandlerContext): void {
       const current = await compile({ storyId, entryId })
       const ms = store()
       mkdirSync(ms.spatialMeshDir(storyId, entryId), { recursive: true })
-      let imagePath = payload.imagePath?.trim() || ''
+      let imagePath = payload.imagePath?.trim()
+        ? jailClientPath(host, payload.imagePath.trim())
+        : ''
       if (!imagePath) {
         const hit = current.refs.find(
           (r) => r.entityId === entityId && r.role !== 'spatial'

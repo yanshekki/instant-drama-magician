@@ -6,6 +6,7 @@
  *    for OpenAI-compatible image providers (`gpt-image-*`, SiliconFlow, Zhipu, MiniMax, xAI, Seedream, OpenRouter).
  */
 import { AppError, mapChatHttpStatus } from '../../types/errors'
+import { fetchUntrustedHttps } from '../../domain/outboundUrl'
 
 export type CloudImageFlavor = 'gemini-native' | 'fal' | 'openai-compat'
 
@@ -57,7 +58,10 @@ export async function resolveImagePayloadBytes(
     if (!m) return null
     return { b64: m[2], mime: m[1] || 'image/png' }
   }
-  const res = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) })
+  const res = await fetchUntrustedHttps(url, {
+    fetchImpl: fetchFn,
+    signal: AbortSignal.timeout(timeoutMs)
+  })
   if (!res.ok) {
     throw new AppError(
       'AI_FAILED',

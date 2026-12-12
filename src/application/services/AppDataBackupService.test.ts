@@ -185,6 +185,10 @@ describe('AppDataBackupService export/import', () => {
     expect(result.restoredLogs).toBe(true)
     expect(existsSync(join(paths.mediaRoot, 'a.png'))).toBe(true)
     expect(readFileSync(paths.databasePath).length).toBe(100)
+    const restoredSettings = JSON.parse(
+      readFileSync(paths.settingsPath, 'utf8')
+    ) as { webServerAuthToken?: string }
+    expect(restoredSettings.webServerAuthToken).toMatch(/^[0-9a-f]{48}$/)
   })
 
   it('importFromZip missing zip / manifest / db', async () => {
@@ -219,6 +223,7 @@ describe('AppDataBackupService export/import', () => {
     // skip path traversal entries
     zip2.file('../evil.txt', 'x')
     zip2.file('/abs.txt', 'x')
+    zip2.file('C:windows/settings.json', 'x')
     const noDb = join(root, 'nodb.zip')
     writeFileSync(noDb, await zip2.generateAsync({ type: 'nodebuffer' }))
     await expect(svc.importFromZip(noDb)).rejects.toMatchObject({

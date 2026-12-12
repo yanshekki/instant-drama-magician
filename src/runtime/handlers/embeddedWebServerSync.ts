@@ -46,7 +46,7 @@ export async function syncEmbeddedWebServer(
   return ws.start({
     dataDir: opts.userData,
     port: settings.webServerPort || 8787,
-    host: settings.webServerHost || '0.0.0.0',
+    host: settings.webServerHost || '127.0.0.1',
     authToken: token,
     authDisabled: false,
     staticDir,

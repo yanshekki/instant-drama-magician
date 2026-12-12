@@ -7,8 +7,10 @@ import { fileUrlToPath, isAbsoluteFsPath } from '../../domain/appPaths'
 import { AppDataBackupService, defaultFullBackupFileName } from '../../application/services'
 import { ActivityLog } from '../../infrastructure/activity/ActivityLog'
 import { AppError } from '../../types/errors'
+import { generateWebServerToken } from '../../domain/webServerToken'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
+import { jailClientPath } from '../pathGuard'
 
 export function registerAppBackupHandlers(ctx: HandlerContext): void {
   const {
@@ -58,10 +60,13 @@ reg(
     // Headless / CLI: write zip under dataDir/exports or destPath
     const exportsDir = join(host.userData, 'exports')
     mkdirSync(exportsDir, { recursive: true })
-    const dest =
+    let dest =
       (typeof options?.destPath === 'string' && options.destPath.trim()) ||
       process.env.IDM_SAVE_PATH ||
       join(exportsDir, defaultFullBackupFileName())
+    if (options?.destPath?.trim() || process.env.IDM_SAVE_PATH) {
+      dest = jailClientPath(host, dest)
+    }
     const prisma = host.getPrisma()
     try {
       await prisma.$disconnect()
@@ -70,7 +75,8 @@ reg(
     }
     try {
       await fullBackupService().exportToZip(dest, {
-        includeSecrets: Boolean(options?.includeSecrets),
+        includeSecrets:
+          host.transport === 'http' ? false : Boolean(options?.includeSecrets),
         includeLogs: true
       })
       return {
@@ -94,6 +100,9 @@ reg(
       await host.importFullBackup()
       return { ok: true as const }
     }
+    if (host.transport === 'http') {
+      throw new AppError('VALIDATION', 'errors.httpChannelDenied')
+    }
     let src =
       typeof zipPath === 'string' && zipPath.trim()
         ? zipPath.trim()
@@ -113,6 +122,9 @@ reg(
       }
       src = result.filePaths[0]
     }
+    if (zipPath?.trim()) {
+      src = jailClientPath(host, src)
+    }
     if (!existsSync(src)) {
       throw new AppError('NOT_FOUND', 'errors.backupZipNotFound', String(src))
     }
@@ -124,6 +136,12 @@ reg(
     }
     try {
       const result = await fullBackupService().importFromZip(src)
+      try {
+        const token = generateWebServerToken()
+        host.settingsStore.save({ webServerAuthToken: token })
+      } catch {
+        /* remint best-effort */
+      }
       return { ok: true as const, requiresReload: true, ...result }
     } finally {
       try {
@@ -147,6 +165,9 @@ reg(
   (async (storyId: string, entryId: string, filePath?: string) => {
     let src =
       typeof filePath === 'string' && filePath.trim() ? filePath.trim() : ''
+    if (src) {
+      src = jailClientPath(host, src)
+    }
     if (!src) {
       const win = host.getMainWindow()
       const options: OpenDialogOptionsLike = {
@@ -181,10 +202,11 @@ reg(
 reg(
   'media:openClip',
   (async ( filePath: string) => {
-    if (!existsSync(filePath)) {
-      throw new AppError('NOT_FOUND', 'errors.clipNotFound', String(filePath))
+    const clipPath = jailClientPath(host, filePath)
+    if (!existsSync(clipPath)) {
+      throw new AppError('NOT_FOUND', 'errors.clipNotFound', String(clipPath))
     }
-    const err = await host.shell.openPath(filePath)
+    const err = await host.shell.openPath(clipPath)
     if (err) throw new AppError('IO', err)
     return { ok: true as const }
   })

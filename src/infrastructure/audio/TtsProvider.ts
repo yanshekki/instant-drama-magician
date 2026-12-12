@@ -7,6 +7,7 @@ import {
   type TtsProviderId
 } from '../../domain/characterVoice'
 import { AppError } from '../../types/errors'
+import { fetchUntrustedHttps } from '../../domain/outboundUrl'
 
 export interface TtsRequest {
   text: string
@@ -154,7 +155,9 @@ export class CloudTtsProvider implements TtsProvider {
       }
       const fileUrl = body.data?.audio_file?.trim()
       if (fileUrl) {
-        const dl = await fetch(fileUrl, { signal: AbortSignal.timeout(60_000) })
+        const dl = await fetchUntrustedHttps(fileUrl, {
+          signal: AbortSignal.timeout(60_000)
+        })
         if (!dl.ok) {
           throw new AppError('IO', 'errors.ttsHttpFailed', String(dl.status))
         }

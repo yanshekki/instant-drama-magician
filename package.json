@@ -40,7 +40,7 @@
     "build:web": "electron-vite build",
     "start:server": "tsx server/index.ts",
     "instant-drama": "tsx src/cli/bin.ts",
-    "dev:web": "npm run build:web && npm run db:push:data && IDM_AUTH_DISABLED=1 IDM_DATA_DIR=./data IDM_PORT=8787 tsx server/index.ts",
+    "dev:web": "npm run build:web && npm run db:push:data && IDM_DATA_DIR=./data IDM_PORT=8787 tsx server/index.ts",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",

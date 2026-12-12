@@ -13,9 +13,11 @@ import {
 } from '../src/domain/appPaths'
 import { migrateAppDataIfNeeded } from '../src/application/services/AppDataMigrationService'
 import { resolveServerAppVersion } from '../src/domain/serverAppVersion'
+import { SettingsStore } from '../src/infrastructure/settings/SettingsStore'
+import { resolveOrMintWebAuthToken } from '../src/domain/webServerToken'
 
 const PORT = Number(process.env.IDM_PORT || 8787)
-const HOST = process.env.IDM_HOST || '0.0.0.0'
+const HOST = process.env.IDM_HOST || '127.0.0.1'
 const appPaths = resolveAppPaths({
   envDataDir: process.env.IDM_DATA_DIR,
   profile: process.env.IDM_PROFILE || 'default',
@@ -50,12 +52,31 @@ async function main(): Promise<void> {
     process.env.DATABASE_URL?.trim() || appPaths.databaseUrl
   )
 
+  if (AUTH_DISABLED) {
+    log('WARNING: IDM_AUTH_DISABLED is on — local tests only, never on a shared host')
+  }
+
+  const settingsStore = new SettingsStore(SettingsStore.defaultPath(DATA_DIR))
+  const stored = settingsStore.load()
+  const minted = resolveOrMintWebAuthToken({
+    envToken: AUTH_TOKEN,
+    storedToken: stored.webServerAuthToken || '',
+    authDisabled: AUTH_DISABLED,
+    save: (token) => {
+      settingsStore.save({ webServerAuthToken: token })
+    }
+  })
+  if (minted.minted) {
+    log(`generated auth token (saved to settings.json)`)
+    log(`IDM_AUTH_TOKEN=${minted.token}`)
+  }
+
   const server = new EmbeddedWebServer()
   const status = await server.start({
     dataDir: DATA_DIR,
     port: PORT,
     host: HOST,
-    authToken: AUTH_TOKEN,
+    authToken: minted.token,
     authDisabled: AUTH_DISABLED,
     staticDir: STATIC_DIR,
     appVersion: resolveServerAppVersion({
@@ -70,7 +91,7 @@ async function main(): Promise<void> {
   log(`database=${appPaths.databasePath}`)
   log(`staticDir=${STATIC_DIR} (ready=${status.staticReady})`)
   log(
-    `auth=${status.authDisabled ? 'DISABLED' : status.authRequired ? 'token required' : 'loopback-only'}`
+    `auth=${status.authDisabled ? 'DISABLED' : 'token required'}`
   )
   log(`channels=${status.channels}`)
   log(`listening ${status.url}`)

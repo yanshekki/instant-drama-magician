@@ -20,6 +20,33 @@ import type { RuntimeHandler } from '../createRuntime'
 import type { HandlerHost } from '../HandlerHost'
 import type { ActivityLog } from '../../infrastructure/activity/ActivityLog'
 import type { SettingsStore } from '../../infrastructure/settings/SettingsStore'
+import { isEphemeralGatewayKey } from '../../domain/settingsSecrets'
+import { getGrokGatewayService } from '../../infrastructure/gateway/GrokGatewayService'
+
+function settingsForAiClient(s: AppSettings): AppSettings {
+  const usesGateway =
+    s.llmProvider === 'grok-gateway' ||
+    s.imageProvider === 'grok-gateway' ||
+    s.videoProvider === 'grok-gateway'
+  if (!usesGateway) return s
+  try {
+    const live = getGrokGatewayService().getLocalApiKey?.()
+    if (!live) return s
+    return {
+      ...s,
+      apiKey:
+        s.llmProvider === 'grok-gateway' || isEphemeralGatewayKey(s.apiKey)
+          ? live
+          : s.apiKey,
+      imageApiKey:
+        s.imageProvider === 'grok-gateway' ? live : s.imageApiKey,
+      videoApiKey:
+        s.videoProvider === 'grok-gateway' ? live : s.videoApiKey
+    }
+  } catch {
+    return s
+  }
+}
 
 export type HandlerContext = {
   reg: (channel: string, fn: RuntimeHandler) => void
@@ -52,7 +79,7 @@ export function createHandlerContext(
 ): HandlerContext {
   const settingsStore = host.settingsStore
   let settings = settingsStore.load()
-  let aiClient = new GrokCliClient(settings)
+  let aiClient = new GrokCliClient(settingsForAiClient(settings))
   const mediaRoot = (): string => host.mediaRoot
   const activity = host.activity
 
@@ -82,7 +109,7 @@ export function createHandlerContext(
 
   const rebindAi = (next: AppSettings): void => {
     settings = next
-    aiClient = new GrokCliClient(settings)
+    aiClient = new GrokCliClient(settingsForAiClient(settings))
     generation().rebindAi(aiClient, settings)
   }
 

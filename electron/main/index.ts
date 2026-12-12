@@ -5,10 +5,11 @@ import {
   dialog,
   shell,
   protocol,
-  nativeImage
+  nativeImage,
+  session
 } from 'electron'
 import { homedir } from 'os'
-import { extname, join, resolve as pathResolve, sep } from 'path'
+import { extname, join } from 'path'
 
 import {
   ensureDataRoot,
@@ -33,6 +34,14 @@ import {
   statSync,
   writeFileSync
 } from 'fs'
+import {
+  isPathInsideRoot,
+  resolveMaybeRealpath
+} from '../../src/domain/pathJail'
+import {
+  isAllowedDevToolsUrl,
+  isAllowedRendererNavigation
+} from '../../src/domain/rendererNavigation'
 import { Readable } from 'stream'
 import { PrismaClient } from '../../src/types/prisma'
 import { appUpdateService } from '../../src/infrastructure/update/AppUpdateService'
@@ -138,13 +147,12 @@ function serveLocalMediaFile(
     const webStream = Readable.toWeb(nodeStream) as ReadableStream
     return new Response(webStream, {
       status: 206,
-      headers: {
-        'Content-Type': type,
+      headers: mediaResponseHeaders(filePath, type, {
         'Content-Length': String(chunkSize),
         'Content-Range': `bytes ${start}-${end}/${size}`,
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'private, max-age=0, must-revalidate'
-      }
+      })
     })
   }
 
@@ -152,13 +160,28 @@ function serveLocalMediaFile(
   const webStream = Readable.toWeb(nodeStream) as ReadableStream
   return new Response(webStream, {
     status: 200,
-    headers: {
-      'Content-Type': type,
+    headers: mediaResponseHeaders(filePath, type, {
       'Content-Length': String(size),
       'Accept-Ranges': 'bytes',
       'Cache-Control': 'private, max-age=0, must-revalidate'
-    }
+    })
   })
+}
+
+function mediaResponseHeaders(
+  filePath: string,
+  type: string,
+  extra: Record<string, string>
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': type,
+    'X-Content-Type-Options': 'nosniff',
+    ...extra
+  }
+  if (extname(filePath).toLowerCase() === '.svg') {
+    headers['Content-Security-Policy'] = 'sandbox'
+  }
+  return headers
 }
 
 const isDev = !app.isPackaged
@@ -270,10 +293,37 @@ protocol.registerSchemesAsPrivileged([
       secure: true,
       supportFetchAPI: true,
       stream: true,
-      bypassCSP: true
+      bypassCSP: false
     }
   }
 ])
+
+function lockRendererContents(contents: Electron.WebContents): void {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', (e, url) => {
+    if (
+      isAllowedDevToolsUrl(url) ||
+      isAllowedRendererNavigation(url, {
+        isDev,
+        rendererDevUrl: process.env['ELECTRON_RENDERER_URL']
+      })
+    ) {
+      return
+    }
+    e.preventDefault()
+  })
+  contents.on('will-redirect', (e, url) => {
+    if (
+      isAllowedRendererNavigation(url, {
+        isDev,
+        rendererDevUrl: process.env['ELECTRON_RENDERER_URL']
+      })
+    ) {
+      return
+    }
+    e.preventDefault()
+  })
+}
 
 let mainWindow: BrowserWindow | null = null
 let prisma: PrismaClient | null = null
@@ -761,7 +811,7 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -781,6 +831,8 @@ function createWindow(): void {
     }
     mainWindow?.show()
   })
+
+  lockRendererContents(mainWindow.webContents)
 
   if (isDev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -805,7 +857,14 @@ function createWindow(): void {
   })
 }
 
+app.on('web-contents-created', (_e, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+})
+
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => {
+    callback(false)
+  })
   // One-shot migration from prisma/dev.db, ~/.local/share/idm, etc.
   try {
     const mig = migrateAppDataIfNeeded({
@@ -859,9 +918,7 @@ app.whenReady().then(() => {
       configHome: join(homedir(), '.config'),
       cwd: process.cwd()
     })
-    return roots.some(
-      (root) => resolved === root || resolved.startsWith(root + sep)
-    )
+    return roots.some((root) => isPathInsideRoot(root, resolved))
   }
   protocol.handle('idm-media', (request) => {
     try {
@@ -869,7 +926,7 @@ app.whenReady().then(() => {
       const p = u.searchParams.get('p')
       if (!p) return new Response('missing path', { status: 400 })
       const filePath = decodeURIComponent(p)
-      const resolved = pathResolve(filePath)
+      const resolved = resolveMaybeRealpath(filePath)
       if (!isAllowedMediaPath(resolved)) {
         return new Response('forbidden', { status: 403 })
       }
@@ -935,7 +992,7 @@ app.whenReady().then(() => {
         await getEmbeddedWebServer().start({
           dataDir: app.getPath('userData'),
           port: s.webServerPort || 8787,
-          host: s.webServerHost || '0.0.0.0',
+          host: s.webServerHost || '127.0.0.1',
           authToken: token,
           authDisabled: false,
           staticDir,

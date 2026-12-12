@@ -56,11 +56,11 @@ instant-drama doctor --json
 instant-drama stories list --json
 ```
 
-Local one-shot (build + schema + auth disabled):
+Local one-shot (build + schema; a token is minted and printed):
 
 ```bash
 npm run dev:web
-# http://127.0.0.1:8787  · IDM_AUTH_DISABLED=1
+# http://127.0.0.1:8787  · paste the printed IDM_AUTH_TOKEN
 ```
 
 ## Environment variables
@@ -69,14 +69,14 @@ npm run dev:web
 |----------|---------|---------|
 | `IDM_DATA_DIR` | `./data` | SQLite, settings.json, media/, logs/ |
 | `IDM_PORT` | `8787` | HTTP port |
-| `IDM_HOST` | `0.0.0.0` | Bind address |
-| `IDM_AUTH_TOKEN` | (empty) | Bearer token; **required on public nets** |
-| `IDM_AUTH_DISABLED` | no | `1` = disable auth (trusted LAN/localhost only) |
+| `IDM_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` for LAN) |
+| `IDM_AUTH_TOKEN` | minted if empty | Bearer token; **always required** unless auth is explicitly disabled |
+| `IDM_AUTH_DISABLED` | no | `1` = disable auth (**local tests only**) |
 | `IDM_STATIC_DIR` | `./out/renderer` | SPA static dir |
 | `IDM_DATABASE_URL` | `file:$DATA_DIR/instant-drama.db` | Optional override |
 | `FFMPEG_PATH` | auto | FFmpeg binary |
 
-Without token and without disable: only **loopback** clients allowed.
+Empty token is no longer anonymous, even on loopback. Headless start mints a token, saves it to `settings.json`, and prints `IDM_AUTH_TOKEN=…`. Existing LAN clients that already have a token keep working. Bind `0.0.0.0` (or keep a saved `webServerHost`) when phones/tablets on the LAN should connect.
 
 ## API (V1)
 
@@ -116,10 +116,12 @@ instant-drama.example.com {
 
 ## Security
 
-1. Public internet: strong `IDM_AUTH_TOKEN`  
-2. Prefer bind `127.0.0.1` + reverse proxy TLS  
-3. Provider API keys only in server `settings.json`  
-4. Media paths restricted under `DATA_DIR`  
+1. A Bearer token is always required (auto-minted if you omit `IDM_AUTH_TOKEN`)  
+2. Prefer bind `127.0.0.1` + reverse proxy TLS; use `IDM_HOST=0.0.0.0` only for LAN  
+3. Do not put `?token=` on download URLs — log in once so the HttpOnly cookie is set  
+4. Provider API keys only in server `settings.json` (mode `0600`)  
+5. Media paths restricted under `media/` and `exports/`  
+6. `IDM_AUTH_DISABLED=1` is a local-test escape hatch, not for shared hosts  
 
 ## Data directory layout
 

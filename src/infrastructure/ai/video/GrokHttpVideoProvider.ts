@@ -18,6 +18,7 @@ import {
   sanitizeGrokVoices
 } from '../../../domain/grokVideoVoices'
 import { AppError, mapHttpStatusToVideoError } from '../../../types/errors'
+import { fetchUntrustedHttps } from '../../../domain/outboundUrl'
 import type { VideoProvider, VideoProviderStatus } from './types'
 import { isRetryableError, sleep, withRetries } from './httpUtils'
 import {
@@ -469,9 +470,9 @@ export class GrokHttpVideoProvider implements VideoProvider {
     opts?: { sendAuth?: boolean }
   ): Promise<void> {
     const sendAuth = opts?.sendAuth !== false
-    const res = await this.fetchFn(url, {
+    const res = await fetchUntrustedHttps(url, {
+      fetchImpl: this.fetchFn,
       headers: sendAuth ? this.headers() : {},
-      redirect: 'follow',
       signal: AbortSignal.timeout(videoDownloadAbortMs(this.timeoutSec))
     })
     if (!res.ok || !res.body) {

@@ -20,7 +20,14 @@ export function registerWebserverHandlers(ctx: HandlerContext): void {
     const { getEmbeddedWebServer } = await import(
       '../../infrastructure/webserver/EmbeddedWebServer'
     )
-    return getEmbeddedWebServer().getStatus()
+    const st = getEmbeddedWebServer().getStatus()
+    if (host.transport === 'http') {
+      const { redactWebServerStatus } = await import(
+        '../../domain/httpChannelPolicy'
+      )
+      return redactWebServerStatus(st)
+    }
+    return st
   })
 
   reg('webServer:start', async () => {

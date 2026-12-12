@@ -49,6 +49,7 @@ async function invokeChannel(
   const token = getStoredAuthToken()
   const res = await fetch(`${apiBase()}/api/invoke`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})

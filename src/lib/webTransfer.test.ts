@@ -34,13 +34,13 @@ describe('webTransfer', () => {
   it('withAuthQuery variants', () => {
     expect(withAuthQuery('/api/download?p=x')).toBe('/api/download?p=x')
     store.idm_auth_token = 'secret'
-    expect(withAuthQuery('/api/download?p=x')).toContain('token=secret')
-    expect(withAuthQuery('http://h/a?x=1')).toContain('token=secret')
+    expect(withAuthQuery('/api/download?p=x')).toBe('/api/download?p=x')
+    expect(withAuthQuery('http://h/a?x=1')).toBe('http://h/a?x=1')
     expect(withAuthQuery('http://h/a?token=old')).toBe('http://h/a?token=old')
     expect(withAuthQuery('blob:abc')).toBe('blob:abc')
     expect(withAuthQuery('data:text/plain,hi')).toBe('data:text/plain,hi')
     expect(withAuthQuery('')).toBe('')
-    expect(withAuthQuery('rel/path')).toContain('token=secret')
+    expect(withAuthQuery('rel/path')).toBe('rel/path')
   })
 
   it('withAuthQuery survives localStorage throw', () => {
