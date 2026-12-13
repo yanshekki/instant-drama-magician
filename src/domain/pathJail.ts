@@ -3,7 +3,7 @@
  * Dialog-selected paths stay caller-controlled; client-supplied paths must
  * remain under the app data / media roots (except trusted local CLI).
  */
-import { existsSync, realpathSync } from 'fs'
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from 'fs'
 import { basename, dirname, join, resolve, sep } from 'path'
 import { AppError } from '../types/errors'
 
@@ -13,26 +13,54 @@ export function shouldJailClientPaths(transport: PathJailTransport | undefined):
   return transport === 'http' || transport === 'desktop'
 }
 
+function lexicalExists(p: string): boolean {
+  try {
+    lstatSync(p)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Resolve + realpath of the longest existing prefix (macOS /var → /private/var). */
 export function resolveMaybeRealpath(
   p: string,
-  opts?: { realpathFn?: (path: string) => string }
+  opts?: { realpathFn?: (path: string) => string; depth?: number }
 ): string {
+  const depth = opts?.depth ?? 0
   const resolved = resolve(p)
+  if (depth > 32) return resolved
   const missing: string[] = []
   let current = resolved
-  while (!existsSync(current)) {
+  while (!lexicalExists(current)) {
     const parent = dirname(current)
     if (parent === current) break
     missing.unshift(basename(current))
     current = parent
   }
-  let real = current
+  if (!lexicalExists(current)) {
+    return missing.length ? resolve(current, ...missing) : current
+  }
   const rp = opts?.realpathFn ?? realpathSync
-  try {
-    if (existsSync(current)) real = rp(current)
-  } catch {
-    real = current
+  let real = current
+  const st = lstatSync(current)
+  if (st.isSymbolicLink()) {
+    try {
+      real = rp(current)
+    } catch {
+      const target = readlinkSync(current)
+      const absTarget = resolve(dirname(current), target)
+      return resolveMaybeRealpath(
+        missing.length ? resolve(absTarget, ...missing) : absTarget,
+        { realpathFn: opts?.realpathFn, depth: depth + 1 }
+      )
+    }
+  } else {
+    try {
+      if (existsSync(current)) real = rp(current)
+    } catch {
+      real = current
+    }
   }
   return missing.length ? resolve(real, ...missing) : real
 }
@@ -65,6 +93,21 @@ export function assertPathInsideAny(
     return resolved
   }
   throw new AppError('VALIDATION', message, resolved)
+}
+
+/** Create `root/name` if needed; refuse when the directory (or a dangling symlink) escapes. */
+export function ensureJailedSubdir(root: string, name: string): string {
+  const seg = basename(String(name || '').replace(/\\/g, '/'))
+  if (!seg || seg === '.' || seg === '..') {
+    throw new AppError('VALIDATION', 'errors.pathOutsideDataDir', name)
+  }
+  const dest = join(root, seg)
+  try {
+    lstatSync(dest)
+  } catch {
+    mkdirSync(dest, { recursive: true })
+  }
+  return assertPathInsideRoot(root, dest)
 }
 
 /** Prisma ids are cuids; still reject path separators and `..`. */

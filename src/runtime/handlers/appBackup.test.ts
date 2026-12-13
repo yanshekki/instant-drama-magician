@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { writeFileSync, mkdtempSync, rmSync } from 'fs'
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, existsSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { makeHandlerContext, invokeRegistered } from '../../test/handlerTestUtils'
@@ -291,5 +291,65 @@ describe('registerAppBackupHandlers', () => {
     await expect(
       invokeRegistered(h as never, 'media:openClip', clip)
     ).rejects.toMatchObject({ code: 'IO' })
+  })
+
+  it('HTTP full backup writes only under jailed exports', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'idm-ab-http-'))
+    const userData = dir
+    const exportToZip = vi
+      .spyOn(AppDataBackupService.prototype, 'exportToZip')
+      .mockImplementation(async (dest) => {
+        writeFileSync(dest, 'zip')
+      })
+    const ctx = makeHandlerContext({
+      host: {
+        ...(makeHandlerContext().host as object),
+        transport: 'http',
+        userData,
+        exportFullBackup: vi.fn(async () => undefined),
+        getPrisma: () =>
+          ({
+            $disconnect: vi.fn(async () => undefined),
+            $connect: vi.fn(async () => undefined)
+          }) as never
+      } as never,
+      mediaRoot: () => join(userData, 'media')
+    })
+    registerAppBackupHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+
+    await expect(
+      invokeRegistered(h as never, 'app:exportFullBackup', {
+        destPath: join(userData, 'settings.json'),
+        includeSecrets: true
+      })
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+    await expect(
+      invokeRegistered(h as never, 'app:exportFullBackup', {
+        destPath: '/tmp/evil-full.zip'
+      })
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+
+    const ok = (await invokeRegistered(h as never, 'app:exportFullBackup', {})) as {
+      ok: boolean
+      filePath: string
+    }
+    expect(ok.ok).toBe(true)
+    expect(ok.filePath).toContain('exports')
+    expect(exportToZip).toHaveBeenCalled()
+
+    const exportsDir = join(userData, 'exports')
+    mkdirSync(exportsDir, { recursive: true })
+    const outside = join(tmpdir(), `idm-ab-escape-${Date.now()}.zip`)
+    const link = join(exportsDir, 'planted.zip')
+    symlinkSync(outside, link)
+    await expect(
+      invokeRegistered(h as never, 'app:exportFullBackup', { destPath: link })
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+    expect(existsSync(outside)).toBe(false)
+
+    await expect(
+      invokeRegistered(h as never, 'app:importFullBackup', join(userData, 'in.zip'))
+    ).rejects.toMatchObject({ message: 'errors.httpChannelDenied' })
   })
 })

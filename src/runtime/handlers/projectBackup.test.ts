@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { writeFileSync, mkdtempSync, rmSync } from 'fs'
+import { writeFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, existsSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { makeHandlerContext, invokeRegistered } from '../../test/handlerTestUtils'
@@ -192,5 +192,47 @@ describe('registerProjectbackupHandlers', () => {
       invokeRegistered(h as never, 'project:importBackup', zip)
     ).resolves.toMatchObject({ storyId: 's2' })
     expect(importZipAsNewStory).toHaveBeenCalled()
+  })
+
+  it('HTTP export refuses a dangling symlink dest that points outside', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'idm-pb-dangle-'))
+    const userData = dir
+    const exportsDir = join(userData, 'exports')
+    mkdirSync(exportsDir, { recursive: true })
+    const outside = join(tmpdir(), `idm-pb-escape-${Date.now()}.zip`)
+    const link = join(exportsDir, 'story-s1.idm.zip')
+    symlinkSync(outside, link)
+    const exportStoryToZip = vi
+      .spyOn(ProjectBackupService.prototype, 'exportStoryToZip')
+      .mockImplementation(async (_id, dest) => {
+        writeFileSync(dest, 'zip')
+        return dest
+      })
+
+    const ctx = makeHandlerContext({
+      host: {
+        ...(makeHandlerContext().host as object),
+        transport: 'http',
+        userData,
+        mediaRoot: join(userData, 'media'),
+        getPrisma: () => ({}) as never,
+        dialog: { showSaveDialog: vi.fn(), showOpenDialog: vi.fn() }
+      } as never,
+      mediaRoot: () => join(userData, 'media')
+    })
+    registerProjectbackupHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+
+    await expect(
+      invokeRegistered(h as never, 'project:exportBackup', 's1')
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+    await expect(
+      invokeRegistered(h as never, 'project:exportBackup', 's1', link)
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+    await expect(
+      invokeRegistered(h as never, 'project:exportBackup', '../evil')
+    ).rejects.toMatchObject({ message: 'errors.invalidStoryId' })
+    expect(existsSync(outside)).toBe(false)
+    expect(exportStoryToZip).not.toHaveBeenCalled()
   })
 })

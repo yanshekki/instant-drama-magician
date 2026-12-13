@@ -11,6 +11,7 @@ import { generateWebServerToken } from '../../domain/webServerToken'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
 import { jailClientPath } from '../pathGuard'
+import { assertPathInsideRoot, ensureJailedSubdir } from '../../domain/pathJail'
 
 export function registerAppBackupHandlers(ctx: HandlerContext): void {
   const {
@@ -53,18 +54,25 @@ reg(
     destPath?: string
     includeSecrets?: boolean
   }) => {
-    if (host.exportFullBackup && !options?.destPath) {
+    if (host.exportFullBackup && !options?.destPath && host.transport !== 'http') {
       await host.exportFullBackup()
       return { ok: true as const }
     }
     // Headless / CLI: write zip under dataDir/exports or destPath
-    const exportsDir = join(host.userData, 'exports')
-    mkdirSync(exportsDir, { recursive: true })
+    const exportsDir =
+      host.transport === 'http'
+        ? ensureJailedSubdir(host.userData, 'exports')
+        : join(host.userData, 'exports')
+    if (host.transport !== 'http') {
+      mkdirSync(exportsDir, { recursive: true })
+    }
     let dest =
       (typeof options?.destPath === 'string' && options.destPath.trim()) ||
       process.env.IDM_SAVE_PATH ||
       join(exportsDir, defaultFullBackupFileName())
-    if (options?.destPath?.trim() || process.env.IDM_SAVE_PATH) {
+    if (host.transport === 'http') {
+      dest = assertPathInsideRoot(exportsDir, dest)
+    } else if (options?.destPath?.trim() || process.env.IDM_SAVE_PATH) {
       dest = jailClientPath(host, dest)
     }
     const prisma = host.getPrisma()

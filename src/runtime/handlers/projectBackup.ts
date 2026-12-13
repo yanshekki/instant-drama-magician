@@ -1,13 +1,17 @@
 /**
  * Domain IPC handlers (split for maintainability).
  */
-import { existsSync, mkdirSync } from 'fs'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { ProjectBackupService } from '../../application/services'
 import { MediaStore } from '../../infrastructure/media/MediaStore'
 import { AppError } from '../../types/errors'
 import { buildMediaDownloadResult } from '../../domain/mediaSaveAs'
-import { assertPathInsideRoot } from '../../domain/pathJail'
+import {
+  assertPathInsideRoot,
+  ensureJailedSubdir,
+  sanitizeStoryId
+} from '../../domain/pathJail'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
 import { jailHttpPath } from '../pathGuard'
@@ -31,11 +35,11 @@ reg(
         ? destPath.trim()
         : ''
     if (host.transport === 'http') {
-      const exportsDir = join(host.userData, 'exports')
-      mkdirSync(exportsDir, { recursive: true })
-      outPath = outPath
-        ? assertPathInsideRoot(exportsDir, outPath)
-        : join(exportsDir, `story-${storyId}.idm.zip`)
+      const exportsDir = ensureJailedSubdir(host.userData, 'exports')
+      const candidate = outPath
+        ? outPath
+        : join(exportsDir, `story-${sanitizeStoryId(storyId)}.idm.zip`)
+      outPath = assertPathInsideRoot(exportsDir, candidate)
     } else if (!outPath) {
       const win = host.getMainWindow()
       const result = win

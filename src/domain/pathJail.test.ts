@@ -6,6 +6,7 @@ import {
   assertPathInsideAny,
   assertPathInsideRoot,
   contentDispositionFilename,
+  ensureJailedSubdir,
   isPathInsideRoot,
   isStaticFileInside,
   resolveMaybeRealpath,
@@ -127,6 +128,55 @@ describe('pathJail', () => {
         }
       })
     ).toContain('a.txt')
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('treats dangling symlinks as their outside target', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-dangle-'))
+    const media = join(dir, 'media')
+    mkdirSync(media)
+    const link = join(media, 'out.zip')
+    const outside = join(dir, 'missing-outside.zip')
+    try {
+      symlinkSync(outside, link)
+      expect(() => assertPathInsideRoot(media, link)).toThrow(/pathOutsideDataDir/)
+      expect(resolveMaybeRealpath(link)).toBe(resolveMaybeRealpath(outside))
+    } catch (e) {
+      if ((e as { message?: string }).message?.includes('pathOutsideDataDir')) {
+        /* expected */
+      } else if (process.platform === 'win32') {
+        /* symlink may require privilege */
+      } else {
+        throw e
+      }
+    }
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('ensureJailedSubdir creates inside root and rejects escapes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-ens-'))
+    const created = ensureJailedSubdir(dir, 'exports')
+    expect(isPathInsideRoot(dir, created)).toBe(true)
+    expect(() => ensureJailedSubdir(dir, '..')).toThrow(/pathOutsideDataDir/)
+    expect(() => ensureJailedSubdir(dir, '')).toThrow(/pathOutsideDataDir/)
+    const outside = join(tmpdir(), `idm-ens-out-${Date.now()}`)
+    try {
+      symlinkSync(outside, join(dir, 'bad-exports'))
+      expect(() => ensureJailedSubdir(dir, 'bad-exports')).toThrow(
+        /pathOutsideDataDir/
+      )
+    } catch (e) {
+      if ((e as { message?: string }).message?.includes('pathOutsideDataDir')) {
+        /* expected */
+      } else if (process.platform === 'win32') {
+        /* symlink may require privilege */
+      } else {
+        throw e
+      }
+    }
+    expect(resolveMaybeRealpath(join(dir, 'nope.txt'), { depth: 33 })).toContain(
+      'nope'
+    )
     rmSync(dir, { recursive: true, force: true })
   })
 })

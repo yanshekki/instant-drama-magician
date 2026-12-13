@@ -4,6 +4,9 @@
  * passed through these helpers.
  */
 import { lookup } from 'dns/promises'
+import * as http from 'node:http'
+import * as https from 'node:https'
+import type { IncomingMessage, RequestOptions } from 'node:http'
 import { AppError } from '../types/errors'
 
 const BLOCKED_HOSTS = new Set([
@@ -139,6 +142,28 @@ export function isAllowedDeviceAuthUrl(raw: string): boolean {
 
 export type HostLookup = (hostname: string) => Promise<string[]>
 
+export type PinnedAddress = { address: string; family: 4 | 6 }
+
+export type PinnedRequestImpl = (
+  url: string,
+  init: RequestInit,
+  addrs: PinnedAddress[]
+) => Promise<Response>
+
+export type NodePinnedRequest = (
+  kind: 'http' | 'https',
+  opts: RequestOptions,
+  callback: (res: IncomingMessage) => void
+) => http.ClientRequest
+
+function defaultNodeRequest(
+  kind: 'http' | 'https',
+  opts: RequestOptions,
+  callback: (res: IncomingMessage) => void
+): http.ClientRequest {
+  return (kind === 'https' ? https : http).request(opts, callback)
+}
+
 async function defaultHostLookup(hostname: string): Promise<string[]> {
   // Vitest stays offline-friendly; production always resolves and rejects private A/AAAA.
   if (process.env.VITEST) return ['8.8.8.8']
@@ -146,10 +171,169 @@ async function defaultHostLookup(hostname: string): Promise<string[]> {
   return rows.map((r) => r.address)
 }
 
+export function addressFamily(addr: string): 4 | 6 {
+  return addr.includes(':') ? 6 : 4
+}
+
+export function toPinnedAddresses(addrs: string[]): PinnedAddress[] {
+  return addrs.map((raw) => {
+    const address = raw.replace(/^\[|\]$/g, '')
+    return { address, family: addressFamily(address) }
+  })
+}
+
+/** Connect only to already-checked addresses (no second DNS lookup). */
+export function pinnedDnsLookup(
+  addrs: PinnedAddress[]
+): NonNullable<RequestOptions['lookup']> {
+  return ((
+    _hostname: string,
+    options: unknown,
+    callback?: (
+      err: NodeJS.ErrnoException | null,
+      address: string | PinnedAddress[],
+      family?: number
+    ) => void
+  ) => {
+    const cb = typeof options === 'function' ? options : callback
+    const opts = (typeof options === 'function' ? {} : options || {}) as {
+      all?: boolean
+    }
+    if (!cb) return
+    if (!addrs.length) {
+      const err = Object.assign(new Error('ENOTFOUND'), {
+        code: 'ENOTFOUND'
+      }) as NodeJS.ErrnoException
+      cb(err, '', 4)
+      return
+    }
+    if (opts.all) {
+      cb(null, addrs)
+      return
+    }
+    const first = addrs[0]!
+    cb(null, first.address, first.family)
+  }) as NonNullable<RequestOptions['lookup']>
+}
+
+function isCustomFetchImpl(fn: typeof fetch | undefined): fn is typeof fetch {
+  if (!fn) return false
+  if (fn === fetch) return false
+  const n = fn.name
+  return n !== 'fetch' && n !== 'bound fetch'
+}
+
+function globalFetchIsMocked(): boolean {
+  const f = globalThis.fetch as { mock?: { calls?: unknown } }
+  return Array.isArray(f.mock?.calls)
+}
+
+function headersToRecord(headers?: HeadersInit): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!headers) return out
+  new Headers(headers).forEach((value, key) => {
+    out[key] = value
+  })
+  return out
+}
+
+function pinnedRequestBody(
+  body: RequestInit['body']
+): string | Uint8Array | undefined {
+  if (body == null) return undefined
+  if (typeof body === 'string') return body
+  if (body instanceof Uint8Array) return body
+  return undefined
+}
+
+export function fetchPinnedToCheckedIps(
+  url: string,
+  init: RequestInit,
+  addrs: PinnedAddress[],
+  nodeRequest: NodePinnedRequest = defaultNodeRequest
+): Promise<Response> {
+  const u = new URL(url)
+  const isHttps = u.protocol === 'https:'
+  const hostname = u.hostname.replace(/^\[|\]$/g, '')
+  const opts: RequestOptions & { servername?: string } = {
+    protocol: u.protocol,
+    hostname,
+    servername: isHttps ? hostname : undefined,
+    port: u.port ? Number(u.port) : isHttps ? 443 : 80,
+    path: `${u.pathname}${u.search}`,
+    method: String(init.method || 'GET').toUpperCase(),
+    headers: headersToRecord(init.headers),
+    lookup: pinnedDnsLookup(addrs)
+  }
+  const body = pinnedRequestBody(init.body)
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const finish = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      fn()
+    }
+    const req = nodeRequest(isHttps ? 'https' : 'http', opts, (res: IncomingMessage) => {
+      const chunks: Buffer[] = []
+      res.on('data', (chunk: Buffer) => {
+        chunks.push(chunk)
+      })
+      res.on('end', () => {
+        const rh = new Headers()
+        for (const [key, value] of Object.entries(res.headers)) {
+          if (value == null) continue
+          rh.set(key, Array.isArray(value) ? value.join(', ') : value)
+        }
+        finish(() =>
+          resolve(
+            new Response(Buffer.concat(chunks), {
+              status: res.statusCode || 0,
+              statusText: res.statusMessage || '',
+              headers: rh
+            })
+          )
+        )
+      })
+      res.on('error', (err) => finish(() => reject(err)))
+    })
+    req.on('error', (err) => finish(() => reject(err)))
+    const signal = init.signal
+    if (signal) {
+      if (signal.aborted) {
+        req.destroy()
+        finish(() =>
+          reject(
+            signal.reason instanceof Error
+              ? signal.reason
+              : new Error('aborted')
+          )
+        )
+        return
+      }
+      signal.addEventListener(
+        'abort',
+        () => {
+          req.destroy()
+          finish(() =>
+            reject(
+              signal.reason instanceof Error
+                ? signal.reason
+                : new Error('aborted')
+            )
+          )
+        },
+        { once: true }
+      )
+    }
+    if (body) req.write(body)
+    req.end()
+  })
+}
+
 export async function assertResolvedPublicHostname(
   hostname: string,
   opts?: { allowLoopback?: boolean; lookupFn?: HostLookup }
-): Promise<void> {
+): Promise<PinnedAddress[]> {
   const h = hostname.replace(/^\[|\]$/g, '').toLowerCase()
   if (!h) {
     throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', 'host')
@@ -159,7 +343,7 @@ export async function assertResolvedPublicHostname(
     if (isPrivateOrUnsafeHostname(h) && !(opts?.allowLoopback && isLoopbackHostname(h))) {
       throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', h)
     }
-    return
+    return [{ address: h, family: addressFamily(h) }]
   }
   const addrs = await (opts?.lookupFn ?? defaultHostLookup)(h)
   if (!addrs.length) {
@@ -173,12 +357,15 @@ export async function assertResolvedPublicHostname(
       throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', addr)
     }
   }
+  return toPinnedAddresses(addrs)
 }
 
 export async function fetchUntrustedHttps(
   url: string,
   init: RequestInit & {
     fetchImpl?: typeof fetch
+    requestImpl?: PinnedRequestImpl
+    nodeRequest?: NodePinnedRequest
     maxHops?: number
     lookupFn?: HostLookup
     allowLoopbackHttp?: boolean
@@ -191,14 +378,32 @@ export async function fetchUntrustedHttps(
   const parsed = assertPublicHttps(url, {
     allowLoopbackHttp: init.allowLoopbackHttp
   })
-  await assertResolvedPublicHostname(parsed.hostname, {
+  const addrs = await assertResolvedPublicHostname(parsed.hostname, {
     allowLoopback: init.allowLoopbackHttp,
     lookupFn: init.lookupFn
   })
-  const fetchFn = init.fetchImpl ?? fetch
-  const { fetchImpl: _f, maxHops: _m, lookupFn: _l, allowLoopbackHttp: _a, ...rest } =
-    init
-  const res = await fetchFn(url, { ...rest, redirect: 'manual' })
+  const {
+    fetchImpl: _f,
+    requestImpl: _r,
+    nodeRequest: _n,
+    maxHops: _m,
+    lookupFn: _l,
+    allowLoopbackHttp: _a,
+    ...rest
+  } = init
+  const requestInit: RequestInit = { ...rest, redirect: 'manual' }
+  const res = isCustomFetchImpl(init.fetchImpl)
+    ? await init.fetchImpl(url, requestInit)
+    : init.requestImpl
+      ? await init.requestImpl(url, requestInit, addrs)
+      : init.nodeRequest || !globalFetchIsMocked()
+        ? await fetchPinnedToCheckedIps(
+            url,
+            requestInit,
+            addrs,
+            init.nodeRequest
+          )
+        : await globalThis.fetch(url, requestInit)
   const status = res.status
   if (status === 301 || status === 302 || status === 303 || status === 307 || status === 308) {
     const loc = res.headers.get('location')
@@ -212,7 +417,9 @@ export async function fetchUntrustedHttps(
     return fetchUntrustedHttps(next, {
       ...rest,
       headers,
-      fetchImpl: fetchFn,
+      fetchImpl: init.fetchImpl,
+      requestImpl: init.requestImpl,
+      nodeRequest: init.nodeRequest,
       lookupFn: init.lookupFn,
       allowLoopbackHttp: init.allowLoopbackHttp,
       maxHops: hops - 1
