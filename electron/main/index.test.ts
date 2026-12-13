@@ -419,7 +419,7 @@ describe('electron main index', () => {
       { preventDefault: prevent },
       'file:///tmp/index.html'
     )
-    expect(prevent).not.toHaveBeenCalled()
+    expect(prevent).toHaveBeenCalled()
     prevent.mockClear()
     ;(nav![1] as (e: { preventDefault: () => void }, url: string) => void)(
       { preventDefault: prevent },

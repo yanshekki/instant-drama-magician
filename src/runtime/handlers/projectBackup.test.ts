@@ -142,4 +142,55 @@ describe('registerProjectbackupHandlers', () => {
       'project:importBackup'
     )
   })
+
+  it('HTTP export jails dest under userData/exports; import jails zip', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'idm-pb-http-'))
+    const userData = dir
+    const exportsDir = join(userData, 'exports')
+    const out = join(exportsDir, 'story-s1.idm.zip')
+    const exportStoryToZip = vi
+      .spyOn(ProjectBackupService.prototype, 'exportStoryToZip')
+      .mockResolvedValue(out)
+    const importZipAsNewStory = vi
+      .spyOn(ProjectBackupService.prototype, 'importZipAsNewStory')
+      .mockResolvedValue({ storyId: 's2' } as never)
+
+    const ctx = makeHandlerContext({
+      host: {
+        ...(makeHandlerContext().host as object),
+        transport: 'http',
+        userData,
+        mediaRoot: join(userData, 'media'),
+        getPrisma: () => ({}) as never,
+        dialog: { showSaveDialog: vi.fn(), showOpenDialog: vi.fn() }
+      } as never,
+      mediaRoot: () => join(userData, 'media')
+    })
+    registerProjectbackupHandlers(ctx)
+    const h = (ctx as { handlers: Map<string, unknown> }).handlers
+
+    await expect(
+      invokeRegistered(h as never, 'project:exportBackup', 's1', '/tmp/evil.zip')
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+
+    const exported = (await invokeRegistered(
+      h as never,
+      'project:exportBackup',
+      's1'
+    )) as { filePath: string; downloadUrl?: string }
+    expect(exported.filePath).toBe(out)
+    expect(exported.downloadUrl).toMatch(/^\/api\/download\?/)
+    expect(exportStoryToZip).toHaveBeenCalled()
+
+    await expect(
+      invokeRegistered(h as never, 'project:importBackup', '/tmp/evil.zip')
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+
+    const zip = join(userData, 'in.zip')
+    writeFileSync(zip, 'zip')
+    await expect(
+      invokeRegistered(h as never, 'project:importBackup', zip)
+    ).resolves.toMatchObject({ storyId: 's2' })
+    expect(importZipAsNewStory).toHaveBeenCalled()
+  })
 })

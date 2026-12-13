@@ -3,6 +3,7 @@
  * User-configured baseUrl / loopback Ollama / Hermes / SD WebUI are NOT
  * passed through these helpers.
  */
+import { lookup } from 'dns/promises'
 import { AppError } from '../types/errors'
 
 const BLOCKED_HOSTS = new Set([
@@ -35,9 +36,14 @@ function ipv4FromHostname(hostname: string): number[] | null {
 export function isPrivateOrUnsafeHostname(hostname: string): boolean {
   const h = hostname.replace(/^\[|\]$/g, '').toLowerCase()
   if (!h) return true
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(h)
+  if (mapped) return isPrivateOrUnsafeHostname(mapped[1])
   if (BLOCKED_HOSTS.has(h) || h.endsWith('.localhost')) return true
   if (h === '::1' || h === '0:0:0:0:0:0:0:1') return true
-  if (h.startsWith('fe80:') || h.startsWith('fc') || h.startsWith('fd')) return true
+  // IPv6 only (hostnames like facebook.com must not match fc/fd prefixes).
+  if (h.includes(':')) {
+    if (h.startsWith('fe80:') || h.startsWith('fc') || h.startsWith('fd')) return true
+  }
   const ip = ipv4FromHostname(h)
   if (ip) {
     const [a, b] = ip
@@ -131,17 +137,67 @@ export function isAllowedDeviceAuthUrl(raw: string): boolean {
   }
 }
 
+export type HostLookup = (hostname: string) => Promise<string[]>
+
+async function defaultHostLookup(hostname: string): Promise<string[]> {
+  // Vitest stays offline-friendly; production always resolves and rejects private A/AAAA.
+  if (process.env.VITEST) return ['8.8.8.8']
+  const rows = await lookup(hostname, { all: true })
+  return rows.map((r) => r.address)
+}
+
+export async function assertResolvedPublicHostname(
+  hostname: string,
+  opts?: { allowLoopback?: boolean; lookupFn?: HostLookup }
+): Promise<void> {
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (!h) {
+    throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', 'host')
+  }
+  const ipLiteral = Boolean(ipv4FromHostname(h) || h.includes(':'))
+  if (ipLiteral) {
+    if (isPrivateOrUnsafeHostname(h) && !(opts?.allowLoopback && isLoopbackHostname(h))) {
+      throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', h)
+    }
+    return
+  }
+  const addrs = await (opts?.lookupFn ?? defaultHostLookup)(h)
+  if (!addrs.length) {
+    throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', h)
+  }
+  for (const addr of addrs) {
+    if (
+      isPrivateOrUnsafeHostname(addr) &&
+      !(opts?.allowLoopback && isLoopbackHostname(addr))
+    ) {
+      throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', addr)
+    }
+  }
+}
+
 export async function fetchUntrustedHttps(
   url: string,
-  init: RequestInit & { fetchImpl?: typeof fetch; maxHops?: number } = {}
+  init: RequestInit & {
+    fetchImpl?: typeof fetch
+    maxHops?: number
+    lookupFn?: HostLookup
+    allowLoopbackHttp?: boolean
+  } = {}
 ): Promise<Response> {
   const hops = init.maxHops ?? 5
   if (hops < 0) {
     throw new AppError('VALIDATION', 'errors.blockedOutboundUrl', 'redirect')
   }
-  assertPublicHttps(url)
+  const parsed = assertPublicHttps(url, {
+    allowLoopbackHttp: init.allowLoopbackHttp
+  })
+  await assertResolvedPublicHostname(parsed.hostname, {
+    allowLoopback: init.allowLoopbackHttp,
+    lookupFn: init.lookupFn
+  })
   const fetchFn = init.fetchImpl ?? fetch
-  const { fetchImpl: _f, maxHops: _m, ...rest } = init
+  const { fetchImpl: _f, maxHops: _m, lookupFn: _l, allowLoopbackHttp: _a, ...rest } =
+    init
   const res = await fetchFn(url, { ...rest, redirect: 'manual' })
   const status = res.status
   if (status === 301 || status === 302 || status === 303 || status === 307 || status === 308) {
@@ -157,6 +213,8 @@ export async function fetchUntrustedHttps(
       ...rest,
       headers,
       fetchImpl: fetchFn,
+      lookupFn: init.lookupFn,
+      allowLoopbackHttp: init.allowLoopbackHttp,
       maxHops: hops - 1
     })
   }

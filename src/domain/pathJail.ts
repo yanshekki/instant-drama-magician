@@ -14,7 +14,10 @@ export function shouldJailClientPaths(transport: PathJailTransport | undefined):
 }
 
 /** Resolve + realpath of the longest existing prefix (macOS /var → /private/var). */
-export function resolveMaybeRealpath(p: string): string {
+export function resolveMaybeRealpath(
+  p: string,
+  opts?: { realpathFn?: (path: string) => string }
+): string {
   const resolved = resolve(p)
   const missing: string[] = []
   let current = resolved
@@ -25,8 +28,9 @@ export function resolveMaybeRealpath(p: string): string {
     current = parent
   }
   let real = current
+  const rp = opts?.realpathFn ?? realpathSync
   try {
-    if (existsSync(current)) real = realpathSync(current)
+    if (existsSync(current)) real = rp(current)
   } catch {
     real = current
   }

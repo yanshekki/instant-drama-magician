@@ -298,6 +298,10 @@ protocol.registerSchemesAsPrivileged([
   }
 ])
 
+function rendererFileRoots(): string[] {
+  return [join(__dirname, '../renderer')]
+}
+
 function lockRendererContents(contents: Electron.WebContents): void {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-navigate', (e, url) => {
@@ -305,7 +309,8 @@ function lockRendererContents(contents: Electron.WebContents): void {
       isAllowedDevToolsUrl(url) ||
       isAllowedRendererNavigation(url, {
         isDev,
-        rendererDevUrl: process.env['ELECTRON_RENDERER_URL']
+        rendererDevUrl: process.env['ELECTRON_RENDERER_URL'],
+        fileRoots: rendererFileRoots()
       })
     ) {
       return
@@ -316,7 +321,8 @@ function lockRendererContents(contents: Electron.WebContents): void {
     if (
       isAllowedRendererNavigation(url, {
         isDev,
-        rendererDevUrl: process.env['ELECTRON_RENDERER_URL']
+        rendererDevUrl: process.env['ELECTRON_RENDERER_URL'],
+        fileRoots: rendererFileRoots()
       })
     ) {
       return

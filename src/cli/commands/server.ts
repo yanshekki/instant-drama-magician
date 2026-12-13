@@ -9,6 +9,7 @@ import { defaultDataDir } from '../config'
 import { EmbeddedWebServer } from '../../infrastructure/webserver/EmbeddedWebServer'
 import { SettingsStore } from '../../infrastructure/settings/SettingsStore'
 import { resolveOrMintWebAuthToken } from '../../domain/webServerToken'
+import { isAuthDisabledFromEnv } from '../../domain/webAuth'
 
 export async function cmdServer(
   globals: CliGlobalOptions,
@@ -44,10 +45,7 @@ export async function cmdServer(
       flags.token ||
       ''
   ).trim()
-  const authDisabled =
-    process.env.IDM_AUTH_DISABLED === '1' ||
-    process.env.IDM_AUTH_DISABLED === 'true' ||
-    Boolean(flags.authDisabled)
+  const authDisabled = isAuthDisabledFromEnv(Boolean(flags.authDisabled))
   const staticDir = resolve(
     String(
       flags.staticDir ||

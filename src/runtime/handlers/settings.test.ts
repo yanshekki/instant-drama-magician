@@ -142,4 +142,49 @@ describe('registerSettingsHandlers', () => {
     expect(sync).toHaveBeenCalled()
     expect(rebuildApplicationMenu).toHaveBeenCalled()
   })
+
+  it('HTTP settings:get redacts keys; settings:set drops sentinel patches', async () => {
+    const store = {
+      load: vi.fn(() => ({
+        uiLanguage: 'en',
+        apiKey: 'sk-live',
+        imageApiKey: 'ik',
+        webServerAuthToken: 'tok'
+      })),
+      save: vi.fn((p: object) => ({
+        uiLanguage: 'en',
+        apiKey: 'sk-live',
+        imageApiKey: 'ik',
+        webServerAuthToken: 'tok',
+        ...p
+      })),
+      lastLoadMigrated: false
+    }
+    const ctx = makeHandlerContext({
+      settingsStore: store as never,
+      host: {
+        ...(makeHandlerContext().host as object),
+        transport: 'http',
+        settingsStore: store
+      } as never
+    })
+    registerSettingsHandlers(ctx)
+    const handlers = (ctx as { handlers: Map<string, unknown> }).handlers
+    await expect(
+      invokeRegistered(handlers as never, 'settings:get')
+    ).resolves.toMatchObject({
+      apiKey: '[set]',
+      imageApiKey: '[set]',
+      webServerAuthToken: '[set]'
+    })
+    await invokeRegistered(handlers as never, 'settings:set', {
+      apiKey: '[set]',
+      imageApiKey: 'new-ik',
+      model: 'x'
+    })
+    const patch = store.save.mock.calls[0][0] as Record<string, unknown>
+    expect(patch.apiKey).toBeUndefined()
+    expect(patch.imageApiKey).toBe('new-ik')
+    expect(patch.model).toBe('x')
+  })
 })

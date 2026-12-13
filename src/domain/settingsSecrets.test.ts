@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  chmodPrivateFile,
   isEphemeralGatewayKey,
   redactSensitiveRecord,
   stripEphemeralGatewayKeys,
@@ -35,5 +36,24 @@ describe('settingsSecrets', () => {
     expect(o.webServerAuthToken).toBe('[redacted]')
     expect(o.ttsHttpUrl).toBe('[set]')
     expect(redactSensitiveRecord(null)).toBeNull()
+    chmodPrivateFile('/no/such/idm-settings.json')
+    const truncated = summarizeIpcArgs([{ note: 'x'.repeat(3000) }]) as {
+      truncated?: boolean
+    }
+    expect(truncated.truncated).toBe(true)
+    const circular: unknown[] = []
+    circular.push(circular)
+    expect(summarizeIpcArgs(circular)).toEqual({ note: 'unserializable_args' })
+    expect(redactSensitiveRecord(['a', { token: 'secret' }])).toEqual([
+      'a',
+      { token: '[redacted]' }
+    ])
+    expect(
+      redactSensitiveRecord({
+        a: { a: { a: { a: { a: { a: { a: { token: 'x' } } } } } } }
+      })
+    ).toEqual({
+      a: { a: { a: { a: { a: { a: { a: { token: 'x' } } } } } } }
+    })
   })
 })

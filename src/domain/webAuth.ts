@@ -83,6 +83,20 @@ function isLoopbackHostLabel(h: string): boolean {
   return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1'
 }
 
+/** Env/flag auth bypass is ignored outside tests unless explicitly allowed. */
+export function isAuthDisabledFromEnv(flag?: boolean): boolean {
+  const envOn =
+    process.env.IDM_AUTH_DISABLED === '1' ||
+    process.env.IDM_AUTH_DISABLED === 'true'
+  const requested = Boolean(flag) || envOn
+  if (!requested) return false
+  return (
+    process.env.VITEST === 'true' ||
+    process.env.NODE_ENV === 'test' ||
+    process.env.IDM_ALLOW_AUTH_DISABLED === '1'
+  )
+}
+
 export function corsHeadersForRequest(opts: {
   origin?: string
   host?: string

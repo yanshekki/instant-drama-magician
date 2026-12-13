@@ -71,7 +71,7 @@ npm run dev:web
 | `IDM_PORT` | `8787` | HTTP port |
 | `IDM_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` for LAN) |
 | `IDM_AUTH_TOKEN` | minted if empty | Bearer token; **always required** unless auth is explicitly disabled |
-| `IDM_AUTH_DISABLED` | no | `1` = disable auth (**local tests only**) |
+| `IDM_AUTH_DISABLED` | no | Ignored unless `NODE_ENV=test` / Vitest or `IDM_ALLOW_AUTH_DISABLED=1` |
 | `IDM_STATIC_DIR` | `./out/renderer` | SPA static dir |
 | `IDM_DATABASE_URL` | `file:$DATA_DIR/instant-drama.db` | Optional override |
 | `FFMPEG_PATH` | auto | FFmpeg binary |
@@ -121,7 +121,7 @@ instant-drama.example.com {
 3. Do not put `?token=` on download URLs — log in once so the HttpOnly cookie is set  
 4. Provider API keys only in server `settings.json` (mode `0600`)  
 5. Media paths restricted under `media/` and `exports/`  
-6. `IDM_AUTH_DISABLED=1` is a local-test escape hatch, not for shared hosts  
+6. `IDM_AUTH_DISABLED=1` is ignored in production unless `IDM_ALLOW_AUTH_DISABLED=1`  
 
 ## Data directory layout
 

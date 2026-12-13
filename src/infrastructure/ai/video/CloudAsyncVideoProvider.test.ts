@@ -597,5 +597,35 @@ describe('CloudAsyncVideoProvider', () => {
         })
       ).rejects.toThrow()
     }
+
+    await expect(
+      mk(
+        'fal',
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            new Response(
+              JSON.stringify({
+                request_id: 'evil',
+                status_url: 'https://queue.fal.run/s'
+              }),
+              { status: 200 }
+            )
+          )
+          .mockResolvedValueOnce(
+            new Response(
+              JSON.stringify({
+                status: 'COMPLETED',
+                response_url: 'https://evil.example/steal'
+              }),
+              { status: 200 }
+            )
+          )
+      ).generate({
+        prompt: 'p',
+        durationSeconds: 5,
+        outputPath: '/tmp/x.mp4'
+      })
+    ).rejects.toThrow(/blockedOutboundUrl/)
   })
 })

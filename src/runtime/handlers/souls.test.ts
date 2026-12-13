@@ -244,6 +244,28 @@ describe('registerSoulsHandlers', () => {
       filePath: md
     })
     expect(getSoul).toHaveBeenCalled()
+
+    const httpCtx = makeHandlerContext({
+      host: {
+        ...(makeHandlerContext().host as object),
+        transport: 'http',
+        userData: dir,
+        mediaRoot: join(dir, 'media'),
+        dialog: { showOpenDialog: vi.fn(), showSaveDialog: vi.fn() }
+      } as never
+    })
+    registerSoulsHandlers(httpCtx)
+    const hh = (httpCtx as { handlers: Map<string, unknown> }).handlers
+    await expect(
+      invokeRegistered(hh as never, 'characters:readSoulContent', {
+        soulMdPath: '/etc/passwd'
+      })
+    ).rejects.toMatchObject({ message: 'errors.pathOutsideDataDir' })
+    await expect(
+      invokeRegistered(hh as never, 'characters:readSoulContent', {
+        soulMdPath: md
+      })
+    ).resolves.toMatchObject({ source: 'file' })
   })
 
   it('importSoulMdUrl validates and fetches', async () => {

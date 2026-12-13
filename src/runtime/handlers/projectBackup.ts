@@ -1,12 +1,16 @@
 /**
  * Domain IPC handlers (split for maintainability).
  */
-import { existsSync } from 'fs'
+import { existsSync, mkdirSync } from 'fs'
+import { join } from 'path'
 import { ProjectBackupService } from '../../application/services'
 import { MediaStore } from '../../infrastructure/media/MediaStore'
 import { AppError } from '../../types/errors'
+import { buildMediaDownloadResult } from '../../domain/mediaSaveAs'
+import { assertPathInsideRoot } from '../../domain/pathJail'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
+import { jailHttpPath } from '../pathGuard'
 
 export function registerProjectbackupHandlers(ctx: HandlerContext): void {
   const {
@@ -26,7 +30,13 @@ reg(
       typeof destPath === 'string' && destPath.trim()
         ? destPath.trim()
         : ''
-    if (!outPath) {
+    if (host.transport === 'http') {
+      const exportsDir = join(host.userData, 'exports')
+      mkdirSync(exportsDir, { recursive: true })
+      outPath = outPath
+        ? assertPathInsideRoot(exportsDir, outPath)
+        : join(exportsDir, `story-${storyId}.idm.zip`)
+    } else if (!outPath) {
       const win = host.getMainWindow()
       const result = win
         ? await host.dialog.showSaveDialog(win, {
@@ -43,6 +53,9 @@ reg(
       outPath = result.filePath
     }
     const path = await backup().exportStoryToZip(storyId, outPath)
+    if (host.transport === 'http') {
+      return { filePath: path, ...buildMediaDownloadResult(path) }
+    }
     return { filePath: path }
   })
 )
@@ -64,6 +77,9 @@ reg(
         : await host.dialog.showOpenDialog(options)
       if (result.canceled || result.filePaths.length === 0) return null
       src = result.filePaths[0]
+    }
+    if (host.transport === 'http') {
+      src = jailHttpPath(host, src)
     }
     if (!existsSync(src)) {
       throw new AppError('NOT_FOUND', 'errors.backupZipNotFound', String(src))

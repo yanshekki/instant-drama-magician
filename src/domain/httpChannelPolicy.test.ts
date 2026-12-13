@@ -44,7 +44,7 @@ describe('httpChannelPolicy', () => {
     expect(applyHttpInvokeGuards('stories:list', [])).toEqual([])
   })
 
-  it('redacts LAN bearer but keeps provider keys for Settings UI', () => {
+  it('redacts provider keys and LAN bearer over HTTP', () => {
     const red = redactSettingsSecrets({
       apiKey: 'sk-live',
       imageApiKey: 'ik',
@@ -53,8 +53,8 @@ describe('httpChannelPolicy', () => {
       webServerAuthToken: 'stolen',
       model: 'x'
     })
-    expect(red.apiKey).toBe('sk-live')
-    expect(red.imageApiKey).toBe('ik')
+    expect(red.apiKey).toBe('[set]')
+    expect(red.imageApiKey).toBe('[set]')
     expect(red.videoApiKey).toBe('')
     expect(red.ttsHttpUrl).toBe('http://127.0.0.1/tts')
     expect(red.webServerAuthToken).toBe('[set]')
@@ -63,8 +63,10 @@ describe('httpChannelPolicy', () => {
       redactHttpInvokeResult('webServer:status', { authToken: 'abc', running: true })
     ).toMatchObject({ authToken: '', authTokenSet: true, running: true })
     expect(
-      applyHttpInvokeGuards('settings:set', [{ model: 'x', webServerPort: 1 }])
-    ).toEqual([{ model: 'x' }])
+      applyHttpInvokeGuards('settings:set', [
+        { model: 'x', webServerPort: 1, apiKey: '[set]', imageApiKey: 'new-key' }
+      ])
+    ).toEqual([{ model: 'x', imageApiKey: 'new-key' }])
     expect(
       redactHttpInvokeResult('webServer:generateToken', {
         token: 'abc',
@@ -72,7 +74,7 @@ describe('httpChannelPolicy', () => {
       })
     ).toMatchObject({
       token: '[set]',
-      settings: { webServerAuthToken: '[set]', apiKey: 'k' }
+      settings: { webServerAuthToken: '[set]', apiKey: '[set]' }
     })
     expect(redactHttpInvokeResult('stories:list', [1])).toEqual([1])
     expect(
@@ -80,7 +82,7 @@ describe('httpChannelPolicy', () => {
         webServerAuthToken: 'secret',
         apiKey: 'k'
       })
-    ).toMatchObject({ webServerAuthToken: '[set]', apiKey: 'k' })
+    ).toMatchObject({ webServerAuthToken: '[set]', apiKey: '[set]' })
     expect(redactHttpInvokeResult('settings:set', null)).toBeNull()
     expect(redactHttpInvokeResult('settings:get', 'plain')).toBe('plain')
     expect(applyHttpInvokeGuards('settings:set', [null])).toEqual([null])
@@ -95,5 +97,9 @@ describe('httpChannelPolicy', () => {
     expect(isHttpChannelAllowed('updates:download')).toBe(false)
     expect(isHttpChannelAllowed('updates:install')).toBe(false)
     expect(isHttpChannelAllowed('media:openClip')).toBe(false)
+    expect(isHttpChannelAllowed('not-a-channel')).toBe(false)
+    expect(isHttpChannelAllowed('boom')).toBe(false)
+    expect(isHttpChannelAllowed('project:exportBackup')).toBe(true)
+    expect(isHttpChannelAllowed('settings:set')).toBe(true)
   })
 })

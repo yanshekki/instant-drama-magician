@@ -174,4 +174,31 @@ describe('webTransfer', () => {
     maybeDownloadResult({ downloadUrl: '/d', fileName: 'x' })
     expect(spy).toHaveBeenCalled()
   })
+
+  it('uploadBearer and external tab without leaking tokens', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('window', { ...window, open })
+    openInBrowserTab('https://github.com/yanshekki/x/releases')
+    expect(open).toHaveBeenCalledWith(
+      'https://github.com/yanshekki/x/releases',
+      '_blank',
+      'noopener,noreferrer'
+    )
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      }
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ filePath: '/u', fileName: 'a' })
+      })
+    )
+    await expect(
+      uploadBrowserFile(new File(['x'], 'a.bin'))
+    ).resolves.toMatchObject({ filePath: '/u' })
+  })
 })

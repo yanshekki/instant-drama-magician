@@ -210,6 +210,9 @@ export class AppUpdateService {
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = true
     autoUpdater.allowPrerelease = false
+    // Do not enable verifyUpdateCodeSignature: macOS releases are ad-hoc
+    // signed and Windows is unsigned until Developer ID / Authenticode exist.
+    // Integrity is GitHub HTTPS + latest.yml sha512 (electron-updater).
 
     autoUpdater.on('checking-for-update', () => {
       if (this.silentCheck && this.state.status !== 'idle') return

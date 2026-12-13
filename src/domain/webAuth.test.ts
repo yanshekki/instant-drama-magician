@@ -4,6 +4,7 @@ import {
   clearAuthCookieHeader,
   corsHeadersForRequest,
   isAllowedCorsOrigin,
+  isAuthDisabledFromEnv,
   tokenFromAuthorization,
   tokenFromCookieHeader,
   tokensEqual,
@@ -63,5 +64,38 @@ describe('webAuth', () => {
     expect(isAllowedCorsOrigin('http://[::1]:8787', '[::1]:8787')).toBe(true)
     expect(isAllowedCorsOrigin('http://127.0.0.1:80', '127.0.0.1')).toBe(true)
     expect(tokensEqual('abcd', 'abce')).toBe(false)
+  })
+
+  it('ignores IDM_AUTH_DISABLED outside tests unless explicitly allowed', () => {
+    const prevV = process.env.VITEST
+    const prevN = process.env.NODE_ENV
+    const prevA = process.env.IDM_AUTH_DISABLED
+    const prevAllow = process.env.IDM_ALLOW_AUTH_DISABLED
+    try {
+      process.env.VITEST = 'true'
+      process.env.IDM_AUTH_DISABLED = '1'
+      delete process.env.IDM_ALLOW_AUTH_DISABLED
+      expect(isAuthDisabledFromEnv()).toBe(true)
+      delete process.env.VITEST
+      process.env.NODE_ENV = 'test'
+      expect(isAuthDisabledFromEnv()).toBe(true)
+      process.env.NODE_ENV = 'production'
+      expect(isAuthDisabledFromEnv()).toBe(false)
+      process.env.IDM_ALLOW_AUTH_DISABLED = '1'
+      expect(isAuthDisabledFromEnv()).toBe(true)
+      expect(isAuthDisabledFromEnv(false)).toBe(true)
+      delete process.env.IDM_AUTH_DISABLED
+      delete process.env.IDM_ALLOW_AUTH_DISABLED
+      expect(isAuthDisabledFromEnv(false)).toBe(false)
+    } finally {
+      if (prevV === undefined) delete process.env.VITEST
+      else process.env.VITEST = prevV
+      if (prevN === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = prevN
+      if (prevA === undefined) delete process.env.IDM_AUTH_DISABLED
+      else process.env.IDM_AUTH_DISABLED = prevA
+      if (prevAllow === undefined) delete process.env.IDM_ALLOW_AUTH_DISABLED
+      else process.env.IDM_ALLOW_AUTH_DISABLED = prevAllow
+    }
   })
 })

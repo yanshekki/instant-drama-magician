@@ -8,6 +8,7 @@ import {
   contentDispositionFilename,
   isPathInsideRoot,
   isStaticFileInside,
+  resolveMaybeRealpath,
   sanitizeStoryId,
   safeUploadSubdir,
   shouldJailClientPaths,
@@ -96,6 +97,36 @@ describe('pathJail', () => {
         throw e
       }
     }
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('keeps the path when realpath of a cyclic symlink throws', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-loop-'))
+    const link = join(dir, 'cycle')
+    try {
+      symlinkSync('cycle', link)
+      expect(resolveMaybeRealpath(join(link, 'missing.txt'))).toContain('missing')
+    } catch (e) {
+      if (process.platform === 'win32') {
+        /* symlink may require privilege */
+      } else {
+        throw e
+      }
+    }
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('falls back when realpathSync throws on an existing path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'idm-rp-'))
+    const file = join(dir, 'a.txt')
+    writeFileSync(file, 'x')
+    expect(
+      resolveMaybeRealpath(file, {
+        realpathFn: () => {
+          throw Object.assign(new Error('ELOOP'), { code: 'ELOOP' })
+        }
+      })
+    ).toContain('a.txt')
     rmSync(dir, { recursive: true, force: true })
   })
 })

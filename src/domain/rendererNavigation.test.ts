@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isAllowedDevToolsUrl,
+  isAllowedFileNavigation,
   isAllowedRendererNavigation
 } from './rendererNavigation'
 
@@ -8,7 +9,16 @@ describe('rendererNavigation', () => {
   it('allows file and idm-media; denies remote in production', () => {
     expect(
       isAllowedRendererNavigation('file:///tmp/index.html', { isDev: false })
+    ).toBe(false)
+    expect(
+      isAllowedRendererNavigation('file:///tmp/index.html', {
+        isDev: false,
+        fileRoots: ['/tmp']
+      })
     ).toBe(true)
+    expect(isAllowedFileNavigation('file:///etc/passwd', ['/tmp'])).toBe(false)
+    expect(isAllowedFileNavigation('not-a-file', ['/tmp'])).toBe(false)
+    expect(isAllowedFileNavigation('file://', ['/tmp'])).toBe(false)
     expect(
       isAllowedRendererNavigation('idm-media://local/?p=x', { isDev: false })
     ).toBe(true)

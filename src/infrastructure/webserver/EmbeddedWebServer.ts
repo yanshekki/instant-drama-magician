@@ -10,12 +10,15 @@ import {
 } from 'http'
 import {
   createReadStream,
+  createWriteStream,
   existsSync,
   mkdirSync,
   statSync,
-  writeFileSync
+  unlinkSync
 } from 'fs'
 import { basename, extname, join, resolve } from 'path'
+import { Transform } from 'stream'
+import { pipeline } from 'stream/promises'
 import { createRuntime, type AppRuntime } from '../../runtime/createRuntime'
 import { pathToFileUrl } from '../../domain/appPaths'
 import { toAppError } from '../../types/errors'
@@ -54,6 +57,8 @@ export interface WebServerStartOptions {
    * SQLite handle (Windows CANTOPEN / SQLITE_BUSY / WAL lock).
    */
   getPrisma?: () => PrismaClient
+  /** Override for tests; production stays at 512MB. */
+  uploadMaxBytes?: number
 }
 
 export interface WebServerStatus {
@@ -90,6 +95,22 @@ const INVOKE_MAX_BYTES = 4 * 1024 * 1024
 const UPLOAD_MAX_BYTES = 512 * 1024 * 1024
 const REQUEST_TIMEOUT_MS = 30 * 60 * 1000
 const MAX_PARALLEL_GEN = 4
+
+/** Stream limiter so large uploads are not buffered in memory. */
+export function createUploadByteLimiter(maxBytes: number): Transform {
+  let uploaded = 0
+  return new Transform({
+    transform(chunk, _enc, cb) {
+      const buf = Buffer.from(chunk)
+      uploaded += buf.length
+      if (uploaded > maxBytes) {
+        cb(new Error('Upload too large (max 512MB)'))
+        return
+      }
+      cb(null, buf)
+    }
+  })
+}
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
@@ -255,6 +276,10 @@ export class EmbeddedWebServer {
     const authToken = this.authToken
     const staticDir = this.staticDir
     const appVersion = this.appVersion
+    const uploadMaxBytes = Math.max(
+      1,
+      Math.floor(opts.uploadMaxBytes ?? UPLOAD_MAX_BYTES)
+    )
 
     const maybeSetAuthCookie = (req: IncomingMessage, res: ServerResponse): void => {
       if (authDisabled || !authToken) return
@@ -519,13 +544,23 @@ export class EmbeddedWebServer {
               destDir,
               `${Date.now()}-${safeName || 'file'}`
             )
-            const buf = await readBodyBuffer(req, UPLOAD_MAX_BYTES)
-            writeFileSync(dest, buf)
+            const limiter = createUploadByteLimiter(uploadMaxBytes)
+            try {
+              await pipeline(req, limiter, createWriteStream(dest))
+            } catch (err) {
+              try {
+                unlinkSync(dest)
+              } catch {
+                /* */
+              }
+              throw err
+            }
+            const st = statSync(dest)
             sendJson(res, 200, {
               ok: true,
               filePath: dest,
               fileName: basename(dest),
-              bytes: buf.length
+              bytes: st.size
             })
           } catch (err) {
             sendJson(res, 400, {

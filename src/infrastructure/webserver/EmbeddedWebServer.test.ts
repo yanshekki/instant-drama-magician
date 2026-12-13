@@ -25,6 +25,7 @@ vi.mock('../../runtime/createRuntime', () => ({
 
 import {
   EmbeddedWebServer,
+  createUploadByteLimiter,
   generateWebServerToken,
   requestRequiresAuth
 } from './EmbeddedWebServer'
@@ -179,6 +180,16 @@ describe('EmbeddedWebServer', () => {
     })
     expect(denied.status).toBe(403)
 
+    const unknown = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ channel: 'not-a-channel', args: [] })
+    })
+    expect(unknown.status).toBe(403)
+
     // unauth invoke
     const unauth = await fetch(`${base}/api/invoke`, {
       method: 'POST',
@@ -299,19 +310,19 @@ describe('EmbeddedWebServer', () => {
 
     // patch mock invoke errors
     invoke.mockImplementation(async (ch: string) => {
-      if (ch === 'notfound') {
+      if (ch === 'stories:get') {
         const { AppError } = await import('../../types/errors')
         throw new AppError('NOT_FOUND', 'missing')
       }
-      if (ch === 'bad') {
+      if (ch === 'stories:create') {
         const { AppError } = await import('../../types/errors')
         throw new AppError('VALIDATION', 'bad')
       }
-      if (ch === 'unauth') {
+      if (ch === 'generation:run') {
         const { AppError } = await import('../../types/errors')
         throw new AppError('AI_UNAUTHORIZED', 'nope')
       }
-      if (ch === 'boom') throw new Error('server boom')
+      if (ch === 'stories:update') throw new Error('server boom')
       return []
     })
 
@@ -337,10 +348,10 @@ describe('EmbeddedWebServer', () => {
     expect(n404.status).toBe(404)
 
     for (const [ch, code] of [
-      ['notfound', 404],
-      ['bad', 400],
-      ['unauth', 401],
-      ['boom', 500]
+      ['stories:get', 404],
+      ['stories:create', 400],
+      ['generation:run', 401],
+      ['stories:update', 500]
     ] as const) {
       const r = await fetch(`${base}/api/invoke`, {
         method: 'POST',
@@ -624,8 +635,18 @@ describe('EmbeddedWebServer', () => {
     const sj = (await settings.json()) as {
       result?: { apiKey?: string; webServerAuthToken?: string }
     }
-    expect(sj.result?.apiKey).toBe('sk')
+    expect(sj.result?.apiKey).toBe('[set]')
     expect(sj.result?.webServerAuthToken).toBe('[set]')
+
+    const setRes = await fetch(`${base}/api/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        channel: 'settings:set',
+        args: [{ apiKey: '[set]', model: 'kept' }]
+      })
+    })
+    expect(setRes.ok).toBe(true)
 
     ;(server as unknown as { genInFlight: number }).genInFlight = 4
     const limited = await fetch(`${base}/api/invoke`, {
@@ -638,7 +659,7 @@ describe('EmbeddedWebServer', () => {
     const fill = await fetch(`${base}/api/invoke`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ channel: 'stories:aiFill', args: [] })
+      body: JSON.stringify({ channel: 'characters:aiFill', args: [] })
     })
     expect(fill.status).toBe(429)
 
@@ -662,6 +683,43 @@ describe('EmbeddedWebServer', () => {
       )
       expect(escaped.status).toBe(400)
     }
+  })
+
+  it('streams uploads and rejects oversize without buffering', async () => {
+    const { Readable } = await import('stream')
+    const limiter = createUploadByteLimiter(4)
+    await expect(
+      new Promise<void>((resolve, reject) => {
+        Readable.from([Buffer.from('12345')])
+          .pipe(limiter)
+          .on('error', reject)
+          .on('finish', () => resolve())
+          .resume()
+      })
+    ).rejects.toThrow(/Upload too large/)
+
+    dataDir = mkdtempSync(join(tmpdir(), 'idm-ews-stream-'))
+    server = new EmbeddedWebServer()
+    const st = await server.start({
+      dataDir,
+      port: 19141,
+      host: '127.0.0.1',
+      authDisabled: true,
+      uploadMaxBytes: 8
+    })
+    const rt = (
+      server as unknown as { runtime: { mediaRoot: string } | null }
+    ).runtime
+    if (rt) {
+      rt.mediaRoot = join(dataDir, 'media')
+      mkdirSync(rt.mediaRoot, { recursive: true })
+    }
+    const over = await fetch(
+      `http://127.0.0.1:${st.port}/api/upload?name=big.bin`,
+      { method: 'POST', body: '0123456789' }
+    )
+    expect(over.status).toBe(400)
+    expect(await over.text()).toMatch(/too large/)
   })
 
   it('handler outer catch 500 when resolveMediaPath throws', async () => {

@@ -1,7 +1,7 @@
 /**
  * HTTP `/api/invoke` channel policy. Desktop IPC is unchanged.
  */
-import { specFor } from '../runtime/channelManifest'
+import { CORE_CHANNELS, specFor } from '../runtime/channelManifest'
 import type { AppSettings } from '../types/settings'
 
 const HTTP_DENY_EXACT = new Set([
@@ -25,14 +25,23 @@ const HTTP_SETTINGS_STRIP = new Set([
   'webServerEnabled'
 ])
 
-export const SETTINGS_SECRET_KEYS = ['webServerAuthToken'] as const
+export const SETTINGS_SECRET_KEYS = [
+  'webServerAuthToken',
+  'apiKey',
+  'imageApiKey',
+  'videoApiKey'
+] as const
+
+const SECRET_SENTINELS = new Set(['[set]', '[redacted]'])
 
 export function isHttpChannelAllowed(channel: string): boolean {
   const ch = String(channel || '')
   if (!ch) return false
   if (HTTP_DENY_EXACT.has(ch)) return false
   if (HTTP_DENY_PREFIX.some((p) => ch.startsWith(p))) return false
-  if (specFor(ch).desktopOnly) return false
+  const spec = CORE_CHANNELS.find((c) => c.channel === ch)
+  if (!spec) return false
+  if (spec.desktopOnly || specFor(ch).desktopOnly) return false
   return true
 }
 
@@ -43,14 +52,18 @@ export function stripHttpSettingsPatch(
   for (const key of HTTP_SETTINGS_STRIP) {
     delete (out as Record<string, unknown>)[key]
   }
+  for (const key of SETTINGS_SECRET_KEYS) {
+    const v = (out as Record<string, unknown>)[key]
+    if (typeof v === 'string' && SECRET_SENTINELS.has(v)) {
+      delete (out as Record<string, unknown>)[key]
+    }
+  }
   return out
 }
 
 export function redactSettingsSecrets<T extends Record<string, unknown>>(
   settings: T
 ): T {
-  // Keep provider keys intact so Settings UI can still read/edit them over HTTP.
-  // Only hide the LAN bearer — the caller already proved they have it.
   const out: Record<string, unknown> = { ...settings }
   for (const key of SETTINGS_SECRET_KEYS) {
     const v = out[key]

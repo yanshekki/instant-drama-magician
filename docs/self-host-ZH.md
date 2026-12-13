@@ -71,7 +71,7 @@ npm run dev:web
 | `IDM_PORT` | `8787` | HTTP port |
 | `IDM_HOST` | `127.0.0.1` | bind address（區網用 `0.0.0.0`） |
 | `IDM_AUTH_TOKEN` | 空則自動 mint | Bearer token；**一律需要**（除非明確關閉驗證） |
-| `IDM_AUTH_DISABLED` | 否 | `1` = 關閉驗證（**僅本機測試**） |
+| `IDM_AUTH_DISABLED` | 否 | 僅在 `NODE_ENV=test`／Vitest 或 `IDM_ALLOW_AUTH_DISABLED=1` 時生效 |
 | `IDM_STATIC_DIR` | `./out/renderer` | SPA 靜態目錄 |
 | `IDM_DATABASE_URL` | `file:$DATA_DIR/instant-drama.db` | 可選覆寫 |
 | `FFMPEG_PATH` | 自動 | FFmpeg 二進位 |
@@ -121,7 +121,7 @@ instant-drama.example.com {
 3. 下載 URL 唔好帶 `?token=` —— 登入一次後用 HttpOnly cookie  
 4. 供應商 API key 只存在 server `settings.json`（權限 `0600`）  
 5. 媒體 path 限制在 `media/` 同 `exports/`  
-6. `IDM_AUTH_DISABLED=1` 只係本機測試逃生門，唔好用喺共享主機  
+6. `IDM_AUTH_DISABLED=1` 在正式環境會被忽略，除非另設 `IDM_ALLOW_AUTH_DISABLED=1`  
 
 ## 資料目錄結構
 

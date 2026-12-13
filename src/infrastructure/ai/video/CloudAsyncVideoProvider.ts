@@ -405,14 +405,24 @@ export class CloudAsyncVideoProvider implements VideoProvider {
     const deadline = Date.now() + this.timeoutSec * 1000
     while (Date.now() < deadline) {
       const isSiliconFlow = this.flavor === 'siliconflow'
-      const res = await this.fetchFn(task.pollUrl, {
+      const pollInit: RequestInit = {
         method: isSiliconFlow ? 'POST' : 'GET',
         headers: isSiliconFlow
           ? { ...this.authHeaders(), 'Content-Type': 'application/json' }
           : this.authHeaders(),
         body: isSiliconFlow ? JSON.stringify({ requestId: task.jobId }) : undefined,
         signal: AbortSignal.timeout(videoPollAbortMs(this.timeoutSec))
-      })
+      }
+      if (this.flavor === 'fal') {
+        assertFalQueueUrl(task.pollUrl)
+      }
+      const res =
+        this.flavor === 'fal'
+          ? await fetchUntrustedHttps(task.pollUrl, {
+              ...pollInit,
+              fetchImpl: this.fetchFn
+            })
+          : await this.fetchFn(task.pollUrl, pollInit)
       if (!res.ok) {
         throw mapHttpStatusToVideoError(res.status, await res.text())
       }
@@ -556,7 +566,12 @@ export class CloudAsyncVideoProvider implements VideoProvider {
     this.lastJobStatus = st
     if (st === 'COMPLETED') {
       const resUrl = falResponseUrl || String(json.response_url ?? '')
-      const r = await this.fetchFn(resUrl, {
+      if (!resUrl) {
+        return { state: 'failed', reason: 'fal.ai returned no response url' }
+      }
+      assertFalQueueUrl(resUrl)
+      const r = await fetchUntrustedHttps(resUrl, {
+        fetchImpl: this.fetchFn,
         headers: this.authHeaders(),
         signal: AbortSignal.timeout(videoPollAbortMs(this.timeoutSec))
       })

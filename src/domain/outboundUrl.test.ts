@@ -8,7 +8,8 @@ import {
   isAllowedAdminUrl,
   isAllowedDeviceAuthUrl,
   isLoopbackHostname,
-  isPrivateOrUnsafeHostname
+  isPrivateOrUnsafeHostname,
+  assertResolvedPublicHostname
 } from './outboundUrl'
 
 describe('outboundUrl', () => {
@@ -20,6 +21,8 @@ describe('outboundUrl', () => {
     expect(isPrivateOrUnsafeHostname('localhost')).toBe(true)
     expect(isPrivateOrUnsafeHostname('soulmd-hub.ysk.hk')).toBe(false)
     expect(isPrivateOrUnsafeHostname('queue.fal.run')).toBe(false)
+    expect(isPrivateOrUnsafeHostname('facebook.com')).toBe(false)
+    expect(isPrivateOrUnsafeHostname('fd.example.com')).toBe(false)
     expect(() => assertPublicHttps('http://example.com')).toThrow(/blockedOutboundUrl/)
     expect(() => assertPublicHttps('https://127.0.0.1/x')).toThrow(/blockedOutboundUrl/)
     expect(assertPublicHttps('https://soulmd-hub.ysk.hk/a').hostname).toBe(
@@ -109,6 +112,48 @@ describe('outboundUrl', () => {
     expect(isLoopbackHostname('[::1]')).toBe(true)
     expect(isLoopbackHostname('example.com')).toBe(false)
     expect(assertFalQueueUrl('https://foo.fal.run/x').hostname).toBe('foo.fal.run')
+    expect(isPrivateOrUnsafeHostname('::ffff:10.0.0.1')).toBe(true)
+    expect(isPrivateOrUnsafeHostname('::ffff:8.8.8.8')).toBe(false)
+  })
+
+  it('rejects DNS that resolves to a private address', async () => {
+    await expect(
+      assertResolvedPublicHostname('evil.example', {
+        lookupFn: async () => ['169.254.169.254']
+      })
+    ).rejects.toThrow(/blockedOutboundUrl/)
+    await expect(
+      assertResolvedPublicHostname('cdn.example', {
+        lookupFn: async () => ['8.8.8.8']
+      })
+    ).resolves.toBeUndefined()
+    await expect(
+      assertResolvedPublicHostname('127.0.0.1', { allowLoopback: true })
+    ).resolves.toBeUndefined()
+    await expect(assertResolvedPublicHostname('10.1.1.1')).rejects.toThrow(
+      /blockedOutboundUrl/
+    )
+    await expect(
+      assertResolvedPublicHostname('cdn.example', { lookupFn: async () => [] })
+    ).rejects.toThrow(/blockedOutboundUrl/)
+    await expect(assertResolvedPublicHostname('')).rejects.toThrow(
+      /blockedOutboundUrl/
+    )
+    await expect(
+      assertResolvedPublicHostname('::1', { allowLoopback: true })
+    ).resolves.toBeUndefined()
+    await expect(
+      fetchUntrustedHttps('https://queue.fal.run/x', {
+        fetchImpl: vi.fn().mockResolvedValue(
+          new Response(null, {
+            status: 302,
+            headers: { location: 'https://evil.example/steal' }
+          })
+        ) as unknown as typeof fetch,
+        lookupFn: async (h) =>
+          h === 'evil.example' ? ['127.0.0.1'] : ['8.8.8.8']
+      })
+    ).rejects.toThrow(/blockedOutboundUrl/)
   })
 
   it('follows 307 relative redirects', async () => {

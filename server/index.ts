@@ -15,6 +15,7 @@ import { migrateAppDataIfNeeded } from '../src/application/services/AppDataMigra
 import { resolveServerAppVersion } from '../src/domain/serverAppVersion'
 import { SettingsStore } from '../src/infrastructure/settings/SettingsStore'
 import { resolveOrMintWebAuthToken } from '../src/domain/webServerToken'
+import { isAuthDisabledFromEnv } from '../src/domain/webAuth'
 
 const PORT = Number(process.env.IDM_PORT || 8787)
 const HOST = process.env.IDM_HOST || '127.0.0.1'
@@ -25,9 +26,7 @@ const appPaths = resolveAppPaths({
 })
 const DATA_DIR = appPaths.dataRoot
 const AUTH_TOKEN = (process.env.IDM_AUTH_TOKEN || '').trim()
-const AUTH_DISABLED =
-  process.env.IDM_AUTH_DISABLED === '1' ||
-  process.env.IDM_AUTH_DISABLED === 'true'
+const AUTH_DISABLED = isAuthDisabledFromEnv()
 const STATIC_DIR = resolve(
   process.env.IDM_STATIC_DIR || resolve(process.cwd(), 'out', 'renderer')
 )

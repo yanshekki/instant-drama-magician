@@ -8,7 +8,7 @@ import { extractDescriptionFromSoulMd, extractNameFromSoulMd, isSoulMdPath, pars
 import { assertSoulImportUrl, fetchUntrustedHttps } from '../../domain/outboundUrl'
 import type { OpenDialogOptionsLike } from '../HandlerHost'
 import type { HandlerContext } from './context'
-import { jailClientPath } from '../pathGuard'
+import { jailHttpPath } from '../pathGuard'
 
 export function registerSoulsHandlers(ctx: HandlerContext): void {
   const {
@@ -172,7 +172,7 @@ reg(
           content: flat || ''
         }
       }
-      const localPath = jailClientPath(host, path)
+      const localPath = jailHttpPath(host, path)
       if (!existsSync(localPath)) {
         throw new AppError('NOT_FOUND', 'errors.soulMdNotFound', String(localPath))
       }
@@ -217,7 +217,7 @@ reg(
           .slice(0, 40)
         dest = store.tmpImagePath(`soul_edit_${slug}`, '.md')
       } else {
-        dest = jailClientPath(host, dest)
+        dest = jailHttpPath(host, dest)
       }
       writeFileSync(dest, content, 'utf8')
       activity.append({

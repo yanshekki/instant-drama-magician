@@ -19,6 +19,7 @@ import type { VideoGenRequest, VideoGenResult } from '../../../types/domain'
 import { snapVideoSeconds } from '../../../domain/videoDuration'
 import { DEFAULT_SEEDANCE_MODEL } from '../../../domain/openaiCompatible'
 import { AppError, mapHttpStatusToVideoError } from '../../../types/errors'
+import { fetchUntrustedHttps } from '../../../domain/outboundUrl'
 import type { VideoProvider, VideoProviderStatus } from './types'
 import { isRetryableError, sleep, withRetries } from './httpUtils'
 import {
@@ -326,7 +327,8 @@ export class SeedanceVideoProvider implements VideoProvider {
       writeFileSync(dest, Buffer.from(m[2], 'base64'))
       return
     }
-    const res = await this.fetchFn(url, {
+    const res = await fetchUntrustedHttps(url, {
+      fetchImpl: this.fetchFn,
       signal: AbortSignal.timeout(videoDownloadAbortMs(this.timeoutSec))
     })
     if (!res.ok) {
